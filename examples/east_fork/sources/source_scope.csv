@@ -1,0 +1,13 @@
+term,scope,status,accounting,evidence,unresolved_check
+Represented cropland,source parcels,included,Uniform control or mapped surface transfer or PLET chemistry and erosion,S14 S17 S33 S34,Verify field rotations and prior management before incremental credit
+Represented pasture and forest,source parcels,included,Control aggregate rates or class chemistry and erosion,S17 S25,Review two barren and two woody wetland crosswalks
+Represented urban land,source parcels,included,Uniform control or nine urban categories with pervious groundwater,S17,Reconcile urban drainage and stormwater outfall overlap
+Two teaching operations,animal comparison only,illustrative,Displace occupied background and add direct and manure field releases once,S17,No verified local operation inventory
+Actual livestock and manure,local baseline,unknown,Do not count illustrative animals as local or add already embedded manure,S02 S05,Reconcile occupancy and manure destinations against background rates
+Cultivated land beyond source parcels,uncovered_crop_ha,unknown,Report hectares separately in huc_sources.csv,S29 S30,Acquire comparable source data and histories
+Other land beyond source parcels,uncovered_other_ha,unknown,Includes unrepresented developed land and other cover classes,S29 S30,Separate pasture forest urban and other contributing land
+Open water,water and impoundments,unknown,Map uncovered water separately and keep water exchange unresolved,S02 S29 S30,Measure direct inputs and internal loading
+Permitted discharges,point sources,unknown,Keep separate from upland generation,S02 S12,Match outfalls and discharge records by reach and period
+Septic systems,unsewered population,unknown,No explicit loads in the comparison,S02 S17,Match service areas and assess failure rates
+Streambanks and gullies,erosion outside RUSLE,unknown,Sheet and rill erosion does not account for these sources,S02 S17,Estimate separately and check sediment fractions
+Channels and lakes,delivery and storage,unknown,Unit delivery leaves deposition retention remobilization and uptake unresolved,S02 S13 S17,Trace source to reporting point before gauged comparisons

@@ -9,8 +9,9 @@ which plan we would choose.
 
 The four existing studies are **computational controls**. They represent 2,563
 parcels covering 38.03% of the domain plus two illustrative animal operations.
-Outlet 1 collects these sources. The rest of the watershed and the link to a
-monitoring station still require reconciliation. Keep results at this scale.
+Outlet 1 collects these sources. A delivered contribution unchanged within a pair
+cancels from its absolute benefit. Whole-river loads and percentages still
+require a complete baseline and a matching endpoint.
 The [source balance](../delivery.md) shows why the transport assumption matters.
 
 ## Three confirmed decisions
@@ -181,6 +182,22 @@ sum to $95/ha. They match the individual fifth percentiles in the
 piecewise linear quantile curve and adding its mean gives $163.30/ha.
 Changing packages therefore changes expected cost as well as variability.
 The payer, price year and recurrence remain open.
+
+## D10–D15 · Annual source accounting
+
+The [source comparison](../sources/readme.md) follows the crop screen into
+annual water and nutrient calculations. Compare the two animal-free backgrounds
+first. Use the separate management and animal cases to see what changes.
+The [source inventory](../sources/source_scope.csv) identifies omissions that
+limit interpretation at the river outlet.
+
+## D11, D16 and D17 · Where does the reduction occur?
+
+Use the [transport comparison](../transport/readme.md) to distinguish
+gross erosion, field export, regional delivery and lake passage. It tests
+how much of each load reaches a practice and how much of the resulting
+change could reach another location. The [monitoring screen](../transport/monitoring.csv)
+identifies station ambiguities and locations previously used for model tuning.
 
 ## Review and reproduce
 

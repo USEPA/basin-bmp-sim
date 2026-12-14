@@ -147,7 +147,7 @@ def partition(domain, hucs, hosts):
     return hucs, pieces
 
 
-def _read_grid(path, digest, cell_size, boundary):
+def _read_grid(path, digest, cell_size, boundary, *, allow_zero=False):
     """Check the exact extract and its coverage before classifying any hosts.
 
     Parameters
@@ -160,6 +160,8 @@ def _read_grid(path, digest, cell_size, boundary):
         Native resolution in metres.
     boundary : shapely.geometry.base.BaseGeometry
         Required footprint in the study CRS.
+    allow_zero : bool, optional
+        Accept zero as a valid class in binary maps.
 
     Returns
     -------
@@ -172,7 +174,7 @@ def _read_grid(path, digest, cell_size, boundary):
         values = src.read(1, masked=True)
         if (src.transform != from_origin(src.bounds.left, src.bounds.top, cell_size, cell_size)
                 or np.ma.getmaskarray(values).any()
-                or (values == 0).any()):
+                or (not allow_zero and (values == 0).any())):
             raise ValueError(f"Incomplete grid or unexpected resolution in {path.name}")
         outline = segmentize(box(*src.bounds), cell_size)
         extent = gpd.GeoSeries([outline], crs=src.crs).to_crs(CRS).item()
@@ -243,7 +245,7 @@ def _measure(layer, grid):
     return overlap
 
 
-def classify(hucs, pieces):
+def classify(hucs, pieces, *, all_crops=False):
     """Measure pixel areas in both the modeled and unrepresented landscape.
 
     Parameters
@@ -252,11 +254,13 @@ def classify(hucs, pieces):
         Clipped subwatersheds.
     pieces : geopandas.GeoDataFrame
         Area-checked host intersections.
+    all_crops : bool, optional
+        Return eligible crop fragments keyed to parcel pieces across all HUCs.
 
     Returns
     -------
     geopandas.GeoDataFrame
-        Class 82 footprints on control-eligible Fivemile host pieces.
+        Eligible class 82 footprints in Fivemile or across the domain.
     """
     meta = json.loads((DATA / "source.json").read_text(encoding="utf-8"))
     values, transform, crs = _read_grid(DATA / "annual_nlcd_2024.tif", meta["sha256"],
@@ -278,20 +282,30 @@ def classify(hucs, pieces):
     check_area("uncovered classes", (hucs.uncovered_crop_ha + hucs.uncovered_water_ha
                + hucs.uncovered_other_ha) * HA, hucs.uncovered_ha * HA)
     hucs["candidate_ha"] = hucs.huc12.map(pieces.groupby("huc12").candidate_ha.sum()).fillna(0)
-    selected = pieces[(pieces.huc12 == FIVEMILE) & pieces.control_eligible]
+    selected = pieces[pieces.control_eligible]
+    if not all_crops:
+        selected = selected[selected.huc12 == FIVEMILE]
     mask = overlap[(overlap.class_id == 82) & overlap.row_id.isin(selected.index)].copy()
     mask["pid"] = mask.row_id.map(selected.pid)
-    check_area("Fivemile mask", mask.area.sum(), selected.candidate_ha.sum() * HA)
-    return mask[["pid", "geometry"]].reset_index(drop=True)
+    check_area("eligible crop mask", mask.area.sum(), selected.candidate_ha.sum() * HA)
+    columns = ["pid", "geometry"]
+    if all_crops:
+        columns.append("row_id")
+    return mask[columns].reset_index(drop=True)
 
 
-def landscape():
+def landscape(*, all_crops=False):
     """Rebuild the area tables and locate the configured reporting point.
+
+    Parameters
+    ----------
+    all_crops : bool, optional
+        Expand the crop mask beyond Fivemile and include parcel piece IDs.
 
     Returns
     -------
     tuple
-        HUCs, parcel pieces, outlet context and the Fivemile crop screen.
+        HUCs, parcel pieces, outlet context and the requested crop screen.
     """
     domain, hucs, hosts, outlets = _read_landscape()
     hucs, pieces = partition(domain, hucs, hosts)
@@ -311,7 +325,7 @@ def landscape():
     outlets["huc12"] = hucs.loc[hucs.covers(point), "huc12"].item()
     outlets["assigned_hosts"] = len(hosts)
     outlets["distance_to_fivemile_m"] = hucs.loc[hucs.huc12 == FIVEMILE].distance(point).item()
-    mask = classify(hucs, pieces)
+    mask = classify(hucs, pieces, all_crops=all_crops)
     return hucs, pieces, outlets, mask
 
 

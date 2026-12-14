@@ -1,0 +1,4 @@
+pollutant,ceap_form,ceap_tables,field_reduction,huc8_reduction,ceap_unit,sparrow_form,sparrow_table,stream_k_day_inv,lake_v_low_m_yr,lake_v_m_yr,lake_v_high_m_yr
+TN,N,44/45,5000,3129,1000 lb/yr,TN,5,0.375,2.798,3.357,3.916
+TP,P,48/49,1520,594,1000 lb/yr,TP,7,0.514,2.639,3.513,4.388
+TSS,sediment,40/41,1170,449,1000 tons/yr,SS,9,0.918,25.8,31.4,37.0

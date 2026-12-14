@@ -1,0 +1,19 @@
+huc12,harsha_screen,ohio_epa_table8,scope
+050902021001,upstream,M04S52,HUC
+050902021002,upstream,506/S15,HUC
+050902021003,upstream,890,HUC
+050902021004,upstream,S51,HUC
+050902021005,upstream,S50,HUC
+050902021006,upstream,EFY/EFG,HUC
+050902021101,upstream,EFB,Solomon Run label in report
+050902021102,upstream,EFI,Figure 13 caption says ELI - verify
+050902021103,upstream,ELI,HUC
+050902021201,upstream,CLC,shared code
+050902021202,upstream,CLC,shared code
+050902021203,mixed,not tuned,Ulrey/Back/Slabcamp runs only
+050902021204,bypass,301903/301904/BBC,Backbone Creek only
+050902021301,bypass,301905/M04S42/200492/MOF,HUC
+050902021302,bypass,OWT/301911/301912/301913/BRF,HUC
+050902021303,bypass,STC/M99Q14/301906/M04S41,HUC
+050902021304,bypass,not listed,no Table 8 assignment
+050902021305,bypass,HLR/200481/M04P13,Hull Run only

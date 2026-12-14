@@ -16,6 +16,18 @@ The [landscape and field review](landscape/readme.md) maps coverage in each
 subwatershed and checks how much Fivemile land could support additional cover
 crops. It runs offline without changing any of the four studies.
 
+The [annual source comparison](sources/readme.md) traces TN, TP and TSS to
+modeled land, separates the illustrative livestock operations and tests
+managed surface losses on the Fivemile corn and soybean footprint.
+
+The [transport comparison](transport/readme.md) evaluates additional
+cover crops, no-till and nutrient management on the same ten hosts.
+It follows the reductions through alternative pathways and checks likely
+tile area, sediment delivery and the Harsha Lake boundary. In an additive
+comparison, any outside load delivered unchanged in both scenarios cancels
+from the absolute benefit. Whole-watershed percentages need a matching
+baseline for the entire watershed.
+
 ## Uncertainty-informed water-quality planning tutorial
 
 **Start with the six-evaluation smoke study.** From the repository root, install the project with `python -m pip install -e .`. Choose a fresh output directory and run these two commands.
