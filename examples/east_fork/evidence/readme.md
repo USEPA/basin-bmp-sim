@@ -199,6 +199,18 @@ how much of each load reaches a practice and how much of the resulting
 change could reach another location. The [monitoring screen](../transport/monitoring.csv)
 identifies station ambiguities and locations previously used for model tuning.
 
+## D18–D23 · What changes when the practice or payer changes?
+
+The [crop-only comparison](../practices/readme.md) uses the same land
+and starting loads for three separate treatment assumptions. It checks
+annual mass and cost per placement, including the effects of a public
+budget on the affordable area. Use the [field contrasts](../practices/field_evidence.md)
+to distinguish tile nitrate from total nitrogen and the
+[performance cases](../practices/stacks.md) to check overlap and
+establishment. The [Ohio payment comparison](../practices/costs.md)
+sets an explicit year and payer for this experiment. The original
+control prices retain their unresolved purpose.
+
 ## Review and reproduce
 
 Start in the register. Each ID identifies a decision, its current claim,

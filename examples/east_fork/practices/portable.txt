@@ -1,0 +1,38 @@
+East Fork Little Miami River, Ohio
+Ten cropped units from the first matched draw, 162.00 ha in total
+
+These three studies run in a directory of your choice after installing
+basin-bmp-sim. Keep the files together. For example, from this folder run
+
+basin-bmp-run study_control.yaml ../demo_control
+basin-bmp-report ../demo_control
+
+Use a fresh output directory for every run. Each study evaluates three
+mutually exclusive plans on exactly the same 2024 Annual NLCD cultivated
+area. The management history, response and eligibility of the mapped
+fragments remain unknown. Unit delivery to point 1 represents field export.
+Only these ten units generate loads. The results cannot establish changes
+in measured concentrations, the whole watershed or regulatory compliance.
+
+All runs use the same statistical source model with no added livestock,
+no failure and no stacking. Positive avoided mass equals baseline minus
+scenario. The standard report uses the opposite sign for change.
+
+study_control.yaml uses illustrative statistical efficiencies.
+study_surface_only.yaml removes all subsurface treatment credit.
+study_plet_surface.yaml substitutes PLET surface fractions on those same
+statistical loads. It assumes at least 60% residue for 329, normal Group A
+cover crop planting with high tillage for 340 phosphorus and sediment,
+and a determined rate plus additional considerations for 590.
+This comparison does not run PLET hydrology or establish local coefficients.
+
+The default price table represents hypothetical public spending under
+standard statewide Ohio EQIP FY 2025 rates for one implementation.
+Switch the cost_table entry to price_resource.csv to book gross scenario
+costs, then interpret the budget accordingly. Never add the two tables.
+The $20,000 and 100 kg TN/yr thresholds illustrate reporting only.
+
+See examples/east_fork/practices/readme.md in the repository for the
+methods, citations, exposure limits and source-specific comparisons.
+Sources include S18 (PLET), S29 (Annual NLCD), S45 (Ohio scenarios)
+and S46 (Ohio EQIP schedule) in the East Fork evidence guide.

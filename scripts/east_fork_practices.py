@@ -1,0 +1,59 @@
+"""Build and run the matched East Fork crop studies, evidence checks and price comparisons."""
+
+import argparse
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from scripts.east_fork_practice_costs import costs, reprice
+from scripts.east_fork_practice_effects import component_checks, nitrate_contrasts
+from scripts.east_fork_practice_figure import draw_practices
+from scripts.east_fork_practice_stacks import stacks
+from scripts.east_fork_practice_study import build, crop_units, evaluate
+
+
+def run(output):
+    """Publish the portable studies only after all nine runs reconcile.
+
+    Parameters
+    ----------
+    output : pathlib.Path
+        Fresh results directory.
+    """
+    if output.exists():
+        raise FileExistsError(f"Choose a fresh directory, {output} exists")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        stage = Path(tmp) / "practices"
+        stage.mkdir()
+        print("Rebuilding cultivated treatment units for the ten matched hosts", flush=True)
+        units, areas = crop_units()
+        prices = costs()
+        folder = stage / "inputs"
+        tables = build(folder, units, prices)
+        pairs, terms, inventories, prefixes = evaluate(folder, tables, areas)
+        totals = reprice(prices, inventories)
+        positive = pairs.avoided_kg_yr.where(pairs.avoided_kg_yr > 0)
+        pairs["public_usd_per_kg"] = pairs.booked_public_usd / positive
+        results = dict(fields=areas.reset_index(), rates=prices, plan_costs=totals, benefits=pairs,
+                       prefixes=prefixes, components=terms, phosphorus=component_checks(areas, terms),
+                       nitrate=nitrate_contrasts(), stacks=stacks())
+        draw_practices(results, stage / "practices.svg")
+        for name, data in results.items():
+            data.to_csv(stage / f"{name}.csv", index=False, float_format="%.14g")
+        (stage / "inventories.json").write_text(json.dumps(inventories, indent=2), encoding="utf-8")
+        stage.rename(output)
+
+
+def main():
+    """Run the comparison from the repository root after installing the project."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="new comparison directory")
+    out = parser.parse_args().output
+    run(out)
+    print(f"Verified nine matched evaluations. Open {out / 'practices.svg'} and {out / 'plan_costs.csv'}.")
+    print("See examples/east_fork/practices/readme.md for conditions on each estimate.")
+
+
+if __name__ == "__main__":
+    main()

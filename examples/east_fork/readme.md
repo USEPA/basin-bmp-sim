@@ -28,6 +28,13 @@ comparison, any outside load delivered unchanged in both scenarios cancels
 from the absolute benefit. Whole-watershed percentages need a matching
 baseline for the entire watershed.
 
+The [practice and cost comparison](practices/readme.md) builds a separate
+runnable study using only the cultivated parts of those ten hosts. Compare
+how the assumed response changes practice rankings and how much land a
+fixed public budget covers. [Field evidence](practices/field_evidence.md)
+and [Ohio prices](practices/costs.md) describe the conditions for each
+transfer. The four original controls below keep their existing inputs.
+
 ## Uncertainty-informed water-quality planning tutorial
 
 **Start with the six-evaluation smoke study.** From the repository root, install the project with `python -m pip install -e .`. Choose a fresh output directory and run these two commands.
