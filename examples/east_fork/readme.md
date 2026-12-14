@@ -8,6 +8,9 @@ The two PLET/RUSLE configurations exclude CPS 412. The earlier 35 ft grass buffe
 
 See [scientific verification](verification.md) for matched field comparisons,
 independent calculations and Monte Carlo uncertainty in target attainment.
+The [evidence and study design guide](evidence/readme.md) explains which
+assumptions are illustrative, how to trace them to inputs and sources, and
+how the proposed long-term comparison differs from these four controls.
 
 ## Uncertainty-informed water-quality planning tutorial
 

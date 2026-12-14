@@ -34,19 +34,23 @@ This lumped calculation cannot distinguish hillslope retention from stream depos
 
 ## Deterministic checks
 
-Rounded annual masses in kg/yr for the same cover crops and 38.03% modeled source area follow.
+Annual masses in kg/yr for the same cover crops and 38.03% modeled source
+area. Each column is rounded independently from the full-precision source
+balance. A displayed difference can therefore vary by 0.1 kg/yr from the
+displayed removal. The decimal place is for checking calculations and
+implies no measurement precision.
 
 | Formulation and delivery | Pollutant | Baseline export | BMP removal | Scenario export |
 |---|---|---:|---:|---:|
-| Statistical, unit | TN | 1,231,040 | 3,540 | 1,227,500 |
-| Statistical, unit | TP | 64,072 | 90 | 63,982 |
-| Statistical, unit | TSS | 12,307,565 | 59,008 | 12,248,557 |
-| PLET/RUSLE, unit | TN | 960,654 | 1,208 | 959,446 |
-| PLET/RUSLE, unit | TP | 259,197 | 141 | 259,056 |
-| PLET/RUSLE, unit | TSS | 362,311,580 | 291,387 | 362,020,193 |
-| PLET/RUSLE, HUC area | TN | 462,129 | 402 | 461,727 |
-| PLET/RUSLE, HUC area | TP | 67,265 | 32 | 67,232 |
-| PLET/RUSLE, HUC area | TSS | 50,733,123 | 39,305 | 50,693,818 |
+| Statistical, unit | TN | 1,231,040.4 | 3,540.5 | 1,227,500.0 |
+| Statistical, unit | TP | 64,071.7 | 89.5 | 63,982.2 |
+| Statistical, unit | TSS | 12,307,564.8 | 59,007.9 | 12,248,556.9 |
+| PLET/RUSLE, unit | TN | 960,654.2 | 1,208.2 | 959,446.0 |
+| PLET/RUSLE, unit | TP | 259,196.9 | 140.9 | 259,056.0 |
+| PLET/RUSLE, unit | TSS | 362,311,580.0 | 291,386.8 | 362,020,193.2 |
+| PLET/RUSLE, HUC area | TN | 462,128.7 | 401.5 | 461,727.2 |
+| PLET/RUSLE, HUC area | TP | 67,264.5 | 32.2 | 67,232.3 |
+| PLET/RUSLE, HUC area | TSS | 50,733,123.5 | 39,305.2 | 50,693,818.3 |
 
 ### Why the numbers change
 
