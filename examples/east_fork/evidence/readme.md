@@ -135,7 +135,10 @@ Of 2,435 parcels classified as predominantly cropland in the 2024 Annual NLCD
 records (S29), the [eligibility rule](../eligibility.md) excludes both simulated
 feedlot hosts. The remaining 2,433 hosts cover 48,017.37 ha. A host can include
 uncropped land. Its HUC overlap fraction measures drainage geography.
-Use crop histories (S14) and field boundaries to check eligible area. Uniform
+The [landscape check](../landscape/readme.md) measures the 2024 cultivated
+fraction, tests two narrower crop histories and separates verified new area
+from land with unknown management. Operational boundaries still need review.
+Uniform
 host proposals give small and large sites the same initial chance while adding
 different hectares. Compare area-weighted proposals and risk targeting under
 a common constraint before interpreting placement as participation behavior.

@@ -1,0 +1,77 @@
+{
+  "source": "USGS Annual NLCD land cover",
+  "collection": "Annual NLCD Collection 1.1: 2024",
+  "product": "Annual_NLCD_LndCov_2024_CU_C1V1",
+  "year": 2024,
+  "source_id": "S29",
+  "download": "https://di-nlcd.img.arcgis.com/arcgis/rest/services/USA_NLCD_Annual_LandCover/ImageServer/exportImage?bbox=998865%2C1828785%2C1052025%2C1884225&size=1772%2C1848&format=tiff&pixelType=U8&compression=LZ77&interpolation=RSP_NearestNeighbor&renderingRule=%7B%22rasterFunction%22%3A%22None%22%7D&mosaicRule=%7B%22mosaicMethod%22%3A%22esriMosaicLockRaster%22%2C%22lockRasterIds%22%3A%5B40%5D%7D&f=image",
+  "accessed": "2026-12-14",
+  "sha256": "64d14d6ecb30853f376c2af28f7a4b2f1f54c662916acffa1225e253b649fbf8",
+  "pixel_sha256": "79ba60d593066540060a60c2e9abeb3a3da0a0b50f080cbb04662d103661c9cc",
+  "cdl": {
+    "source": "USDA NASS Cropland Data Layer",
+    "source_ids": [
+      "S14",
+      "S31",
+      "S32"
+    ],
+    "mirror": "https://source.coop/chill/usda-cropland-data-layer/README.md",
+    "accessed": "2026-12-14",
+    "crs": "EPSG:5070",
+    "years": {
+      "2022": {
+        "file": "cdl2022.tif",
+        "array": "30m/crop_type",
+        "bounds": [
+          1017735.0,
+          1844145.0,
+          1034745.0,
+          1858995.0
+        ],
+        "native_cell_m": 30.0,
+        "sha256": "963c2c0f629d874d9f547188fc093e68a66fac132a1ecc240225ed30d3272605",
+        "pixel_sha256": "0a13913bb0b69b8c9d33602bb9a1f68100f5ed55353db0316d6d22b906a70662",
+        "archive_as_reported_by_mirror": {
+          "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2022_30m_cdls.zip",
+          "zip_sha256": "996a73aeb09a68218e5e132dea0eb59bd53006ae85e42ccdf50cc366513c1358"
+        }
+      },
+      "2023": {
+        "file": "cdl2023.tif",
+        "array": "30m/crop_type",
+        "bounds": [
+          1017735.0,
+          1844145.0,
+          1034745.0,
+          1858995.0
+        ],
+        "native_cell_m": 30.0,
+        "sha256": "e0309f13ea4458bbe3c333f6610a786dd88c441ce664f545cbc5a699e2d0a8e3",
+        "pixel_sha256": "d1d3cf044ca0555dd55d7d8773f7b8eaf6bc9ddd40ddcd1e9d43858e60b796a1",
+        "archive_as_reported_by_mirror": {
+          "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2023_30m_cdls.zip",
+          "zip_sha256": "d135d649e79a98d2e365877e335bdc9760436dfb9e42524d5ce6f58bfd7ca66f"
+        }
+      },
+      "2024": {
+        "file": "cdl2024.tif",
+        "array": "10m/crop_type",
+        "bounds": [
+          1017895.0,
+          1844295.0,
+          1034595.0,
+          1858845.0
+        ],
+        "native_cell_m": 10.0,
+        "sha256": "714392d150b1d183d475ac2ba058363bdb6af5e9557c539c49947527474f5f1e",
+        "pixel_sha256": "2eeff095a39cb57882aaa1fe08ef77a1b072652fb38b94e990a59752f75e503a",
+        "archive_as_reported_by_mirror": {
+          "source_url": "https://www.nass.usda.gov/Research_and_Science/Cropland/Release/datasets/2024_10m_cdls.zip",
+          "zip_sha256": "c9ce6d7a28cee6896a7d0aed308ecb007c9331e640504dff0081663ceea55993"
+        }
+      }
+    },
+    "snapshot_id": "0MAE4SH4SD525EX33MF0",
+    "store": "https://data.source.coop/chill/usda-cropland-data-layer/v0.1.0.icechunk"
+  }
+}

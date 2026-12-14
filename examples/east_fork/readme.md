@@ -12,6 +12,10 @@ The [evidence and study design guide](evidence/readme.md) explains which
 assumptions are illustrative, how to trace them to inputs and sources, and
 how the proposed long-term comparison differs from these four controls.
 
+The [landscape and field review](landscape/readme.md) maps coverage in each
+subwatershed and checks how much Fivemile land could support additional cover
+crops. It runs offline without changing any of the four studies.
+
 ## Uncertainty-informed water-quality planning tutorial
 
 **Start with the six-evaluation smoke study.** From the repository root, install the project with `python -m pip install -e .`. Choose a fresh output directory and run these two commands.
