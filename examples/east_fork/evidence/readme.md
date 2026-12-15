@@ -211,6 +211,17 @@ establishment. The [Ohio payment comparison](../practices/costs.md)
 sets an explicit year and payer for this experiment. The original
 control prices retain their unresolved purpose.
 
+## D24–D27 · How much can we learn from a paired pilot?
+
+The [Fivemile pilot](../pilot/readme.md) uses the
+[three-year crop footprint](../pilot/land.md). It compares random offers,
+area weighting and additional weight on mapped drainage. It keeps the
+public payment schedule fixed and makes the assumed treatment pathways
+explicit. The [precision checks](../pilot/precision.md) use independent
+repeats of the entire experiment. S54 motivates the stability checks and
+S55 provides a precedent for separating placement and adoption scenarios.
+Neither supplies Fivemile participation probabilities or local effect sizes.
+
 ## Review and reproduce
 
 Start in the register. Each ID identifies a decision, its current claim,

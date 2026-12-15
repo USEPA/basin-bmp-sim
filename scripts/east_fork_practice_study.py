@@ -48,7 +48,7 @@ def crop_units():
 
 
 def _geometry(folder, units):
-    """Write ten independent in-field units and a common accounting point.
+    """Write independent in-field units and a common accounting point.
 
     Parameters
     ----------
@@ -58,7 +58,7 @@ def _geometry(folder, units):
         Dissolved crop geometry carrying each parent pid.
     """
     shutil.copyfile(STAT / "domain.gpkg", folder / "domain.gpkg")
-    # Exclude full-domain outlet target statistics from the ten-unit experiment.
+    # Exclude full-domain outlet target statistics from the crop-only experiment.
     outlet = gpd.read_file(STAT / "outlets.gpkg", layer="outlets")
     outlet[["oid", "geometry"]].to_file(folder / "outlets.gpkg", layer="outlets", engine="pyogrio")
     package = folder / "parcels.gpkg"

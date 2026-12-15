@@ -35,6 +35,12 @@ fixed public budget covers. [Field evidence](practices/field_evidence.md)
 and [Ohio prices](practices/costs.md) describe the conditions for each
 transfer. The four original controls below keep their existing inputs.
 
+The [Fivemile pilot](pilot/readme.md) compares **identical enrolled land**
+with **equal public budgets**. It separates field selection, shared
+scientific uncertainty and field differences, then checks how the
+comparison changes when practice responses move together. Run it offline
+with `python -m scripts.east_fork_pilot outputs/east_fork_pilot`.
+
 ## Uncertainty-informed water-quality planning tutorial
 
 **Start with the six-evaluation smoke study.** From the repository root, install the project with `python -m pip install -e .`. Choose a fresh output directory and run these two commands.
