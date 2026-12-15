@@ -74,6 +74,22 @@ The example's input files have distinct roles:
 
 See the [configuration guide](docs/study_execution.md#configuration-roles) for how these files connect. The [East Fork tutorial](examples/east_fork/readme.md) includes four water-quality configurations and a larger 3,000-evaluation experiment. The [independent tutorial](examples/independent/readme.md) uses a two-parcel recharge example and compares fixed deterministic, parameter-perturbed deterministic and stochastic responses on the same saved inventories.
 
+### Explore the East Fork planning demonstration
+
+Compare no-till, cover crops and nutrient management under identical land
+and equal public funding. The [Fivemile demonstration](examples/east_fork/demonstration/readme.md)
+builds an offline report, four vector figures and a separate matched
+comparison of the statistical and PLET/RUSLE formulations.
+
+```bash
+python -m scripts.east_fork_demo outputs/east_fork_demo
+```
+
+Open `outputs/east_fork_demo/index.html` to explore the assumptions.
+The demonstration reports conditional crop-source changes. Use the
+[evidence review](examples/east_fork/demonstration/evidence.md) to
+check the limitations before interpreting local benefits.
+
 ## Framework guides
 
 Start with the [architecture walkthrough](docs/development.md) for an explanation of the main software components and their interactions. For a new analysis, define the physical inventories, select a scientific evaluator, then choose execution, retention and analysis settings. An **evaluator** is the callable model implementation that accepts an inventory and returns environmental quantities with declared units, locations and time periods.

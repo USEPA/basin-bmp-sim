@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>East Fork | What changes the choice of practice?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f1;color:#163745;font:17px/1.55 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;background:white;border-top:8px solid #00756b;padding:clamp(16px,5vw,64px)}
+h1,h2,h3{line-height:1.16;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(33px,5vw,54px);max-width:27ch;margin:14px 0}
+h2{font-size:clamp(25px,3vw,32px);margin:46px 0 18px}
+a{color:#00675f;text-underline-offset:3px}nav{display:flex;flex-wrap:wrap;gap:8px 23px;font-size:15px;font-weight:650}
+p{max-width:85ch}.lead{font-size:20px;color:#345462}.label{font-size:13px;font-weight:750;letter-spacing:.12em;color:#00756b}
+aside{padding:clamp(14px,3vw,30px);margin-top:28px;border-radius:12px;border:1px solid #c1d9d5;background:#f1f7f6}
+aside h2{margin:6px 0 20px}label{display:block;font-size:14px;font-weight:650}
+.controls{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:12px}
+select{display:block;max-width:100%;min-width:0;width:100%;padding:10px 6px;border:1px solid #99b9b6;border-radius:5px;background:white;color:#153745;font:16px system-ui;margin:5px 0}
+label{min-width:0}.small,figcaption,li{font-size:15px;color:#3c5763}.note{border-left:4px solid #ac522a;background:#fbf5eb;padding:14px 19px}
+.one{margin:14px 0}.top{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;align-items:baseline}
+strong{font-weight:720}.top b{font-variant-numeric:tabular-nums;font-size:19px}
+.bar{margin:6px 0;height:12px;border-radius:3px;background:#dde7e6}.fill{height:100%;border-radius:3px}
+#detail{border-top:1px solid #c3d8d6;padding-top:14px;margin-bottom:0}
+figure{margin:20px 0 34px}img{display:block;width:100%;border:1px solid #d4e4e2}
+figcaption{margin-top:7px}summary{font-weight:650;cursor:pointer;color:#00675f}
+.grid{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid #d2e0dd;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{background:#163745;color:#fff}li{margin:14px 0;overflow-wrap:anywhere}ol{list-style:none;padding:0}
+@media(max-width:720px){.controls{grid-template-columns:1fr;gap:5px}body{font-size:16px}.lead{font-size:18px}.small{font-size:14px}.top b{font-size:17px}}
+@media print{main{padding:0;border:0}body{background:white;font-size:12pt}figure,aside{break-inside:avoid}h2,h3{break-after:avoid}nav{display:none}}
+</style>
+</head>
+<body><main id="start">
+<div class="label">EAST FORK LITTLE MIAMI RIVER &nbsp; / &nbsp; OHIO</div>
+<h1>What changes the choice of practice?</h1>
+<p class="lead">On identical land, cover crops and nutrient management give similar average nitrogen reductions. Under a common public budget, nutrient management can reach more than twice as much land. For phosphorus, the largest expected reduction depends on which pathways receive credit.</p>
+<nav><a href="#compare">Compare plans</a><a href="#spread">Field selection</a><a href="#rank">Ranking precision</a><a href="#models">Model comparison</a><a href="#sources">Evidence</a></nav>
+<aside id="compare">
+<div class="label">FIVEMILE CREEK &nbsp; / &nbsp; 309 CROP UNITS</div>
+<h2>Expected annual reduction at the crop source</h2>
+<div class="controls">
+<label>Pollutant<select id="pol"><option value="TN">Total nitrogen</option><option value="TP">Total phosphorus</option><option value="TSS">Suspended solids</option></select></label>
+<label>Constraint<select id="limit"><option value="matched">Same land</option><option value="budget" selected>$87,990 public cap</option><option value="prior">Cap with prior use</option></select></label>
+<label>Order of offers<select id="rule"><option value="uniform">Equal chance per unit</option><option value="area">Crop area</option><option value="drainage">Crop and drainage area</option></select></label>
+</div>
+<label>Scientific assumptions<select id="response"><option value="statistical">Reference pathways</option><option value="linked_response">Linked practice responses</option><option value="shared_load">One regional starting load</option><option value="mapped">Shallow credit on mapped drainage only</option><option value="plet_surface">PLET surface coefficients on statistical loads</option></select></label>
+<p class="small" id="context"></p>
+<div id="bars" aria-live="polite"></div>
+<p id="detail"></p>
+<p class="small">Bars show expected reductions over the sampled plans. The amounts spent are average public payments. Ranges span the 5th to 95th percentiles of simulated long-term outcomes. No individual plan combines the three practices.</p>
+<noscript>The comparison controls require JavaScript. The figures and findings below can be read without it.</noscript>
+</aside>
+<p class="note">These are hypothetical changes on screened cropland, with no downstream attenuation. Local starting loads, existing practices, tile connections and treatment effects need field verification. No whole-watershed percentage or lake response is inferred.</p>
+<h2>What can the same budget buy?</h2>
+<p>Fivemile’s plan used 1,400 acres for a modeled example. At the Ohio FY 2025 basic cover crop payment of $62.85 per acre, this gives an illustrative $87,990 cap (S01, S45–S46). The budget pays for one implementation. A plan stops before the first whole unit that would exceed its cap.</p>
+<p>Under the 15 combinations of three offer rules and five response cases, the highest expected reduction under the public cap comes from nutrient management for nitrogen and no-till for suspended solids. The phosphorus lead shifts from nutrient management to no-till when subsurface credit is restricted. The two prior-use sensitivities have different eligible pools and are excluded from this comparison.</p>
+<figure><img src="@@summary@@" alt="Annual reductions under matched land and a fixed public budget for three constituents."><figcaption>Figure 1. Uniform offers reach 557 hectares on average for cover crops, 1,471 for nutrient management and 2,046 for no-till under the cap. The 2022 county prior-use sensitivity reduces new no-till enrollment to 1,453 hectares.</figcaption></figure>
+<h2 id="spread">Can field selection matter even when its variance share is small?</h2>
+<p>Yes. A field in the reference simulation has the same expected starting rate as every other field. Each pair of alternatives shares one spatial pattern, but a new inventory draws a new pattern. Only a small amount of variation in expected benefit remains between plans that enroll nearly the same area.</p>
+<p>For matched cover crop plans at mean effectiveness, the standard deviation between plans is <strong>73 kg TN/yr</strong> with uniform loads. If one hypothetical map of different field rates stays fixed across plans, the root mean square of those plan standard deviations is <strong>692 kg TN/yr</strong>. This calculation averages the plan variances over possible maps before taking the square root. It shows how site information could change the comparison. It supplies no evidence about which fields actually have high losses.</p>
+<figure><img src="@@variance@@" alt="Analytical variance shares and standard deviations for cover crops and paired differences."><figcaption>Figure 2. With only four conditional replicates, variation in simulated cell means can look like an interaction. For reference cover crop nitrogen, the observed grid assigns roughly 10% to interaction. Integrating over the model inputs gives less than 0.02% conditional on the sampled plans.</figcaption></figure>
+<h2 id="rank">How often do cover crops outperform nutrient management?</h2>
+<p>With the same treated units, the common starting load and performance multipliers cancel from the sign of the reference nitrogen difference. Integrating over the assumed effectiveness ranges gives <strong>52.05%</strong> for independent practice responses and <strong>62.50%</strong> when responses share the same percentile within each pathway. Both yield the same average difference of about 62 kg TN/yr. Neither percentage measures observed field performance.</p>
+<figure><img src="@@convergence@@" alt="Simulated nitrogen rankings and Monte Carlo standard errors for five numbers of distinct parameter sets."><figcaption>Figure 3. Twelve independent blocks cross 48 inventories, 96 shared parameter sets and four conditional draws. Only 1,152 distinct parameter sets can change this matched ranking. For the independent case, the final simulation gives 50.69% with a Monte Carlo standard error of 1.51 percentage points.</figcaption></figure>
+<p class="small">Precision flags apply to each estimate separately. In the 369 pilot rows, the provisional numerical tolerance is exceeded by @@simulation@@ simulated means and @@integrated@@ integrated means. The integrated means are constant across blocks in @@constant@@ cases. A constant simulation result alone cannot rule out an unsampled event.</p>
+<h2 id="models">Which assumption changes the ranking?</h2>
+<p>This check uses <strong>ten whole East Fork parcels</strong> totaling 200.92 ha, with the same physical inventory for each practice, no failures and unit delivery. It is a separate test of the annual models. Fivemile crop fragments lack the independent inputs needed for a local PLET/RUSLE comparison.</p>
+<figure><img src="@@models@@" alt="Relative reductions on ten whole hosts as pathway credit, coefficients and source calculations change."><figcaption>Figure 4. No-till leads for suspended solids throughout. Removing subsurface credit changes the phosphorus leader. Swapping surface coefficients changes the nitrogen leader. Changing the load calculation last changes magnitudes while preserving these rankings on the same ten hosts.</figcaption></figure>
+<label>Show absolute reductions for<select id="modelPol"><option value="TN">Total nitrogen</option><option value="TP">Total phosphorus</option><option value="TSS">Suspended solids</option></select></label>
+<div class="grid"><table><thead><tr><th>Ten hosts · kg/yr</th><th>No-till</th><th>Cover crops</th><th>Nutrient management</th></tr></thead><tbody id="modelTable"></tbody></table></div>
+<p class="small">The PLET/RUSLE control delivers all calculated erosion into the accounting calculation. Neither its sediment magnitude nor the transferred practice assumptions establish actual field or outlet losses. The order of the model changes matters.</p>
+<h2 id="sources">Evidence and interpretation</h2>
+<p>S01 supplies the acreage context, S15 the existing-practice proxies, S29–S32 the crop screen, S42–S43 the drainage overlay and S45–S46 the costs. S54 motivates independent numerical checks. The probabilities and response ranges are scenario assumptions. The control equations and all 31 review decisions are documented with the study.</p>
+<p class="small">The derived drainage areas use AgTile-US v1 by Valayamkunnath et al. (2020), S42, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The raster was clipped, re-encoded, intersected with the retained crop area and summarized by parent parcel.</p>
+<details><summary>Open the full annotated source guide</summary><ol>@@sources@@</ol></details>
+<p><a href="#start">Return to the comparison</a></p>
+</main>
+<script>
+const data=@@data@@;
+const get=id=>document.getElementById(id);
+const num=(x,k=0)=>x.toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k});
+const names={329:'No-till',340:'Cover crops',590:'Nutrient management'};
+const colors={329:'#3567a1',340:'#00756b',590:'#aa4c25'};
+const cases={statistical:'All crop hectares receive the reference pathway effects.',mapped:'Only mapped tile hectares receive shallow credit. Surface treatment remains on the full crop area. Deep credit is zero.',shared_load:'A common load multiplier changes the spread while preserving the expected benefit.',linked_response:'Practices share a response percentile on each pathway. Their marginal means stay the same.',plet_surface:'Only surface coefficients change from the surface-only statistical calculation. Starting loads remain statistical.'};
+function refresh(){
+ const [p,l,r,c]=['pol','limit','rule','response'].map(id=>get(id).value);
+ const rows=data.summary.filter(x=>x.pollutant===p&&x.limit===l&&x.rule===r&&x.case===c).sort((a,b)=>a.cps-b.cps);
+ const high=Math.max(...rows.map(x=>x.integrated));
+ get('context').textContent=cases[c]+' '+(l==='prior'?'Existing no-till and cover crops are excluded with separate county proxies. No corresponding nutrient management proxy is available.':l==='budget'?'The next unaffordable unit ends enrollment.':'Each practice treats the same units within a draw.');
+ get('bars').innerHTML=rows.map(x=>'<div class="one"><div class="top"><strong>'+names[x.cps]+' · '+x.cps+'</strong><b>'+num(x.integrated,1)+' kg/yr</b></div><div class="bar"><div class="fill" style="background:'+colors[x.cps]+';width:'+100*x.integrated/high+'%"></div></div><div class="small">'+num(x.crop_ha,1)+' ha · $'+num(x.public_usd)+' · Range '+num(x.p05,1)+'–'+num(x.p95,1)+' kg/yr'+(x.integrated_status==='unresolved'?' · Mean above precision tolerance':x.integrated_status==='constant_blocks'?' · Constant across blocks':'')+'</div></div>').join('');
+ const key=r+'/'+l+'/',a=l==='prior'?329:340,b=l==='prior'?329:590;
+ const d=data.paired.find(x=>x.pollutant===p&&x.case===c&&x.left===key+a&&x.right===(l==='prior'?r+'/budget/':key)+b);
+ let text=l==='prior'?'Effect of excluding existing no-till on the no-till plan':'Cover crops minus nutrient management';
+ text+=' · '+(d.integrated>0?'+':'')+num(d.integrated,1)+' kg/yr in expectation.';
+ const exact=data.rankings.find(x=>x.pollutant===p&&x.case===c&&x.left_cps===a&&x.right_cps===b);
+ if(l==='matched'&&exact)text+=' The analytical chance of a larger reduction from cover crops is '+num(100*exact.exact_win,2)+'% under these assumptions.';
+ if(c==='mapped'&&p==='TP'){
+ const alt=data.summary.find(x=>x.case==='adverse'&&x.limit===l&&x.rule===r);
+ text+=' With a −20% shallow effect, the cover crop estimate falls to '+num(alt.integrated,1)+' kg/yr.';
+ }
+ get('detail').textContent=text;
+ const steps=['statistical','statistical_surface','plet_surface','plet_rusle'];
+ const labels=['Statistical','Surface only','PLET coefficients','PLET/RUSLE'];
+ get('modelTable').innerHTML=steps.map((k,i)=>'<tr><td>'+labels[i]+'</td>'+data.models.filter(x=>x.case===k&&x.pollutant===get('modelPol').value).sort((a,b)=>a.cps-b.cps).map(x=>'<td>'+num(x.reduction_kg_yr,2)+'</td>').join('')+'</tr>').join('');
+}
+document.querySelectorAll('select').forEach(el=>el.addEventListener('change',refresh));refresh();
+</script></body></html>

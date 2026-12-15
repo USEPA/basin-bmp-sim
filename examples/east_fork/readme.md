@@ -1,5 +1,20 @@
 # East Fork watershed studies
 
+**Start with the [Fivemile demonstration](demonstration/readme.md)** to
+compare the same land with the same public budget. One offline run builds
+the interactive review, vector figures, analytical uncertainty checks and
+a separate comparison of the two annual models on identical whole hosts.
+
+```bash
+python -m scripts.east_fork_demo outputs/east_fork_demo
+```
+
+Open `outputs/east_fork_demo/index.html`. The
+[evidence review](demonstration/evidence.md) explains which claims still
+require field data. Use the smaller studies below for installation checks.
+
+## Four original controls
+
 Use the deterministic statistical study to check installation and compare two cover crop strategies. Use the stochastic statistical study to explore how placement, cost and pollutant response affect the chance of meeting a nitrogen-reduction target. Two smaller studies exercise the PLET/RUSLE formulation on the same watershed.
 
 The two PLET/RUSLE configurations exclude CPS 412. The earlier 35 ft grass buffer efficiencies described overland flow, while the CPS 412 costs described waterway construction. The [original buffer fractions and ranges](plet_rusle/reference/grass_buffer_efficiencies.csv) remain available for review without a CPS assignment. To model either practice, supply matching design assumptions, eligibility, costs and removal rates. See [practice definitions and evidence](../../docs/bundled_models/bmp_simulation.md#grassed-waterways-and-filter-strips).

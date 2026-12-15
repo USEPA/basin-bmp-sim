@@ -33,8 +33,9 @@ Adding their benefits would count the same land and loads repeatedly.
 avoid an expected 62 kg TN/yr more than nutrient management with the
 statistical pathway assumptions. The difference is +212 kg/yr if shallow
 benefits apply only to mapped tile area and deep effects are zero. With
-only the PLET surface coefficients it is −74 kg/yr. The sign depends on
-which pathways receive credit. Inspect the [field comparisons](../practices/field_evidence.md)
+only the PLET surface coefficients it is −74 kg/yr. Removing subsurface credit alone still favors cover crops. The
+[controlled comparison](../demonstration/readme.md) isolates the sign
+change when the surface coefficients change. Inspect the [field comparisons](../practices/field_evidence.md)
 and [pathway evidence](../transport/readme.md) before preferring a case.
 
 **Does targeting drainage work?** Under the cap, weighting offers toward
@@ -153,7 +154,7 @@ each citation supports.
 |---|---|---|
 | Implementation | Draw one order and prior-use masks per inventory. Save each plan before varying the science. | A change of scientific assumptions cannot move fields or alter booked cost. |
 | Shared effectiveness | Draw each practice × pollutant × pathway coefficient once per parameter set, shared over every unit, inventory and replicate. | This represents uncertainty about a common mean. Compare independent ranks with perfectly aligned ranks across practices. Neither dependence structure has local calibration. |
-| Persistent loading | In the reference case a field gets a multiplier per pollutant within each inventory, parameter and replicate. All competing plans use that same field value in the pair. All pathways of that pollutant scale together. | A replicate is a possible persistent spatial pattern over the planning period. Independent field draws can average away uncertainty. The shared alternative tests the opposite limit. Historical source variability may combine multiple causes. |
+| Persistent loading | In the reference case a field gets a multiplier per pollutant within each inventory, parameter and replicate. All competing plans use that same field value in the pair. All pathways of that pollutant scale together. | The spatial pattern persists within the long-term paired realization. The next inventory, parameter set or replicate gets a fresh pattern. Independent field draws can average away uncertainty. The shared alternative tests the opposite limit. Historical source variability may combine multiple causes. |
 | Establishment | One shared probability per parameter set, common to every practice. Integrate temporary failures before checking a threshold. | Reuse the stochastic control as a sensitivity. Practice-specific success data could change the ranking. |
 | Case choice | Keep each case separate. | No probability weights for models, drainage scenarios or management histories are available. |
 
