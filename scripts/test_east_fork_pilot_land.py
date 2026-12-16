@@ -75,3 +75,12 @@ def test_tile_nesting_and_omitted_units(pieces):
     field.loc[3, "tile_crop_ha"] = .01
     with pytest.raises(ValueError, match="Fivemile tile overlap"):
         _units(crop, boundary, field)
+
+
+def test_published_pilot_footprint():
+    """Check the actual source package used by both standard studies."""
+    from scripts.east_fork_pilot_land import pilot_land
+
+    fields = pilot_land()
+    assert len(fields) == 309 and fields.pid.is_unique
+    np.testing.assert_allclose(fields[["crop_ha", "tile_crop_ha"]].sum(), [3635.751, 399.44439], atol=.0001)

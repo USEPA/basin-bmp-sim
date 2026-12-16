@@ -14,6 +14,14 @@ The checks below include supporting experiments from the linked guides.
 Some cover the full East Fork controls or a smaller selection of hosts.
 Keep their areas and results separate from the 309 Fivemile units.
 
+The [Fivemile pilot](../pilot/readme.md) uses the packaged statistical
+annual model with unit delivery and fixed pathway shares. Three studies
+compare the same plans under uniform rates, persistent field rates and
+those same field rates with uncertain practice effects and failures. Two
+additional experiments isolate susceptible mass and hydraulic contact.
+The [whole-host comparison](readme.md) uses separate land and inputs to
+compare the statistical and PLET/RUSLE models.
+
 ## What is being compared?
 
 | Decision | Basis for the demonstration | What still needs evidence |
@@ -21,7 +29,7 @@ Keep their areas and results separate from the 309 Fivemile units.
 | D01 · Benefit | Subtract treated from baseline mass in kg/yr. A positive difference means a reduction. | Confirm which additional changes are feasible under current management. |
 | D02 · Dates | The 2017 drainage map, 2022–2024 crop screen and FY 2025 prices serve different purposes. | Align weather, land use, management and observations for a historical reconstruction. |
 | D03 · Place | [Fivemile Project 1a](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/nps/Approved%209-Element%20Plans/FivemileCreek-EastForkLittleMiami.pdf#page=56) (S01) describes about 1,363 priority acres. Its modeled 1,400 acres set the pilot scale. | Recover project boundaries, SWAT assumptions and unique enrolled acreage before evaluating the project. |
-| D04 · Targets | Compare continuous reductions. Thresholds illustrate how often a modeled plan clears a chosen level. | Match the pollutant, allocation, endpoint and time basis before any compliance comparison. |
+| D04 · Targets | Compare continuous reductions. Thresholds count evaluations that clear a chosen level. | Match the pollutant, allocation, endpoint and time basis before any compliance comparison. |
 | D05 · Endpoint | Unit delivery preserves the crop-source change. The [control outlet](../landscape/readme.md) lies in Salt Run. | Verify the intended station, contributing area and routing. |
 | D06 · Coverage | The original parcels cover 38.03% of the mapped domain. The pilot uses a smaller crop subset. | A whole-watershed percentage needs the full baseline at that endpoint. |
 | D07 · Boundaries | Clip parcels to the subwatershed and check that areas reconcile. | Check actual field edges and cross-boundary drainage. |
@@ -37,8 +45,8 @@ treated field, the starting load sets the mass available for removal.
 
 | Decision | Basis for the demonstration | What still needs evidence |
 |---|---|---|
-| D10 · Starting loads | [Source calculations](../sources/readme.md) compare control rates with regional runoff data. | Estimate local rates by management and site. Reserve independent observations. |
-| D11 · Pathways | The [transport comparisons](../transport/readme.md) vary which pathways receive credit while conserving mass. | Mapped drainage area alone cannot establish nutrient mass fractions. |
+| D10 · Starting loads | The stochastic curves preserve expected rates of 25 kg TN, 1.3 kg TP and 250 kg TSS per hectare per year. The [source comparison](../sources/readme.md) reviews regional data. | Estimate local rates by management and site. Reserve independent observations. |
+| D11 · Pathways | The main studies allocate 30%, 40% and 30% of TN and TP to surface, shallow and deep flow. All TSS uses surface flow. A [waterway test](../pilot/readme.md#how-much-mass-can-a-practice-affect) varies contact separately. | Mapped drainage affects offer weights only. Verify contributing area, pollutant mass reaching treatment and removal conditional on contact. |
 | D12 · Runoff | Reconstruct rainfall and runoff from workbook inputs. Multiple input pairs can fit a reported total. | Identify the station, records and weather window. |
 | D13 · Erosion and chemistry | Trace sediment, attached nutrients and dissolved loads separately using [PLET Appendix C](https://www.epa.gov/system/files/documents/2024-10/user-guide-oct-24-update_final_508-full.pdf) (S17). | Check local soil, slope, management and chemistry against independent data. |
 | D14 · Livestock | The crop pilot excludes the two illustrative animal operations. The controls account for manure and lot area. | Verify stocking, receiving land and overlap with background loads. |
@@ -50,28 +58,28 @@ treated field, the starting load sets the mass available for removal.
 
 | Decision | Basis for the demonstration | What still needs evidence |
 |---|---|---|
-| D18 · Cover crops | [Field comparisons](../practices/field_evidence.md) distinguish tile nitrate from total nitrogen. The pilot tests an adverse shallow phosphorus effect. | Check species, establishment and the high-tillage condition for PLET phosphorus and sediment credit. |
+| D18 · Cover crops | [Field comparisons](../practices/field_evidence.md) distinguish tile nitrate from total nitrogen. The stochastic shallow TP effect spans both increases and reductions. | Check species, establishment and the high-tillage condition for PLET phosphorus and sediment credit. |
 | D19 · No-till | Dissolved and total phosphorus can change in opposite directions (S34). | Match previous tillage, residue and phosphorus forms to the field. |
-| D20 · Nutrient management | Isolate rate or timing changes in the supporting evidence. | Specify existing fertilizer use, soil tests and legacy nutrients before assigning credit. |
+| D20 · Nutrient management | A timing sensitivity limits shallow TP credit to susceptible mass. [S21](../practices/readme.md) distinguishes recent application losses from legacy phosphorus. | Determine the local share attributable to the affected applications and the effect on that share. |
 | D21 · Combinations | Compare single practices separately. The [stacking example](../practices/stacks.md) applies later effects to remaining loads. | Verify compatible operations and their joint response. |
-| D22 · Failure | Average temporary failures into expected performance before testing a threshold. | Determine whether observed effectiveness already includes failed installations. |
+| D22 · Failure | Each stochastic parameter set shares a failure probability drawn uniformly from 0.05 to 0.25. The annual model samples each placement's outcome. Failure retains 25% of its signed effect. | Determine whether observed effectiveness already includes failed installations and how long failures persist. |
 | D23 · Costs | [Ohio schedules](../practices/costs.md) (S45 and S46) separate resource cost from public payment for one implementation. | Verify contract terms, renewal, savings and producer costs over time. |
 | D24 · Enrollment | Compare uniform, area-weighted and drainage-weighted offers. Track inclusion under each cap. | Independently test participation and whether the targeted fields export more nutrients. |
-| D25 · Dependence | Vary whether loads move together across fields and effects move together across practices. | Estimate correlations and persistence before interpreting simulated frequencies as local probabilities. |
+| D25 · Dependence | Within each map, independent field rates persist across plans and replicates. Each shared response setting recurs on every map. | Test local clustering, load–response dependence and correlations across practices. |
 | D26 · Constraints | [Matched land and equal spending limits](../pilot/readme.md) separate practice performance from affordable area. | Choose the relevant constraint and a meaningful difference for a particular program. |
-| D27 · Precision | [Independent repeats](../pilot/precision.md) estimate simulation error while preserving pairing. | Increase draws on the limiting axis for unresolved comparisons. |
-| D29 · Time | Compare expected annual reductions. | Annual reliability requires an explicit sequence of weather and performance events. |
-| D30 · Separation | Reuse plans across shared draws. In the reference case, field loads vary across replicates and stay fixed within each pair. | Separate persistent site variation from observation error and common shocks. |
-| D31 · Contributions | Partition variation within each case, including the paired differences. | Shares depend on the chosen ranges, design and number of replicates. They cannot identify real-world causes alone. |
+| D27 · Precision | The default stochastic grid reuses eight plans per strategy, four maps and two response settings, with two replicates per cell. [Precision notes](../pilot/precision.md) describe the limits. | Repeat the full experiment with independent seeds and more draws before interpreting small differences. |
+| D29 · Time | Compare average annual reductions. The reported threshold fractions describe individual evaluations. | Evaluate long-term targets after averaging transient performance. Annual reliability needs explicit weather years. |
+| D30 · Separation | Compare fixed effects on uniform and variable field loads. The stochastic study repeats placement events while holding the map and response setting fixed within a cell. | Separate persistent site variation from observation error and common shocks. |
+| D31 · Contributions | Check how much placement matters within a map. Review the [crossed variance components](../../../docs/crossed_factor_analysis.md) and paired differences. | Shares depend on the chosen ranges, design and number of replicates. They cannot identify real-world causes alone. |
 
 ## D28 · Reproducibility and release review
 
 1. **Check the calculation.** Preserve the [control file hashes](../evidence/baseline_files.csv),
    inputs, seeds and run settings. Rebuild offline and compare inventories,
-   prices, mass balances, paired results and precision flags. Use the
+   prices, baseline and treated masses, and paired results. Use the
    [revision checks](../verification.md) when a control changes.
-2. **Check the evidence.** Agreement with the bundled evaluator establishes
-   internal consistency. An independent PLET run with matching inputs and
+2. **Check the evidence.** Reconcile the exported results with the saved
+   framework evaluations. An independent PLET run with matching inputs and
    a separate comparison against observations remain open. Keep the
    distinction between these two checks in any summary.
 3. **Check attribution and permissions.** The [land metadata](../landscape/source.json)

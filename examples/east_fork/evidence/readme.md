@@ -14,6 +14,13 @@ cancels from its absolute benefit. Whole-river loads and percentages still
 require a complete baseline and a matching endpoint.
 The [source balance](../delivery.md) shows why the transport assumption matters.
 
+The [Fivemile pilot](../pilot/readme.md) is a separate crop-source
+comparison. Its three main studies use the packaged statistical annual
+model on 309 agricultural units. Additional tests isolate the effects of
+susceptible mass and hydraulic contact.
+The [whole-host comparison](../demonstration/readme.md) also evaluates
+PLET/RUSLE on ten original hosts with their own input data.
+
 ## Three confirmed decisions
 
 **D29 · Long-term average annual benefit.** Compare each intervention with
@@ -25,11 +32,13 @@ placements. It cannot establish which practices farmers already use. Establish
 the starting management and credit only additional treatment before making a
 prospective estimate. The reference period remains open.
 
-Average over transient events within each plan before testing a long-term
-target. For example, if 70 of 100 equally weighted plans meet that target
-under one parameter set, the simulated share is 70% conditional on those
-assumptions. How often one plan succeeds in individual weather years is a
-separate question (E8). The existing reports count individual evaluations.
+For a long-term target, first average over transient events at a fixed
+plan, landscape and shared assumptions. The current reports count
+individual evaluations. In the stochastic pilot a replicate resamples
+placement outcomes while preserving the field map, practice effects
+and failure probability. Average these replicates within each cell to
+estimate expected performance under those assumptions. Reliability
+across weather years is a separate question (E8).
 
 **D30 · Separate incomplete knowledge from conditional variation.** Epistemic
 uncertainty concerns what we do not know, such as a regional mean effect.
@@ -82,8 +91,9 @@ minus baseline, so a benefit of at least 100 kg/yr corresponds to
 - Both stochastic controls explicitly draw only the shared failure probability,
   uniformly from 0.05 to 0.25. It overrides the formulation default. Failed
   practices retain 25% of efficiency in statistical and 50% in PLET/RUSLE.
-  Conditional variation in loading or response remains mixed. Additional
-  shared mean parameters require prepared inputs or evaluator support.
+  Conditional variation in loading or response remains mixed. The
+  Fivemile stochastic study shares practice effects through a
+  response seed and field rates through a landscape seed.
 - The [matched field experiment](../verification.md#matched-field-experiment)
   uses 24 common host draws, three single-practice alternatives and six
   scientific cases, or 432 evaluations per revision. It fixes failure at zero.
@@ -126,9 +136,9 @@ hectares separate from the annual sum of hectares treated. The load calculation
 uses 1,400 acres (567 ha). Footnote a links the projected 4,293 lb TN/yr and
 2,767 lb TP/yr to the 50th percentile of SWAT runs. Multiplying by 0.45359237
 gives about 1,947 kg TN/yr and 1,255 kg TP/yr. Keep those totals with the
-modeled acreage. They give neither measured field efficiencies nor verified
-enrollment. Check the original model accounting, priority polygons and repeat
-contracts before reconstructing the project. Fivemile remains a candidate.
+modeled acreage. They cannot establish field efficiencies or enrollment.
+The pilot borrows the 1,400-acre scale. Check the original model accounting,
+priority polygons and repeat contracts before reconstructing the project.
 
 ### D08 and D24 · What does a random placement represent?
 
@@ -139,8 +149,7 @@ uncropped land. Its HUC overlap fraction measures drainage geography.
 The [landscape check](../landscape/readme.md) measures the 2024 cultivated
 fraction, tests two narrower crop histories and separates verified new area
 from land with unknown management. Operational boundaries still need review.
-Uniform
-host proposals give small and large sites the same initial chance while adding
+Uniform host proposals give small and large sites the same initial chance while adding
 different hectares. Compare area-weighted proposals and risk targeting under
 a common constraint before interpreting placement as participation behavior.
 
@@ -215,11 +224,41 @@ control prices retain their unresolved purpose.
 
 The [Fivemile pilot](../pilot/readme.md) uses the
 [three-year crop footprint](../pilot/land.md). It compares random offers,
-area weighting and additional weight on mapped drainage. It keeps the
-public payment schedule fixed and makes the assumed treatment pathways
-explicit. The [precision checks](../pilot/precision.md) use independent
-repeats of the entire experiment. S54 motivates the stability checks and
-S55 provides a precedent for separating placement and adoption scenarios.
+area weighting and additional weight on mapped drainage. The matched-land
+comparison uses the same units across practices within each offer rule.
+The $87,990 cap allows affordable acreage to vary by practice. Prior-use
+exclusions apply only to no-till and cover crops under the cap. These
+choices give 24 strategies with eight saved inventories each by default.
+
+| Pilot study | Inputs and sampling | Default evaluations |
+|---|---|---:|
+| Fixed | Nominal source rates and practice effects with no failures. Only the selected fields vary within a strategy. | 24 × 8 = 192 |
+| Persistent loads | Independent field rates on four maps. Each plan sees all four with nominal practice effects and no failures. | 24 × 8 × 4 = 768 |
+| Stochastic | The same four maps crossed with two shared response settings and two conditional replicates. | 24 × 8 × 4 × 2 × 2 = 3,072 |
+
+The [input builder](../../../scripts/east_fork_framework_inputs.py) scales
+each source quantile curve to the fixed rate using its integrated mean.
+This preserves expectations while allowing the modeled total to vary
+across maps. The annual evaluator retains the same rates for each field
+and pollutant on each map. Inspect `background_pathways.csv.gz` for the
+simulated mass distribution before treatment. All studies keep pathway
+fractions fixed. The drainage screen changes enrollment weights only.
+
+For the stochastic study, the widest symmetric uniform interval inside
+each practice's effect bounds centers on the nominal fraction. A zero-width
+interval stays constant. Each response setting supplies one profile per
+practice and pollutant and one failure probability across all maps.
+The model draws events by placement. Failed placements retain 25% of the
+signed effect. Differences from the persistent-load study combine these
+changes, including reduced expected performance from failures.
+
+Within each main case, compare strategies at matching inventory, parameter
+and replicate IDs. For [exposure tests](../pilot/readme.md#how-much-mass-can-a-practice-affect),
+distinguish phosphorus outside the scope of a timing change from sediment
+physically bypassing treatment. These experiments have separate assumptions
+and receive no probability weights. See the [precision notes](../pilot/precision.md) before
+interpreting ranks or target frequencies. S54 motivates stability checks
+and S55 provides a precedent for separating placement and adoption scenarios.
 Neither supplies Fivemile participation probabilities or local effect sizes.
 
 ## Review and reproduce

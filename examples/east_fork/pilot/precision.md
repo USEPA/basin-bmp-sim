@@ -1,93 +1,105 @@
 # How stable is the pilot comparison?
 
-Two questions require different calculations. **What makes plans differ?**
-Compare the four sources of variation inside a complete grid. **How much
-would the reported estimate change if we simulated again?** Repeat the
-entire experiment with independent seeds.
+The [pilot](readme.md) runs three main studies on the same 24 strategies. The
+default design demonstrates pairing and interpretation. It is too small
+to resolve close rankings or estimate rare-event probabilities reliably.
+
+| Study | Inventories per strategy | Shared parameter sets | Replicates per combination | Evaluations per strategy |
+|---|---:|---:|---:|---:|
+| Fixed | 8 | 1 | 1 | 8 |
+| Persistent loads | 8 | 4 maps | 1 | 32 |
+| Stochastic | 8 | 4 maps × 2 response settings | 2 | 128 |
+
+Each evaluation supplies three pollutants. In the stochastic study each
+plan appears 16 times, each map 32 times and each response setting 64
+times per strategy. The 128 results share these inputs.
 
 ## D25 and D31 · Variation in the simulated outcomes
 
-Keep the strategy, budget, pollutant, response assumptions and reporting
-point fixed. In a balanced grid each inventory faces the same set of
-shared parameter draws. A cell combines one inventory and one parameter
-set. Replicates represent conditional outcomes for that cell. Apply the
-long-term target **after** averaging over transient performance events.
-A fraction meeting that target describes simulated long-term outcomes.
-Annual reliability would require a separate experiment.
+In `fixed`, only the enrolled fields vary within a strategy. Use `loads`
+to see how plan differences change across maps with the same practice
+effects and no failures. In `stochastic`, a cell combines one inventory,
+one map and one response setting. Replicates vary placement outcomes
+while keeping field rates, effects and failure probability fixed. Changing
+maps also changes the event seed. Use `loads` to isolate field differences
+from event noise.
 
-The [pilot helper](../../../scripts/east_fork_pilot_precision.py) accepts
-an inventory × parameter set × replicate grid. It exchanges the first two
-axes to use the [framework partition](../../../docs/uncertainty_analysis.md#summaries-and-finite-grid-variance-partition).
-Let G denote the grand mean, I and P the inventory and parameter marginal
-means, C the cell mean, and Y the replicate result. Each component below
-is the average squared value of its deviation over the entire grid.
+Use the framework's [finite-grid variance partition](../../../docs/uncertainty_analysis.md#summaries-and-finite-grid-variance-partition)
+in `variance.csv` for a single strategy, case and pollutant. Let G denote
+the grand mean, I and P the inventory and parameter marginal means, C the
+cell mean, and Y the replicate result. Each component is the average
+squared deviation shown below.
 
-| Output share | Deviation | Question |
+| Component | Deviation | Question |
 |---|---|---|
-| Implementation | I − G | Which plans have higher or lower average benefits across shared assumptions? |
-| Shared | P − G | Which shared assumptions shift average benefits across plans? |
+| Inventory | I − G | Which plans have higher or lower average benefits across shared assumptions? |
+| Shared parameters | P − G | Which shared assumptions shift average benefits across plans? |
 | Interaction | C − I − P + G | Does a shared assumption affect some plans more than others? |
-| Conditional | Y − C | How much do results vary when the plan and shared assumptions stay fixed? |
+| Within combination | Y − C | How much do results vary when the plan and shared assumptions stay fixed? |
 
-Each deviation averages to zero along the axes that define it. In a
-complete equally weighted grid the cross products therefore average to
-zero. The four mean squares add to the population variance of the observed
-grid. Divide each by that variance to obtain a share. Constant results
-have undefined shares, shown as blanks. A single level on an axis cannot
-show variation along that axis.
+The components add to the population variance of the complete, equally
+weighted grid. Reversing the sign of export change to report avoided mass
+preserves variance. Shares are undefined for a constant result. An axis
+represented by one level cannot reveal variability along that axis.
 
-These are descriptions of the simulated grid. A small number of replicates
-can leave sampling noise in the cell means and inflate observed interaction
-or marginal variation. Treat shares as clues for designing another run.
-They cannot by themselves establish the causes of real-world uncertainty.
-Keep distinct response scenarios separate unless their relative weights
-have independent support.
+For runs with multiple maps, `crossed_variance.csv` gives the framework's
+[finer partition](../../../docs/crossed_factor_analysis.md) of that same
+variance. Split shared parameters into map, response setting and their
+interaction. Split their interaction with inventory the same way. Together
+with inventory and within-cell variance, these give eight components.
+The response setting combines practice effects and the failure probability.
+With two replicates, sampling noise in cell means can inflate the observed
+interaction and marginal variation.
 
-## D26 and D27 · Precision from independent repeats
+**How much does placement matter on a given map?** Average outcomes for
+each inventory on that map over response settings and replicates. Compute
+the population variance among inventory averages. The square root of
+the mean of these variances over maps is `rms_within_factor_inventory_sd`
+in kg/yr. Its square equals the sum of inventory and inventory × map
+variance. Adding it again would double count placement.
 
-A block repeats the entire crossed experiment with fresh independent draws
-on every random axis. Use the same design and grid size in each block.
-Within each block preserve all planned pairings across strategies. For a
-contrast calculate the signed difference first, retaining its sign even
-if the favored strategy changes. For example, a common loading shift of
-+100 kg/yr in both alternatives contributes zero to their difference.
+## D26 and D27 · Paired differences and precision
 
-Let B be the number of independent blocks and let x be the vector of B
-block estimates. The reported point estimate is their arithmetic mean.
-Independence makes the variance of this mean equal to the variance of a
-single block divided by B. The Monte Carlo standard error (MCSE) is
-therefore the sample standard deviation of x, using divisor B − 1,
-divided by √B. For five block contrasts of −2, −1, 0, 1 and 2 kg/yr
-the mean is zero and the MCSE is √(2.5 / 5) ≈ 0.71 kg/yr.
+Use `evaluations.csv` to inspect baseline and treated mass. Within a study
+and pollutant, pair alternatives at the same inventory, parameter-set and
+replicate IDs. The pilot checks that evaluation seeds and starting loads
+agree. The matched-land comparison also holds enrolled units fixed across
+practices. Under the public cap, different prices can change those units.
 
-Using the number of individual cells as the sample size would treat
-reused inventories and shared assumptions as fresh draws. The
-[existing crossed bootstrap](../monte_carlo.md) instead resamples the two
-axes of one grid. The pilot uses independent block means so that all
-within-block dependencies survive the calculation.
+Across `loads` and `stochastic`, match plans by strategy and inventory,
+then align `landscape_id`. One load-only result has several stochastic
+counterparts. Their parameter-set IDs can differ. Map zero marks uniform
+rates, and response zero marks nominal effects. A run with one sampled
+map cannot estimate differences across maps and leaves
+`crossed_variance.csv` with its header only.
 
-Choose a positive **absolute** MCSE tolerance before interpreting each
-quantity. For an attainment fraction a tolerance of 0.01 means one
-percentage point. For annual avoided mass the tolerance is in kg/yr.
-Assess the contrast of interest directly. Precise individual means alone
-cannot resolve a small difference.
+In `paired.csv` the difference is the left alternative's avoided mass
+minus the right alternative's. A positive value favors the left alternative.
+Subtract before summarizing. An identical shift of 100 kg/yr in both
+alternatives cancels from the difference. The 5th and 95th percentiles in
+`paired.csv` and `summary.csv` describe the simulated outcomes. They do
+not bound the error in the estimated mean.
 
-| Status | Interpretation |
-|---|---|
-| `few_blocks` | Fewer than five independent repeats. Withhold the precision decision. Show MCSE only when at least two estimates differ. |
-| `constant_blocks` | At least five repeats all agree. Repetition cannot estimate the spread from these data. Leave MCSE blank, including for all hits or all misses. |
-| `met` | At least five distinct runs, varying estimates and MCSE at or below tolerance. |
-| `unresolved` | At least five distinct runs, varying estimates and MCSE above tolerance. |
+Attainment counts individual evaluations at or above each illustrative
+threshold. All hits or all misses in this small grid leave the tails
+uncertain. For a long-term target, first average over transient events
+for a fixed plan and landscape. Estimating the frequency of successful
+weather years would require an additional experiment.
 
-Five blocks is a pilot reporting convention that requires at least four
-degrees of freedom to rate precision. With few repeats, the MCSE itself
-can vary substantially. Meeting the tolerance neither proves the sign of
-a small contrast nor validates the model. No confidence limits are inferred.
+### Plan a precision check
 
-If implementation dominates, draw more independent inventories. If shared
-inputs dominate, draw more parameter sets. If conditional variation is
-large, increase replicates and check whether the interaction shrinks.
-To improve the precision check itself, add independent full blocks.
-At fixed block size and stable variance, halving MCSE takes approximately
-four times as many independent blocks. Confirm with a fresh run and leave
-unresolved results visible.
+The default run reports descriptive results. To assess Monte Carlo error
+for a particular decision, choose a tolerance in kg/yr or percentage
+points in advance. Repeat the entire experiment in fresh directories with
+different independent seeds, keeping the same design and all within-run
+pairings. Use the same signed contrast in every run. For B independent
+repeats, the standard error of their mean is the sample standard deviation
+of the B contrast estimates divided by √B. Identical estimates alone
+cannot establish negligible uncertainty.
+
+Increase `--inventories` for plan selection, `--landscapes` for field
+patterns or `--parameters` for shared effects and failure probabilities.
+Use `--replicates` to stabilize placement outcomes at fixed settings.
+The [two-axis bootstrap](../monte_carlo.md) describes a different design.
+Resampling each map and response combination independently would lose the
+pairing across maps.

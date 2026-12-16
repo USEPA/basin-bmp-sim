@@ -1,9 +1,11 @@
 # East Fork watershed studies
 
 **Start with the [Fivemile demonstration](demonstration/readme.md)** to
-compare the same land with the same public budget. One offline run builds
-the interactive review, vector figures, analytical uncertainty checks and
-a separate comparison of the two annual models on identical whole hosts.
+compare practices on identical land and under a common public budget.
+The standard study engine evaluates the same plans on several possible
+maps of field loads. The offline report includes separate experiments on
+phosphorus susceptibility and hydraulic bypass, vector figures and a
+comparison of the two annual models on identical whole hosts.
 
 ```bash
 python -m scripts.east_fork_demo outputs/east_fork_demo
@@ -51,9 +53,9 @@ and [Ohio prices](practices/costs.md) describe the conditions for each
 transfer. The four original controls below keep their existing inputs.
 
 The [Fivemile pilot](pilot/readme.md) compares **identical enrolled land**
-with **equal public budgets**. It separates field selection, shared
-scientific uncertainty and field differences, then checks how the
-comparison changes when practice responses move together. Run it offline
+with **equal public budgets**. The studies retain all inventories,
+paired loads and framework variance components. The mapped drainage screen
+influences enrollment only. Pathway shares stay fixed. Run the pilot alone
 with `python -m scripts.east_fork_pilot outputs/east_fork_pilot`.
 
 ## Uncertainty-informed water-quality planning tutorial

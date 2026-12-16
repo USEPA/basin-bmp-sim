@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from basin_bmp_sim.common.money import placement_cents
+from basin_bmp_sim.common.random_streams import scoped_seed
 from scripts.east_fork_landscape import ACRE_HA, adoption_sensitivity
 from scripts.east_fork_matched import CODES
 from scripts.east_fork_practice_costs import costs
@@ -20,19 +21,31 @@ TARGETS = {"TN": 2000., "TP": 100., "TSS": 40000.}
 
 @dataclass(frozen=True)
 class Design:
-    """Numbers of independent blocks and crossed draws in each block."""
+    """Paired plans, response draws per map, conditional repeats and load maps."""
 
-    blocks: int = 12
-    inventories: int = 48
-    parameters: int = 96
-    replicates: int = 4
+    inventories: int = 8
+    parameters: int = 2
+    replicates: int = 2
     seed: int = 901
+    landscapes: int = 4
 
     def __post_init__(self):
-        """Reject ambiguous seeds or axes that cannot support crossed diagnostics."""
+        """Allow a one-cell check and enforce the evaluator seed domain."""
         for key, value in vars(self).items():
-            if type(value) is not int or value < (0 if key == "seed" else 2):
+            if type(value) is not int or value < (0 if key == "seed" else 1) or (key == "seed" and value >= 2**64):
                 raise ValueError(f"Invalid {key} for the crossed comparison")
+
+    @property
+    def landscape_seeds(self):
+        """Address each map independently of the enrollment and response sample sizes.
+
+        Returns
+        -------
+        list of int
+            Exact unsigned seeds, stable when extending the grid.
+        """
+        return [scoped_seed(self.seed, "parameter_set", i, "landscape_seed")
+                for i in range(1, self.landscapes + 1)]
 
 
 def stream(design, block, axis, *indices):
@@ -47,7 +60,7 @@ def stream(design, block, axis, *indices):
     axis : int
         Stable stream identifier.
     *indices : int
-        Within-block identifiers such as practice, pollutant or inventory.
+        Additional physical identifiers, such as practice code.
 
     Returns
     -------
@@ -133,8 +146,7 @@ def plans(design, block, fields, budget):
     Returns
     -------
     tuple
-        Membership matrices for scientific replay, physical plan details, ranked
-        candidate lists and marginal inclusion frequencies.
+        Physical plan details, ranked candidate lists and inclusion counts.
     """
     size = (design.inventories, len(fields))
     clocks = stream(design, block, 1).exponential(size=size)
@@ -143,7 +155,7 @@ def plans(design, block, fields, budget):
     eligibility = {code: stream(design, block, 2, code).random(size) >= proxies.at[label, "proxy_fraction"]
                    for code, label in ((329, "no_till"), (340, "cover_crop"))}
     pid = fields.pid.to_numpy()
-    masks, details, ranks, frequencies = {}, [], [], []
+    details, ranks, frequencies = [], [], []
     for rule in RULES:
         order = np.argsort(clocks / fields[rule].to_numpy(), axis=1, kind="stable")
         for i, ranking in enumerate(order, 1):
@@ -157,7 +169,6 @@ def plans(design, block, fields, budget):
             if code in eligibility:
                 cases["prior"] = prefix(order, price, budget, eligibility[code])
             for limit, mask in cases.items():
-                masks[rule, limit, code] = mask
                 cost = mask @ price
                 if limit != "matched" and (cost > budget).any():
                     raise ValueError("Spending exceeds the public limit")
@@ -167,10 +178,15 @@ def plans(design, block, fields, budget):
                 for i, flags in enumerate(mask):
                     # The prior-use alternative can skip existing participants.
                     chosen = pid[order[i][flags[order[i]]]]
-                    details.append(dict(**base, inventory=i + 1, count=len(chosen), crop_ha=area[flags].sum(),
+                    eligible = eligibility[code][i].sum() if limit == "prior" else len(fields)
+                    reason = "placement_limit" if limit == "matched" else "budget_limit"
+                    if len(chosen) == eligible:
+                        reason = "eligibility_exhausted"
+                    details.append(dict(**base, inventory=i + 1, stop_reason=reason,
+                                        count=len(chosen), crop_ha=area[flags].sum(),
                                         tile_ha=tile[flags].sum(), public_usd=cost[i] / 100,
                                         gross_usd=gross[flags].sum() / 100,
                                         producer_usd=(gross[flags].sum() - cost[i]) / 100,
                                         stress_producer_usd=(stress[flags].sum() - cost[i]) / 100,
                                         ordered_pids=" ".join(map(str, chosen))))
-    return masks, pd.DataFrame(details), pd.DataFrame(ranks), pd.DataFrame(frequencies)
+    return pd.DataFrame(details), pd.DataFrame(ranks), pd.DataFrame(frequencies)
