@@ -107,8 +107,8 @@ def test_small_pilot(tmp_path, monkeypatch):
     np.testing.assert_allclose(inc.frequency, inc.included / 2)
 
     records = pd.read_csv(dest / "evaluations.csv", dtype={"landscape_seed": str, "response_seed": str})
-    assert len(records) == 24 * 2 * (1 + 2 + 2 * 2 * 2) * 3
-    assert records.groupby(["landscape_id", "pollutant"]).baseline_kg_yr.nunique().eq(1).all()
+    assert len(records) == 24 * 2 * (1 + 6 * 2 + 2 * 2 * 2) * 3
+    assert records.groupby(["case", "landscape_id", "pollutant"]).baseline_kg_yr.nunique().eq(1).all()
     stochastic = records[records.case == "stochastic"]
     assert stochastic.groupby("response_id")[["response_seed", "bmp_fail_rate"]].nunique().eq(1).all().all()
     assert stochastic.response_seed.nunique() == 2
@@ -117,11 +117,11 @@ def test_small_pilot(tmp_path, monkeypatch):
     assert records.groupby(["inventory", "rule", "limit", "cps"]).inventory_sha256.nunique().eq(1).all()
     np.testing.assert_allclose(records.avoided_kg_yr, records.baseline_kg_yr - records.scenario_kg_yr)
     summary = pd.read_csv(dest / "summary.csv")
-    assert len(summary) == 3 * 24 * 3
-    assert len(pd.read_csv(dest / "paired.csv")) == 3 * 42 * 3
+    assert len(summary) == len(CASES) * 24 * 3
+    assert len(pd.read_csv(dest / "paired.csv")) == len(CASES) * 42 * 3
     assert len(pd.read_csv(dest / "variance.csv")) == 4 * len(summary)
     crossed = pd.read_csv(dest / "crossed_variance.csv")
-    assert len(crossed) == 8 * 2 * 24 * 3
+    assert len(crossed) == 8 * (len(CASES) - 1) * 24 * 3
     for case in CASES:
         plan, _ = load_completed_study(dest / case)
         assert len(plan["strategies"]) == 24
@@ -162,6 +162,18 @@ def test_small_pilot(tmp_path, monkeypatch):
                                .25 * tp.unaffected_kg_yr)
     np.testing.assert_allclose(tp.nominal_tp_avoided_kg_yr - tp.half_tp_avoided_kg_yr, .125 * tp.design_kg_yr)
     assert len(pd.read_csv(dest / "contact/contact.csv")) == 10
+    splits = pd.read_csv(dest / "sensitivity_pathways.csv.gz", dtype={"landscape_seed": str})
+    assert len(splits) == 5 * len(fields)
+    keys = ["landscape_seed", "pid", "pollutant", "pathway"]
+    wide = splits[splits.case == "paths_wide"].set_index(keys).sort_index()
+    uniform = splits[splits.case == "paths_uniform"].set_index(keys).sort_index()
+    np.testing.assert_allclose(wide.mass_fraction, uniform.mass_fraction)
+    assert wide.xs("TN", level="pollutant").mass_fraction.nunique() > 3
+    threshold = pd.read_csv(dest / "tn_threshold.csv", dtype={"landscape_seed": str})
+    assert len(threshold) == 6 * 3 * 2 * 2 and set(threshold.rule) == {"area", "uniform", "drainage"}
+    np.testing.assert_allclose(threshold.difference_kg_yr,
+                               threshold.enrolled_kg_yr * (.05 - .15 * threshold.deep_fraction))
+    assert len(pd.read_csv(dest / "load_contact/load_contact.csv")) == 6
     records.loc[0, "baseline_kg_yr"] += 1.
     with pytest.raises(ValueError, match="Unpaired"):
         list(_paired(records))

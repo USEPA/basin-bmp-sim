@@ -1,6 +1,7 @@
 """Run paired Fivemile studies and isolated exposure tests with the batch engine."""
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 import json
 from pathlib import Path
@@ -10,17 +11,21 @@ import yaml
 
 from basin_bmp_sim.execution.study import run_study
 from scripts.east_fork_contact import CONTACT, run_contact
-from scripts.east_fork_framework_inputs import STOCHASTIC, SUSCEPTIBILITY, build_inputs
+from scripts.east_fork_framework_inputs import SENSITIVITIES, STOCHASTIC, SUSCEPTIBILITY, build_inputs
 from scripts.east_fork_framework_plans import publish_plans
 from scripts.east_fork_framework_results import enrolled_loads, summarize
 from scripts.east_fork_landscape import adoption_sensitivity
+from scripts.east_fork_load_contact import CASES as LOAD_CONTACT, run_load_contact
 from scripts.east_fork_pilot_land import pilot_land
 from scripts.east_fork_pilot_plans import AREA_HA, TARGETS, Design, candidate_table, plans
+from scripts.east_fork_sensitivities import summarize_sensitivities
 from scripts.east_fork_source_transfer import STAT
 from scripts.east_fork_susceptibility import summarize_susceptibility
 
 
-CASES = ("fixed", "loads", "stochastic")
+CASES = ("fixed", "loads", "stochastic", *SENSITIVITIES)
+AUDITS = tuple(f"audit_{case}" for case in SENSITIVITIES)
+STUDIES = (*CASES, *SUSCEPTIBILITY, *AUDITS)
 
 
 def _definitions(folder, strategies, design):
@@ -38,7 +43,7 @@ def _definitions(folder, strategies, design):
     control = yaml.safe_load((STAT / "evaluation.yaml").read_text(encoding="utf-8"))
     stochastic = yaml.safe_load((STOCHASTIC / "evaluation.yaml").read_text(encoding="utf-8"))
     failure = stochastic["experiment"]["parameter_draws"]["bmp_fail_rate"]
-    for case in (*CASES, *SUSCEPTIBILITY):
+    for case in STUDIES:
         draws, parameters = {}, {}
         maps = 1 if case == "fixed" else design.landscapes
         experiment = dict(parameter_sets=maps, replicates=1, parameter_draws=draws)
@@ -56,9 +61,9 @@ def _definitions(folder, strategies, design):
         # to this crop-only study. A reduction is a negative framework change.
         evaluation = dict(
             schema_version=1, factory=control["factory"], evaluation_base_seed=design.seed,
-            input_files=dict(model_config=f"formulation_{case}.yaml"),
+            input_files=dict(model_config=f"formulation_{case.removeprefix('audit_')}.yaml"),
             metrics=control["metrics"], experiment=experiment, parameters=parameters,
-            diagnostics=case == "susceptible",
+            diagnostics=case == "susceptible" or case in AUDITS,
             targets=[dict(name=f"{pol}_reduction", metric=f"{pol}_export", location="1",
                           quantity="change", operator="<=", threshold=-threshold)
                      for pol, threshold in TARGETS.items()],
@@ -66,6 +71,10 @@ def _definitions(folder, strategies, design):
         selected = strategies
         if case in SUSCEPTIBILITY:
             selected = [s for s in strategies if s["name"] == "uniform_matched_590"]
+        if case in AUDITS:
+            # Replay one strategy with full field diagnostics, keeping the
+            # large per-parcel ledgers out of the other 23 strategy results.
+            selected = [s for s in strategies if s["name"] == "uniform_matched_340"]
         study = dict(
             schema_version=1, evaluation=f"evaluation_{case}.yaml", strategies=selected,
             execution=dict(retention="detailed", workers=1, batch_size=8),
@@ -101,7 +110,7 @@ def _prepare(out, design):
                     public_limit_usd=budget / 100, reference="crop source, unit delivery",
                     thresholds_kg_yr=TARGETS, strategies=len(strategies), studies=list(CASES),
                     landscape_seeds=design.landscape_seeds, susceptibility=list(SUSCEPTIBILITY),
-                    contact=list(CONTACT))
+                    contact=list(CONTACT), load_contact=list(LOAD_CONTACT), diagnostic_replays=list(AUDITS))
     (out / "design.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     land.to_file(out / "fields.gpkg", layer="fields", engine="pyogrio", index=False)
     fields.to_csv(out / "fields.csv", index=False)
@@ -113,7 +122,21 @@ def _prepare(out, design):
     return strategies, details, land
 
 
-def run(output, design=Design()):
+def _run_case(out, case):
+    """Execute an independent framework study after all shared inputs are frozen.
+
+    Parameters
+    ----------
+    out : pathlib.Path
+        Staging directory with the shared study inputs.
+    case : str
+        Study identifier and output subdirectory.
+    """
+    print(f"Fivemile study: {case}", flush=True)
+    run_study(out / "inputs" / f"study_{case}.yaml", out / case)
+
+
+def run(output, design=Design(), *, study_workers=1):
     """Reuse physical plans across maps and run a separate waterway contact test.
 
     Parameters
@@ -122,7 +145,11 @@ def run(output, design=Design()):
         New directory for portable inputs, retained studies and paired results.
     design : Design
         Inventory count, stochastic parameter sets, replicates and base seed.
+    study_workers : int
+        Maximum simultaneous studies. Each uses one framework worker.
     """
+    if type(study_workers) is not int or study_workers < 1:
+        raise ValueError("Expected a positive study worker count")
     output = Path(output).resolve()
     if output.exists():
         raise FileExistsError(f"Choose a new output directory, {output} exists")
@@ -131,13 +158,21 @@ def run(output, design=Design()):
         out = Path(tmp) / "pilot"
         out.mkdir()
         strategies, details, land = _prepare(out, design)
-        for case in (*CASES, *SUSCEPTIBILITY):
-            print(f"Fivemile study: {case}", flush=True)
-            run_study(out / "inputs" / f"study_{case}.yaml", out / case)
+        if study_workers == 1:
+            for case in STUDIES:
+                _run_case(out, case)
+        else:
+            with ProcessPoolExecutor(max_workers=min(study_workers, len(STUDIES))) as pool:
+                jobs = [pool.submit(_run_case, out, case) for case in STUDIES]
+                for job in jobs:
+                    job.result()
         evaluations = summarize(out, CASES, strategies, details)
         fields = summarize_susceptibility(out, evaluations, design.landscape_seeds)
-        enrolled_loads(fields, details).to_csv(out / "enrolled_loads.csv", index=False)
+        enrolled = enrolled_loads(fields, details)
+        enrolled.to_csv(out / "enrolled_loads.csv", index=False)
+        summarize_sensitivities(out, evaluations, details, fields, enrolled, design.landscape_seeds)
         run_contact(out / "contact", land, design.landscape_seeds)
+        run_load_contact(out / "load_contact", land, design.landscape_seeds)
         out.rename(output)
 
 
@@ -149,6 +184,7 @@ def add_design_arguments(parser):
     parser : argparse.ArgumentParser
         Command parser for either entry point.
     """
+    parser.add_argument("--study-workers", type=int, default=1, help="concurrent independent framework studies")
     descriptions = dict(inventories="paired plans per strategy", landscapes="persistent field maps",
                         parameters="shared response and failure probability draws per map",
                         replicates="placement failure replicates per stochastic combination", seed="root seed")
@@ -163,7 +199,8 @@ def main():
     add_design_arguments(parser)
     args = vars(parser.parse_args())
     output = args.pop("output")
-    run(output, Design(**args))
+    workers = args.pop("study_workers")
+    run(output, Design(**args), study_workers=workers)
     print(f"Fivemile pilot saved in {output}")
 
 

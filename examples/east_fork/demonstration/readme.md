@@ -31,6 +31,17 @@ recorded output files. It cannot authenticate a replaced manifest or
 validate local model assumptions. Use new directories for reruns and
 compare scientific values, since GeoPackage timestamps can change bytes.
 
+## Follow a wetland through a connected network
+
+The [wetland experiment](wetland.md) first checks four hectares by hand,
+then traces seven whole Fivemile parcels. Compare six contact cases at
+three nested reporting points. Open `wetland/index.html` in the demo
+or run it separately with the same landscape and seed options.
+
+```bash
+python -m scripts.east_fork_wetland outputs/east_fork_wetland
+```
+
 ## What the studies compare
 
 The [pilot](../pilot/readme.md) prepares 309 crop units on 3,635.75 ha
@@ -51,14 +62,39 @@ with a high export rate keeps that rate across all plans, response settings
 and replicates on that map. This lets us ask how much placement matters
 when the same high-loss fields persist. See `pilot/crossed_variance.csv`
 for the contributions of maps, plans, response settings and their
-interactions. The 4,032 main evaluations share many inputs and have
+interactions. The 4,032 reference evaluations share many inputs and have
 limited [statistical precision](../pilot/precision.md).
+
+Five additional studies hold performance at its nominal value with no failures.
+They use the same saved plans, four seeds and one response per map.
+Each adds 768 evaluations, bringing the program total to **7,872**.
+
+| Compare with | Study | Change |
+|---|---|---|
+| `fixed` | `paths_uniform` | Vary TN and TP pathways widely at uniform rates. |
+| `loads` | `paths_narrow`, `paths_wide` | Vary pathway fractions while retaining each field's original mass. |
+| `loads` | `neighborhood`, `regional` | Partially share rates in 1 km cells or share one rate across the region. |
+
+Use the scientific inputs selector to explore all eight studies. The last two
+figures show a [nitrogen ranking test](../pilot/readme.md#can-pathway-shares-reverse-a-ranking),
+a targeting comparison and a separate sediment experiment. These are
+sensitivity cases with no probability weights.
 
 Two [exposure experiments](../pilot/readme.md#how-much-mass-can-a-practice-affect)
 run separately. The first asks how much shallow phosphorus could respond
 to changed fertilizer timing on the same nutrient management plans. The
 second tests what happens when some or all surface sediment misses a
-hypothetical grassed waterway. Neither test estimates local exposure.
+hypothetical grassed waterway. A third [load and contact experiment](../pilot/load_contact.md)
+holds the set of contact fractions constant and varies which of 12 sites
+receive the most contact. These three experiments add 64, 20 and 12
+evaluations respectively. Another 160 evaluations replay one strategy
+with detailed diagnostics for the five new cases. The default pilot runs
+8,128 evaluations in total. Replays supply no additional scientific draws.
+
+Use `--study-workers 4` if resources permit four independent studies at
+once. The default is one. This option changes scheduling only. Each study
+uses the standard engine with one worker. The workload and disk usage
+grow with the number of plans and maps.
 
 Use `--inventories` for the number of plans per strategy and `--landscapes`
 for the number of possible maps. In the stochastic study, `--parameters`

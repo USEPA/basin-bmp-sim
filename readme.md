@@ -79,9 +79,10 @@ See the [configuration guide](docs/study_execution.md#configuration-roles) for h
 Compare no-till, cover crops and nutrient management under identical land
 and equal public funding. The [Fivemile demonstration](examples/east_fork/demonstration/readme.md)
 evaluates 24 strategies first with uniform loads, then with persistent
-field loads and finally with uncertain practice performance on those same
-fields. The offline report includes separate tests of phosphorus
-susceptibility and hydraulic bypass, plus a comparison of the statistical
+field loads and uncertain practice performance on those same fields.
+Five additional studies test nutrient pathway shares and spatial clustering.
+The offline report includes separate tests of phosphorus susceptibility
+and whether the highest sediment loads miss treatment, plus a comparison of the statistical
 and PLET/RUSLE formulations on ten whole parcels.
 
 ```bash

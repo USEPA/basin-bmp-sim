@@ -15,7 +15,7 @@ require a complete baseline and a matching endpoint.
 The [source balance](../delivery.md) shows why the transport assumption matters.
 
 The [Fivemile pilot](../pilot/readme.md) is a separate crop-source
-comparison. Its three main studies use the packaged statistical annual
+comparison. Its eight program studies use the packaged statistical annual
 model on 309 agricultural units. Additional tests isolate the effects of
 susceptible mass and hydraulic contact.
 The [whole-host comparison](../demonstration/readme.md) also evaluates
@@ -235,14 +235,17 @@ choices give 24 strategies with eight saved inventories each by default.
 | Fixed | Nominal source rates and practice effects with no failures. Only the selected fields vary within a strategy. | 24 × 8 = 192 |
 | Persistent loads | Independent field rates on four maps. Each plan sees all four with nominal practice effects and no failures. | 24 × 8 × 4 = 768 |
 | Stochastic | The same four maps crossed with two shared response settings and two conditional replicates. | 24 × 8 × 4 × 2 × 2 = 3,072 |
+| Pathways | One wide case on uniform loads and two spreads on independent field loads. | 3 × 24 × 8 × 4 = 2,304 |
+| Spatial sharing | Shared cell draws with probability 0.7 or a single regional draw per pollutant. | 2 × 24 × 8 × 4 = 1,536 |
 
 The [input builder](../../../scripts/east_fork_framework_inputs.py) scales
 each source quantile curve to the fixed rate using its integrated mean.
 This preserves expectations while allowing the modeled total to vary
 across maps. The annual evaluator retains the same rates for each field
 and pollutant on each map. Inspect `background_pathways.csv.gz` for the
-simulated mass distribution before treatment. All studies keep pathway
-fractions fixed. The drainage screen changes enrollment weights only.
+simulated mass distribution before treatment in the independent-rate control.
+The [sensitivity studies](../pilot/readme.md#can-pathway-shares-reverse-a-ranking)
+vary pathway shares separately from spatial sharing. The drainage screen changes enrollment weights only.
 
 For the stochastic study, the widest symmetric uniform interval inside
 each practice's effect bounds centers on the nominal fraction. A zero-width

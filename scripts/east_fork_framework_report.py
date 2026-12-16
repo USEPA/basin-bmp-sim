@@ -16,12 +16,18 @@ from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
 import numpy as np
 import pandas as pd
 
+from scripts.east_fork_sensitivity_figures import sensitivity_plates
+
 
 PRACTICES = {329: "No-till", 340: "Cover crops", 590: "Nutrient management"}
 POLLUTANTS = {"TN": "Total nitrogen", "TP": "Total phosphorus", "TSS": "Suspended solids"}
 RULES = {"uniform": "Equal chance per unit", "area": "Crop area", "drainage": "Crop and drainage area"}
 LIMITS = {"budget": "Common public cap", "matched": "Same land", "prior": "Cap with prior use"}
-CASES = {"fixed": "Uniform rates", "loads": "Persistent field loads", "stochastic": "Loads and performance"}
+CASES = {"fixed": "Uniform rates", "loads": "Persistent field loads", "stochastic": "Loads and performance",
+         "paths_uniform": "Uniform rates, wide pathway variation",
+         "paths_narrow": "Field rates, narrow pathway variation",
+         "paths_wide": "Field rates, wide pathway variation",
+         "neighborhood": "Partial sharing within 1 km cells", "regional": "One rate per region and pollutant"}
 CONTACT_LABELS = {"none": "No contact", "half": "Half", "beta": "Variable",
                   "mixture": "Zero or partial", "full": "Full contact"}
 STEPS = {"statistical": "Statistical", "statistical_surface": "Surface only",
@@ -80,7 +86,7 @@ def _plate(number, title, subtitle, note):
         Canvas with the common heading and footer.
     """
     fig = Figure(figsize=(11, 6.6), facecolor="white")
-    fig.text(.045, .93, f"EAST FORK    /    OHIO                                  {number:02d}    /    07",
+    fig.text(.045, .93, f"EAST FORK    /    OHIO                                  {number:02d}    /    09",
              color=TEAL, size=11, weight="bold")
     fig.text(.045, .844, title, size=20, weight="bold")
     fig.text(.045, .787, subtitle, size=11)
@@ -105,13 +111,14 @@ def _benefits(summary, case, number):
     matplotlib.figure.Figure
         Annual reductions by practice, pollutant and enrollment constraint.
     """
-    rows = summary[(summary.rule == "uniform") & (summary.limit != "prior")]
+    rows = summary[(summary.rule == "uniform") & (summary.limit != "prior")
+                   & summary.case.isin(["fixed", "loads", "stochastic"])]
     selected = rows[rows.case == case].set_index(["limit", "pollutant", "cps"])
     sample = selected.iloc[0]
     fig = _plate(number, CASES[case] + "  /  Annual reduction at the crop source",
                  f"Uniform offers   /   {int(sample.n):,} evaluations per strategy   /   kg avoided per year",
                  "Dots give means. Lines span the 5th to 95th percentiles of simulated outcomes. Negative values mean more export.\n"
-                 "Each pollutant has its own scale, held constant across constraints and all three scientific cases.")
+                 "Each pollutant has its own scale, held constant across constraints and the three reference studies.")
     axes = fig.subplots(2, 3)
     fig.subplots_adjust(left=.235, right=.966, top=.651, bottom=.22, wspace=.23, hspace=.55)
     for i, limit in enumerate(("matched", "budget")):
@@ -151,7 +158,7 @@ def _area(summary):
         Mean enrolled areas for the common physical inventories.
     """
     fig = _plate(6, "How much land does the program reach?",
-                 "Fivemile Creek   /   Mean hectares per plan   /   Same inventories in all three studies",
+                 "Fivemile Creek   /   Mean hectares per plan   /   Same inventories in all eight studies",
                  "All units in a selected plan receive one practice. The prior-use screen excludes simulated existing participants.\n"
                  "No equivalent prior-use proxy is available for nutrient management. Its missing bar is intentional.")
     rows = summary[(summary.case == "fixed") & (summary.pollutant == "TN")]
@@ -321,6 +328,7 @@ def _figures(folder, summary, models, tp, contact):
                   ("loads", _benefits(summary, "loads", 3)), ("stochastic", _benefits(summary, "stochastic", 4)),
                   ("exposure", _exposure(tp, contact)),
                   ("area", _area(summary)), ("models", _comparison(models))]
+        plates.extend(sensitivity_plates(folder.parent / "pilot", _plate))
         for name, fig in plates:
             path = folder / f"{name}.svg"
             fig.savefig(path, metadata={"Date": None}, dpi=180)
@@ -480,7 +488,7 @@ figcaption,li{{margin:10px 0}}.note{{padding:15px 19px;border-left:4px solid {RU
 <p>Compare no-till, cover crops and nutrient management on the same land, then let the public budget
 determine how much land each practice reaches. Each row describes a separate program.</p>
 <nav><a href="#compare">Compare outcomes</a><a href="#science">Annual inputs</a><a href="#exposure">Exposure</a>
-<a href="#land">Enrollment</a>
+<a href="#sensitivity">Pathways and spatial patterns</a><a href="#wetland">Wetland bypass</a><a href="#land">Enrollment</a>
 <a href="#models">Whole hosts</a><a href="#sources">Evidence</a><a href="figures/east_fork.pdf">Figures PDF</a></nav>
 <aside id="compare"><h2>Annual reduction at the crop source</h2>
 {_explorer(summary)}
@@ -490,7 +498,7 @@ Negative values indicate an increase. Payments cover one implementation. Totals 
 The results do not establish local performance, a change at a monitoring station or a whole-watershed percentage.</p>
 <h2 id="science">What changes when the scientific inputs vary?</h2>
 <p>The packaged statistical model first uses uniform rates, nominal effects and no placement failures.
-Only enrollment varies within a strategy. All three studies split nitrogen and phosphorus into 30% surface,
+Only enrollment varies within a strategy. The three reference studies split nitrogen and phosphorus into 30% surface,
 40% shallow and 30% deep flow. All suspended solids use the surface pathway.</p>
 <figure><img alt="Fixed annual reductions by practice, pollutant and constraint" src="{images['fixed']}"></figure>
 <p>Next, each field and pollutant gets an independent draw. Every plan sees the same fields on a given map.
@@ -518,7 +526,7 @@ field maps, plans, response settings and their interactions. On a fixed map the 
 rate across all replicates. Individual placement failures can still vary.</p>
 <h2 id="exposure">How much of the load can a BMP affect?</h2>
 <p class="note">These two separate tests use hypothetical fractions and conditional removal rates.
-They leave the three program comparisons unchanged. Neither estimates the local probability of bypass.</p>
+They leave the program comparisons unchanged. Neither estimates the local probability of bypass.</p>
 <h3>Phosphorus susceptible to a fertilizer timing change</h3>
 <p>Recent and legacy phosphorus can respond differently (S21). On the same nutrient management plans
 with uniform offers, compare the nominal effect with 25% removal of susceptible shallow phosphorus.
@@ -539,6 +547,40 @@ concentration 12. With an assumed 20% chance of complete bypass, <b>{mixture.fra
 of {len(mixture)} maps</b> drew zero contact in the mixture. The separate no-contact case always
 demonstrates complete bypass.</p>
 <figure><img alt="Paired phosphorus sensitivity and separate sediment contact tests" src="{images['exposure']}"></figure>
+<h2 id="sensitivity">Can a different pathway reverse the ranking?</h2>
+<p>On identical land with nominal effectiveness, cover crops remove five percentage points more nitrogen
+than nutrient management on the surface and shallow pathways. Nutrient management removes ten points more
+on the deep pathway. Their modeled benefits are equal when one third of enrolled nitrogen travels deep.
+The threshold applies to <a href="pilot/tn_threshold.csv">these matched plans</a> with failures disabled.
+The figure counts all three offer rules. Repeated maps and related plans make these comparisons dependent.</p>
+<p>Compare the wide pathway split on uniform rates with the fixed reference. Compare the narrow and wide
+splits on variable rates with persistent field loads. For each field, total nitrogen and phosphorus stay
+constant as the shares vary. The two conditional beta draws use concentrations of 80 or 8, respectively.
+Both retain 30%, 40% and 30% as expected pathway fractions. Suspended solids stay on the surface.</p>
+<figure><img alt="Paired nitrogen reductions versus the deep fraction of enrolled mass" src="{images['pathways']}"></figure>
+<h3>How does spatial dependence affect targeting and treatment?</h3>
+<p>On the left, compare independent field rates with partial sharing in
+<a href="pilot/inputs/neighborhoods.csv">1 km grid cells</a> and a common regional draw per pollutant.
+Each field uses its cell rate with probability 0.7. The other fields retain independent draws.
+All three cases fix pathway shares. Changing the grouping can change the total mass on a simulated map.</p>
+<p>On the right, <a href="pilot/load_contact/load_contact_routes.csv">the same local waterways</a>
+receive different assignments of the same contact fractions. Average contact across sites stays at 50%.
+The share of sediment reaching treatment depends on which sites have the highest loads.
+The extreme orderings bound removal for these fractions and the assumed 40% conditional effect.</p>
+<figure><img alt="Changes in targeting benefits and sediment removal under separate dependence assumptions" src="{images['dependence']}"></figure>
+<p>Inspect the <a href="pilot/sensitivity_pathways.csv.gz">field mass balances</a>,
+<a href="pilot/sensitivity_enrolled.csv.gz">enrolled masses</a> and
+<a href="pilot/load_contact/load_contact.csv">mass-weighted contact for each map</a>.
+The <a href="pilot/paired.csv">paired table</a> counts strict ranking reversals against the named reference.
+A tie in either comparison does not count. These assumptions have no estimated local probabilities.</p>
+<h2 id="wetland">Where does wetland bypass change export?</h2>
+<p>Follow a <a href="wetland/index.html">seven-parcel network</a> from an upstream branch through a
+hypothetical constructed wetland to a downstream reporting point. The six cases reuse the same design,
+cost and source loads. The network uses whole parcels and illustrative delivery ratios. It is separate
+from the crop practice comparison.</p>
+<p>Open the <a href="wetland/wetland.pdf">wetland PDF</a>, inspect <a href="wetland/routes.csv">source and
+pathway records</a> or compare <a href="wetland/outcomes.csv">paired exports</a> with the
+<a href="wetland/benchmark/outcomes.csv">four-hectare benchmark</a>.</p>
 <h2 id="land">How does enrollment shape the comparison?</h2>
 <p>Matched plans enroll identical crop units within a 1,400-acre cap. Budget plans spend up to $87,990,
 using the same acreage and an illustrative $62.85/acre cover crop payment to set the cap (S01, S45–S46).
@@ -557,7 +599,12 @@ source calculation. Interpreting the size of each step depends on this order.</p
 <a href="pilot/evaluations.csv">individual evaluations</a> or <a href="models.csv">whole-host results</a>.
 The generated <a href="pilot/inputs/study_fixed.yaml">fixed</a>,
 <a href="pilot/inputs/study_loads.yaml">field load</a> and
-<a href="pilot/inputs/study_stochastic.yaml">stochastic</a> studies record the main designs.</p>
+<a href="pilot/inputs/study_stochastic.yaml">stochastic</a> studies record the reference designs. Replay the separate
+<a href="pilot/inputs/study_paths_uniform.yaml">uniform-rate</a>,
+<a href="pilot/inputs/study_paths_narrow.yaml">narrow</a> and
+<a href="pilot/inputs/study_paths_wide.yaml">wide</a> pathway cases, or the
+<a href="pilot/inputs/study_neighborhood.yaml">neighborhood</a> and
+<a href="pilot/inputs/study_regional.yaml">regional</a> loading cases.</p>
 <details><summary>Selected sources and locations</summary><ul>{''.join(_sources())}</ul></details>
 <p><a href="evidence/source_guide.csv">Full source guide</a> · Field starting loads, effectiveness, adoption and
 failure assumptions need local validation. External references require internet access.</p>

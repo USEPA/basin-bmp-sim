@@ -15,11 +15,17 @@ import pandas as pd
 import yaml
 
 from scripts.east_fork_matched import CODES, quantile_mean
+from scripts.east_fork_neighborhoods import write_neighborhoods
 from scripts.east_fork_practice_study import _geometry, responses
 from scripts.east_fork_source_transfer import STAT
 
 
 STOCHASTIC = STAT.parent / "stochastic"
+# These scenarios have no fitted probability weights. Both beta draws keep
+# their control means. Only their concentration and the rate source change.
+PATHWAYS = {"paths_uniform": 8, "paths_narrow": 80, "paths_wide": 8}
+SHARING = {"neighborhood": .7, "regional": 1.}
+SENSITIVITIES = (*PATHWAYS, *SHARING)
 SUSCEPTIBILITY = {
     "half": .5,
     "susceptible": dict(zero_probability=.2, mean_when_positive=.625, concentration=12),
@@ -124,6 +130,15 @@ def build_inputs(folder: Path, units: gpd.GeoDataFrame) -> None:
         stochastic=dict(loads, bmp_efficiency="efficiency_stochastic.csv",
                         bmp_fail_reduction=stochastic["bmp_fail_reduction"]),
     )
+    write_neighborhoods(folder, units)
+    for case, concentration in PATHWAYS.items():
+        split = {pol: dict(surface_concentration=concentration,
+                           shallow_given_subsurface_concentration=concentration)
+                 for pol in ("TN", "TP")}
+        source = cfg if case == "paths_uniform" else loads
+        formulations[case] = dict(source, pathway_uncertainty=split)
+    for case, probability in SHARING.items():
+        formulations[case] = dict(loads, parcels=f"parcels_{case}.gpkg", load_group_probability=probability)
     for case, fraction in SUSCEPTIBILITY.items():
         # Reinterpret the nominal 0.25 only in this hypothetical sensitivity.
         # No exposure multiplier belongs on an observed whole-field effect.

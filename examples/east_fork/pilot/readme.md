@@ -12,7 +12,7 @@ python -m scripts.east_fork_pilot outputs/east_fork_pilot
 
 The [runner](../../../scripts/east_fork_pilot.py) writes standard study,
 evaluation and model configurations to `inputs/`. It calls the same
-`run_study` function as `basin-bmp-run`. All three main studies read the **same**
+`run_study` function as `basin-bmp-run`. All eight program studies read the **same**
 saved physical inventories. The packaged statistical annual evaluator
 produces every baseline and scenario value, including the signed change.
 Each study measures crop-source mass in kg/yr with unit delivery.
@@ -131,11 +131,11 @@ A [landscape seed](../../../docs/bundled_models/persistent_landscapes.md)
 identifies one possible pattern of long-term field exports. Independent
 draws for individual fields and pollutants give neighboring fields the
 same distribution but potentially very different rates. A field keeps its
-rate across all plans, response settings and replicates on that map. The
-model divides TN and TP into 30% surface, 40% shallow and 30% deep mass.
-TSS stays on the surface. Drainage weights affect offers only. There is
-no fitted spatial correlation, calendar-year variation or uncertainty in
-the pathway shares.
+rate across all plans, response settings and replicates on that map.
+The three reference studies divide TN and TP into 30% surface, 40%
+shallow and 30% deep mass. TSS always stays on the surface.
+Drainage weights affect offers only. None of the cases simulates calendar
+years or estimates local correlations.
 
 The stochastic study [crosses](../../../docs/crossed_parameters.md) every
 map with the same set of response draws. Each draw includes a practice
@@ -147,9 +147,70 @@ bound equals that mean, the effect stays fixed. A failed placement retains
 Check [observations](../practices/field_evidence.md) and [performance
 assumptions](../practices/stacks.md) for embedded failures before reuse.
 
+## Can pathway shares reverse a ranking?
+
+The five sensitivity studies reuse all 24 strategies with the same costs,
+nominal effects and no failures. Each plan sees every landscape seed once.
+
+| Case | Rate source | TN and TP pathway allocation |
+|---|---|---|
+| `paths_uniform` | Uniform as in `fixed` | Wide, concentration 8 |
+| `paths_narrow` | Independent as in `loads` | Narrow, concentration 80 |
+| `paths_wide` | Independent as in `loads` | Wide, concentration 8 |
+| `neighborhood` | Partial sharing within 1 km cells | Fixed |
+| `regional` | One common draw per pollutant | Fixed |
+
+**Pathways.** Use the [packaged statistical split](../../../docs/bundled_models/pathway_uncertainty.md).
+For each unit and nutrient draw the surface fraction with mean 0.30 and
+the shallow fraction of the remainder with mean 4/7. The two independent
+beta draws preserve expected shares of 0.30, 0.40 and 0.30. Each uses the
+listed concentration. The surface standard deviations are about 5.1 and
+15.3 percentage points for 80 and 8. These illustrative widths give a
+threefold difference in spread. See the [pathway evidence](../transport/readme.md)
+for the limits of interpreting field drainage data as pollutant mass.
+Every pathway test keeps the corresponding field total intact. At a common
+seed, the two wide cases use identical splits with different loading rates.
+
+**Check the switch.** In the nominal statistical table, cover crops (340)
+remove 0.05 more of both surface and shallow TN than nutrient management
+(590), and 0.10 less of deep TN. Let M be total enrolled TN and D its deep
+component, both in kg/yr. On the same land the expected contrast is
+`0.05 × M − 0.15 × D`. The [audit](../../../scripts/east_fork_sensitivities.py)
+checks this identity against the paired annual model outputs. It uses
+the actual reductions to designate the winner. At D/M = 1/3 the practices
+tie. The ratio is undefined when M = 0. This result assumes unit delivery,
+nominal effects and no additional exposure adjustment. It does not apply
+to different acreage under the budget cap or to uncertain performance.
+
+**Spatial dependence.** Compare `loads` with [neighborhood and regional
+sharing](neighborhoods.md) at fixed pathway shares. Inspect the cover
+crop comparison between `drainage/budget/340` and `area/budget/340` in
+`paired.csv`. A positive difference favors using the drainage screen.
+The placement decision always precedes the simulated map. Inspect both
+the total mass and the enrolled mass before attributing a difference to
+redistribution alone.
+
+For each sensitivity, `paired.csv` reports the reference case, the mean
+shift in the signed left-minus-right contrast and the number of strictly
+opposite winners (`strict_reversals`) across the `n` paired outcomes.
+A tie in either case does not count as a reversal. The uniform reference
+repeats across maps. For the spatial cases the seed pairs the experiments
+but their field masses can differ. These counts describe this grid only.
+
+**Audit and replay.** The five `audit_*` studies enable field diagnostics
+for the same uniform-offer, matched cover crop plans. They check map
+persistence, physical identity, prices, seeds and agreement with the
+original exports. Retaining a single strategy's maps keeps the other
+23 strategies' records small. For an independent rerun from the project
+root, use the generated study under the pilot output directory.
+
+```bash
+basin-bmp-run outputs/east_fork_pilot/inputs/study_paths_wide.yaml outputs/replay_paths_wide
+```
+
 ## How much mass can a practice affect?
 
-Two separate [exposure experiments](../../../docs/bundled_models/bmp_exposure.md)
+Three separate [exposure experiments](../../../docs/bundled_models/bmp_exposure.md)
 hold design and costs fixed and disable placement failures. They ask
 different questions. A fertilizer change can leave legacy phosphorus
 unaffected. Flow can carry sediment around a waterway. A low field rate
@@ -218,7 +279,11 @@ At default size, the two extra nutrient management studies add 64
 evaluations (two studies × eight plans × four maps). The five contact
 cases add 20 (five studies × four maps). Keep these separate from the
 main comparisons. The waterway studies have their own inputs under
-`contact/inputs/`.
+`contact/inputs/`. A third [load and contact study](load_contact.md) holds
+installations and the distribution of contact fractions fixed while varying
+which sites receive the most sediment contact. Its 12 evaluations keep
+the same mean contact across installations and vary contact weighted by
+incoming mass.
 
 ## D27 and D31 · Interpreting the output
 
@@ -236,12 +301,17 @@ differences or uncommon outcomes.
 | `fields.gpkg`, `fields.csv`, `prior_use.csv` | Screened crop units, drainage overlap, payment components and prior-use proxies |
 | `plans.csv.gz`, `orders.csv.gz`, `inclusion.csv` | Booked plans, proposal order and inclusion frequency by program |
 | `evaluations.csv` | Baseline, scenario, avoided mass, seeds and physical inventory digest for each draw and pollutant |
-| `summary.csv` | 216 strategy summaries, including the mean, percentiles, attainment and frequency of increased export |
-| `paired.csv` | 378 matched comparisons. Subtract right from left for each draw before summarizing. Win and tie use a tolerance of 1e-9 kg/yr. |
+| `summary.csv` | 576 strategy summaries, including the mean, percentiles, attainment and frequency of increased export |
+| `paired.csv` | 1,008 matched comparisons. Subtract right from left for each draw before summarizing. Win and tie use a tolerance of 1e-9 kg/yr. |
 | `variance.csv` | Four framework variance components for each strategy, study and pollutant. Shares are undefined at zero variance. |
 | `crossed_variance.csv` | Eight components and within-map placement spread for multi-map studies |
 | `background_pathways.csv.gz` | One copy of the model's pre-treatment field rates and masses by map, pollutant and pathway |
 | `enrolled_loads.csv` | Untreated mass by pathway on the selected units for every plan and map in `loads` and `stochastic`. Match on rule, limit, CPS, inventory, landscape and pollutant. |
+| `inputs/neighborhoods.csv` | Projected crop centroids and grid assignments made before sampling |
+| `sensitivity_pathways.csv.gz` | Per-field diagnostics from each of the five sensitivity studies |
+| `sensitivity_enrolled.csv.gz` | Mass by pathway on selected land for those five cases and the independent `loads` control |
+| `tn_threshold.csv` | Matched cover crop minus nutrient management in kg TN/yr, deep mass fraction and winning CPS |
+| `load_contact/load_contact.csv`, `load_contact/load_contact_routes.csv` | Paired waterway totals and local contributions by map and assignment |
 | `susceptibility.csv` | Shallow TP exposure and paired reduction results for nutrient management |
 | `contact/contact.csv` | Surface TSS supply, design, contact, bypass, removal and residual mass by assumption and map |
 

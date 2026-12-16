@@ -13,20 +13,28 @@ import pandas as pd
 
 from scripts.east_fork_contact import CONTACT
 from scripts.east_fork_demo_models import model_comparison
-from scripts.east_fork_framework_inputs import SUSCEPTIBILITY
 from scripts.east_fork_framework_report import write_report
 from scripts.east_fork_landscape import ROOT
-from scripts.east_fork_pilot import CASES, add_design_arguments, run as run_pilot
+from scripts.east_fork_pilot import STUDIES, add_design_arguments, run as run_pilot
 from scripts.east_fork_pilot_plans import Design
+from scripts.east_fork_wetland import run as run_wetland
+from scripts.east_fork_wetland_inputs import CONTACTS as WETLAND_CASES, FIXED_CASES
 
 
 REQUIRED_RESULTS = (
     "index.html", "figures/east_fork.pdf", "models.csv", "pilot/summary.csv", "pilot/paired.csv",
     "pilot/evaluations.csv", "pilot/variance.csv", "pilot/crossed_variance.csv", "pilot/design.json",
     "pilot/background_pathways.csv.gz", "pilot/susceptibility.csv", "pilot/contact/contact.csv", "pilot/fields.gpkg",
-    "pilot/enrolled_loads.csv",
-    *(f"pilot/{case}/study_manifest.json" for case in (*CASES, *SUSCEPTIBILITY)),
-    *(f"pilot/inputs/study_{case}.yaml" for case in (*CASES, *SUSCEPTIBILITY)),
+    "pilot/enrolled_loads.csv", "pilot/inputs/neighborhoods.csv", "pilot/sensitivity_pathways.csv.gz",
+    "pilot/sensitivity_enrolled.csv.gz", "pilot/tn_threshold.csv", "pilot/load_contact/load_contact.csv",
+    "pilot/load_contact/load_contact_routes.csv", "figures/pathways.svg", "figures/dependence.svg",
+    "wetland/index.html", "wetland/wetland.pdf",
+    *(f"wetland/{prefix}{name}.csv" for prefix in ("", "benchmark/")
+      for name in ("sites", "background_pathways", "routes", "contact", "outcomes")),
+    *(f"wetland/{prefix}{case}/study_manifest.json" for prefix in ("", "benchmark/")
+      for case in (FIXED_CASES if prefix else WETLAND_CASES)),
+    *(f"pilot/{case}/study_manifest.json" for case in STUDIES),
+    *(f"pilot/inputs/study_{case}.yaml" for case in STUDIES),
     *(f"pilot/contact/{case}/study_manifest.json" for case in CONTACT),
     *(f"pilot/contact/inputs/study_{case}.yaml" for case in CONTACT),
 )
@@ -115,7 +123,7 @@ def verify(folder):
             raise ValueError(f"Missing or changed demonstration result {key}")
 
 
-def run(output, design=Design()):
+def run(output, design=Design(), *, study_workers=1):
     """Build the annual studies, exposure tests, whole-host comparison and offline report.
 
     Parameters
@@ -124,6 +132,8 @@ def run(output, design=Design()):
         New directory for the complete review.
     design : Design
         Shared pilot size and seed settings.
+    study_workers : int
+        Number of independent studies to run concurrently.
     """
     output = Path(output).resolve()
     if output.exists():
@@ -133,14 +143,16 @@ def run(output, design=Design()):
     with TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp) / "report"
         stage.mkdir()
-        print("1/3   Running the Fivemile studies and exposure tests", flush=True)
+        print("1/4   Running the Fivemile studies and exposure tests", flush=True)
         pilot = stage / "pilot"
-        run_pilot(pilot, design)
+        run_pilot(pilot, design, study_workers=study_workers)
         settings = json.loads((pilot / "design.json").read_text(encoding="utf-8"))
-        print("2/3   Evaluating the ten whole hosts using both annual models", flush=True)
+        print("2/4   Checking wetland bypass above and below the Fivemile host", flush=True)
+        run_wetland(stage / "wetland", design)
+        print("3/4   Evaluating the ten whole hosts using both annual models", flush=True)
         models = model_comparison()
         models.to_csv(stage / "models.csv", index=False)
-        print("3/3   Rendering the retained results and checking the review package", flush=True)
+        print("4/4   Rendering the retained results and checking the review package", flush=True)
         write_report(stage, pd.read_csv(pilot / "summary.csv"), models)
         (stage / "evidence").mkdir()
         for key in ("source_guide", "decision_register", "experiment_matrix"):
@@ -166,7 +178,8 @@ def main():
         print("Verified the inputs and recorded outputs.")
     else:
         run(args.output, Design(inventories=args.inventories, parameters=args.parameters,
-                                replicates=args.replicates, seed=args.seed, landscapes=args.landscapes))
+                                replicates=args.replicates, seed=args.seed, landscapes=args.landscapes),
+            study_workers=args.study_workers)
         print(f"Open {args.output / 'index.html'}")
 
 

@@ -1,6 +1,6 @@
 # How stable is the pilot comparison?
 
-The [pilot](readme.md) runs three main studies on the same 24 strategies. The
+The [pilot](readme.md) runs eight program studies on the same 24 strategies. The
 default design demonstrates pairing and interpretation. It is too small
 to resolve close rankings or estimate rare-event probabilities reliably.
 
@@ -9,6 +9,15 @@ to resolve close rankings or estimate rare-event probabilities reliably.
 | Fixed | 8 | 1 | 1 | 8 |
 | Persistent loads | 8 | 4 maps | 1 | 32 |
 | Stochastic | 8 | 4 maps × 2 response settings | 2 | 128 |
+| Each of five pathway and spatial sensitivity studies | 8 | 4 maps | 1 | 32 |
+
+For pathway variation at uniform rates, pair each result with the single
+fixed outcome for that inventory. Reusing that outcome adds no independent
+information. For variable rates, use the same map identifier across the
+independent-rate and pathway cases. Spatial sharing changes the source
+draws. A seed pairs the experimental inputs but cannot ensure equal regional
+mass across sharing rules. Compare within-case paired differences first.
+Do not pool these cases or include the diagnostic replays as extra maps.
 
 Each evaluation supplies three pollutants. In the stochastic study each
 plan appears 16 times, each map 32 times and each response setting 64

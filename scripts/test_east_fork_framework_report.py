@@ -63,9 +63,20 @@ def test_offline_review_uses_reported_values(tmp_path, results):
                                  exposed_kg_yr=10., design_kg_yr=20., bypassed_kg_yr=10., outside_design_kg_yr=30.)
                             for case, seed in product(("none", "full", "half", "beta", "mixture"), seeds)])
     contact.to_csv(pilot / "contact/contact.csv", index=False)
+    (pilot / "load_contact").mkdir()
+    pd.DataFrame([dict(case=case, landscape_seed=seed, removed_kg_yr=10.)
+                  for case, seed in product(("independent", "high_bypass", "low_bypass"), seeds)]).to_csv(
+                      pilot / "load_contact/load_contact.csv", index=False)
+    pd.DataFrame([dict(case=case, rule=rule, inventory=i, landscape_seed=seed,
+                       deep_fraction=.3, difference_kg_yr=1.)
+                  for case, rule, i, seed in product(("loads", "paths_uniform", "paths_narrow", "paths_wide"),
+                                                     RULES, (1, 2), seeds)]).to_csv(pilot / "tn_threshold.csv", index=False)
+    pd.DataFrame([dict(case=case, pollutant="TN", left="drainage/budget/340", right="area/budget/340",
+                       p05=-10., mean=1., p95=12.) for case in ("loads", "regional", "neighborhood")]).to_csv(
+                           pilot / "paired.csv", index=False)
     write_report(tmp_path, *results)
     page = (tmp_path / "index.html").read_text(encoding="utf-8")
-    assert page.count('data-choice="') == 81
+    assert page.count('data-choice="') == 27 * len(CASES)
     assert 'data-choice="loads/TP/area/matched"' in page
     assert 'data-choice="stochastic/TN/area/prior"' in page
     assert "<b>-12.34</b>" in page and "$6,123.45" in page
@@ -74,9 +85,10 @@ def test_offline_review_uses_reported_values(tmp_path, results):
     assert "0 of 3 maps" in " ".join(page.split())
     assert "<script src" not in page and "S46" in page
     assert 'href="pilot/variance.csv"' in page
+    assert 'href="wetland/index.html"' in page and 'href="wetland/benchmark/outcomes.csv"' in page
     folder = tmp_path / "figures"
     assert (folder / "east_fork.pdf").read_bytes().startswith(b"%PDF")
-    for name in ("fixed", "fields", "loads", "stochastic", "exposure", "area", "models"):
+    for name in ("fixed", "fields", "loads", "stochastic", "exposure", "area", "models", "pathways", "dependence"):
         graphic = (folder / f"{name}.svg").read_bytes()
         assert b64encode(graphic).decode("ascii") in page
         assert b'\\n' not in graphic

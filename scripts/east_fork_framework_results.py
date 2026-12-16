@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
+from scripts.east_fork_framework_inputs import SENSITIVITIES, SHARING
 from scripts.east_fork_matched import CODES
 from scripts.east_fork_pilot_plans import LIMITS, RULES, TARGETS
 
@@ -104,9 +105,12 @@ def _paired(data):
     dict
         Statistics of the left minus right reductions in a single study.
     """
-    # Source mass is shared across all inventories, responses and failures for a
-    # map. The uniform reference has its own level zero.
-    baseline = data.groupby(["landscape_id", "pollutant"]).baseline_kg_yr
+    # Splitting a field's load cannot change its total. Spatial sharing
+    # changes the draw itself, so each grouping needs its own baseline.
+    source = data.case.where(data.case.isin(SHARING), "independent")
+    uniform = data.case.isin(["fixed", "paths_uniform"])
+    baseline = data.groupby([source.mask(uniform, "uniform"), data.landscape_id.mask(uniform, 0),
+                             "pollutant"]).baseline_kg_yr
     if (baseline.max() - baseline.min()).gt(1e-7).any():
         raise ValueError("Unpaired Fivemile baseline loads within a landscape")
     for (case, pollutant), group in data.groupby(["case", "pollutant"]):
@@ -117,10 +121,28 @@ def _paired(data):
         if grid.isna().any().any():
             raise ValueError("Incomplete paired Fivemile experiment")
         target = TARGETS[pollutant]
+        control = None
+        if case in SENSITIVITIES:
+            # Compare the exact same plans. Uniform rates have just one
+            # control per plan, reused on each possible pathway map.
+            control = "fixed" if case == "paths_uniform" else "loads"
+            reference = data[(data.case == control) & (data.pollutant == pollutant)]
+            keys = ["inventory"] if control == "fixed" else ["inventory", "landscape_seed"]
+            ref = reference.pivot(index=keys, columns=OPTION, values="avoided_kg_yr")
+            coordinates = group.drop_duplicates(DRAW).set_index(DRAW).reindex(grid.index).reset_index()
+            aligned = ref.reindex(coordinates.set_index(keys).index).set_axis(grid.index)
+            if aligned.isna().any().any() or not aligned.columns.equals(grid.columns):
+                raise ValueError("Unpaired sensitivity reference")
         for kind, left, right in _comparisons():
             a, b = grid[left], grid[right]
             delta = a - b
-            yield dict(case=case, pollutant=pollutant, comparison=kind,
+            sensitivity = {}
+            if control:
+                nominal = aligned[left] - aligned[right]
+                switch = ((delta > 1e-9) & (nominal < -1e-9)) | ((delta < -1e-9) & (nominal > 1e-9))
+                sensitivity = dict(reference=control, strict_reversals=int(switch.sum()),
+                                   mean_shift_kg_yr=(delta - nominal).mean())
+            yield dict(case=case, pollutant=pollutant, comparison=kind, **sensitivity,
                        left="/".join(map(str, left)), right="/".join(map(str, right)),
                        **_describe(delta), win=(delta > 1e-9).mean(), tie=(delta.abs() <= 1e-9).mean(),
                        attainment_gap=(a >= target).mean() - (b >= target).mean())
@@ -175,7 +197,7 @@ def summarize(folder, cases, strategies, details):
     cases : sequence of str
         Names of the completed studies.
     strategies : list of dict
-        Strategy entries shared by the three main studies.
+        Strategy entries shared by the main studies.
     details : pandas.DataFrame
         Booked enrollment decisions indexed by strategy and inventory ID.
 

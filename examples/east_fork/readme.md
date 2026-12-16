@@ -6,6 +6,8 @@ The standard study engine evaluates the same plans on several possible
 maps of field loads. The offline report includes separate experiments on
 phosphorus susceptibility and hydraulic bypass, vector figures and a
 comparison of the two annual models on identical whole hosts.
+The [connected wetland experiment](demonstration/wetland.md) traces
+untreated and bypassed loads to three reporting points.
 
 ```bash
 python -m scripts.east_fork_demo outputs/east_fork_demo
@@ -55,7 +57,10 @@ transfer. The four original controls below keep their existing inputs.
 The [Fivemile pilot](pilot/readme.md) compares **identical enrolled land**
 with **equal public budgets**. The studies retain all inventories,
 paired loads and framework variance components. The mapped drainage screen
-influences enrollment only. Pathway shares stay fixed. Run the pilot alone
+influences enrollment only. The [sensitivity studies](pilot/readme.md#can-pathway-shares-reverse-a-ranking)
+vary nutrient pathways, [spatial sharing](pilot/neighborhoods.md) and
+[the relationship between loading and bypass](pilot/load_contact.md) separately.
+Run the pilot alone
 with `python -m scripts.east_fork_pilot outputs/east_fork_pilot`.
 
 ## Uncertainty-informed water-quality planning tutorial
