@@ -36,7 +36,9 @@ and each block's `design.json`. Selection cannot use simulated load maps.
 
 To include area-weighted and drainage-weighted offers and exclusions for
 simulated prior use, add `--all-strategies`. The resulting 24 programs
-include six prior-use alternatives for 329 and 340 only. A larger run
+include six prior-use alternatives for 329 and 340 only. The
+[expanded cost comparison](programs.md) can also recover all 24
+alternatives from the offers saved in a six-program review. A larger run
 could use the following grid if computing time permits.
 
 ```bash

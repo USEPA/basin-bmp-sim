@@ -7,6 +7,8 @@ The comparison uses the six uniform-offer programs and the four
 [scientific cases](decisions.md#what-changes-across-the-four-cases).
 The matched programs check that prices alone leave outcomes unchanged.
 The budget programs can enroll different numbers of whole fields.
+Use the [24-program comparison](programs.md) to extend the county rate
+and two selected payments to area and drainage weighting.
 
 ## Run the experiment
 

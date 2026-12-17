@@ -6,6 +6,8 @@ different answers even when the program has the same $87,990 to spend.
 
 To vary just the nutrient management payment and check the phosphorus
 ranking against no-till, use the [590 price experiment](nutrient_prices.md).
+To compare all three offer rules and the prior-use exclusions at selected
+590 payments, use the [24-program comparison](programs.md).
 
 ## Run a small comparison
 

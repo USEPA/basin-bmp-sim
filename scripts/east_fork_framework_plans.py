@@ -13,7 +13,7 @@ from basin_bmp_sim.config.strategy import resolve_strategy
 from basin_bmp_sim.domain.inventory import validate_inventory
 from basin_bmp_sim.outputs.inventories import publish_inventory_ensemble, stage_inventory_ensemble
 from scripts.east_fork_matched import CODES
-from scripts.east_fork_pilot_plans import RULES
+from scripts.east_fork_pilot_plans import PROGRAMS
 
 
 def _catalogue(folder, fields, code, rate, seed):
@@ -120,10 +120,8 @@ def publish_plans(folder: Path, fields: pd.DataFrame, details: pd.DataFrame, see
         Study strategies referencing completed inventory directories relative to the inputs.
     """
     groups = details.groupby(["rule", "limit", "cps"], sort=False)
-    expected = {(rule, limit, code) for rule in RULES for code in CODES
-                for limit in ("matched", "budget", "prior") if limit != "prior" or code != 590}
     count = details.inventory.nunique()
-    if (set(groups.groups) != expected or not details.block.eq(1).all()
+    if (set(groups.groups) != set(PROGRAMS) or not details.block.eq(1).all()
             or any(sorted(rows.inventory) != list(range(1, count + 1)) for _, rows in groups)):
         raise ValueError("Expected one complete block of paired Fivemile plans")
     candidates = fields.set_index(fields.pid.astype(str), verify_integrity=True)

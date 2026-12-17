@@ -1,7 +1,7 @@
-"""Reprice saved Fivemile treatments and re-enroll the same offers under six funding cases."""
+"""Reprice saved Fivemile treatments and re-enroll the same offers under alternative payments."""
 
 import argparse
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
 from pathlib import Path
 import shutil
@@ -19,6 +19,7 @@ from scripts.east_fork_framework_results import OPTION, read_cases
 from scripts.east_fork_nutrient_prices import nutrient_cases, write_sensitivity
 from scripts.east_fork_pilot_plans import Design, candidate_table, draw_offers, plans
 from scripts.east_fork_practice_costs import DEFAULT_SCHEDULE, STATEWIDE, resolve_pricing
+from scripts.east_fork_programs import PROGRAM_NAMES, program_cases, verify_programs, write_programs
 from scripts.east_fork_review import _digest, _files, check_inputs, verify_review
 from scripts.east_fork_stability import CELL, _check_grid
 
@@ -262,7 +263,8 @@ def _paired(reference, data):
         raise ValueError("Identical treatments changed annual outcomes across prices")
 
 
-def _block(stage, source, spec, block, reference, cases, plans_only, workers, *, uniform_only=False):
+def _block(stage, source, spec, block, reference, cases, plans_only, workers, *,
+           uniform_only=False, all_programs=False):
     """Account for all schedules from a common set of verifiable physical offers.
 
     Parameters
@@ -283,6 +285,8 @@ def _block(stage, source, spec, block, reference, cases, plans_only, workers, *,
         Maximum number of simultaneous annual studies.
     uniform_only : bool
         Use just the six matched and budget programs after verifying the full source.
+    all_programs : bool
+        Use the 24 county programs as the reference, even for a six-program source.
 
     Returns
     -------
@@ -298,6 +302,25 @@ def _block(stage, source, spec, block, reference, cases, plans_only, workers, *,
     baseline = dict(pricing=prices, budget_usd=spec.public_budget_usd, gross_factor=1.)
     booked = account(original, original, "source", baseline, "reenroll", spec.area_limit_acres)
     base = _bind(reference, booked, "source")
+    if all_programs:
+        # A six-program review retains all three queues. Never represent its
+        # missing strategies, or a different payment list, as county results.
+        county = cases[DEFAULT_SCHEDULE]
+        if set(names) != set(PROGRAM_NAMES) or baseline != county:
+            names = PROGRAM_NAMES
+            folder = stage / DEFAULT_SCHEDULE / f"block_{block}"
+            original, entries, details = _rebuild(folder, source, spec, block, land, offers, names, county)
+            baseline = county
+            booked = account(original, original, DEFAULT_SCHEDULE, county, "reenroll", spec.area_limit_acres)
+            if not plans_only:
+                print(f"Block {block}, all county programs", flush=True)
+                data = _evaluate(folder, source, block, entries, details, set(names), workers)
+                current = _bind(data, booked, DEFAULT_SCHEDULE)
+                _paired(current, base)
+                base = current
+        if plans_only:
+            # Keep enrollment-only output independent of source coverage.
+            base = base.iloc[:0]
     ledgers, annual = [], [base]
     known = booked.set_index(PHYSICAL).index
     reused = {k: original for k, case in cases.items() if case == baseline}
@@ -320,7 +343,7 @@ def _block(stage, source, spec, block, reference, cases, plans_only, workers, *,
                 raise ValueError("A shared booking unexpectedly changed physical treatment")
             pending = set(rebuilt.loc[new, OPTION].astype(str).agg("_".join, axis=1))
             data = _evaluate(folder, source, block, entries, details, pending, workers)
-            if len(data) * len(names) != len(reference) * len(pending):
+            if len(data) * len(names) != len(base) * len(pending):
                 raise ValueError("Missing annual evaluations for a rebuilt strategy")
             data = _bind(data, rebuilt, name)
             _paired(base, data)
@@ -360,7 +383,7 @@ def _write(stage, results, plans_only):
     native = native.rename(columns={"inventory_sha256": "evaluated_inventory_sha256"})
     ledger = ledger.merge(native, on=PHYSICAL, how="left", validate="many_to_one")
     pending = ledger.evaluation_source.isna()
-    if (pending & (~ledger.changed_treatment | (not plans_only))).any():
+    if not (plans_only and annual.empty) and (pending & (~ledger.changed_treatment | (not plans_only))).any():
         raise ValueError("Missing annual results for a paired cost comparison")
     county_keys = ["experiment", *PLAN]
     county = ledger.loc[ledger.price_case == DEFAULT_SCHEDULE, county_keys + ["physical_sha256", "acres"]]
@@ -416,7 +439,15 @@ def verify(folder):
     if not meta["plans_only"]:
         required.append("reductions.csv")
     budget = Design(**meta["design"]).public_budget_usd
-    if meta["cost_format"] == 2:
+    if meta["cost_format"] == 3:
+        cases = program_cases(budget)
+        if (not meta["all_strategies"] or meta.get("experiment") != "all_programs"
+                or meta.get("reference_case") != DEFAULT_SCHEDULE):
+            raise ValueError("Expected all 24 programs under the county reference")
+        required.extend(["programs.csv", "price_screen.csv.gz", "crossings.csv"])
+        if not meta["plans_only"]:
+            required.append("program_blocks.csv")
+    elif meta["cost_format"] == 2:
         required.extend(["price_screen.csv.gz", "crossings.csv"])
         if not meta["plans_only"]:
             required.extend(["tp_block_contrasts.csv", "tp_contrasts.csv"])
@@ -430,29 +461,35 @@ def verify(folder):
     if meta["cases"] != cases:
         raise ValueError("Unexpected cost comparison format or price settings")
     verify_review(folder, required)
+    if meta["cost_format"] == 3:
+        verify_programs(folder, meta)
 
 
-def run(output, *, source=None, plans_only=False, study_workers=1, nutrient_prices=False):
-    """Compare all funding cases on a new statewide preview or a saved decision review.
+def run(output, *, source=None, plans_only=False, study_workers=1, nutrient_prices=False, all_programs=False):
+    """Compare funding cases on a new preview or a saved decision review.
 
     Parameters
     ----------
     output : pathlib.Path
         New comparison destination.
     source : pathlib.Path, optional
-        Read-only full decision review. Omit for a one-cell statewide example.
+        Read-only complete decision review. Omit for a one-cell preview.
     plans_only : bool
         Check enrollment and spending using an existing review without new annual runs.
     study_workers : int
         Number of concurrent single-worker studies.
     nutrient_prices : bool
         Screen 590 payments and compare selected prices on the six uniform programs.
+    all_programs : bool
+        Compare the full 24-program county grid and selected 590 payment changes.
     """
     output = Path(output).resolve()
     if output.exists():
         raise FileExistsError(f"Choose a new directory, {output} exists")
     if type(study_workers) is not int or study_workers < 1:
         raise ValueError("Expected a positive study worker count")
+    if all_programs and nutrient_prices:
+        raise ValueError("Choose the full program comparison or the six-program nutrient screen")
     if source is not None:
         source = Path(source).resolve()
         if output.is_relative_to(source):
@@ -466,17 +503,23 @@ def run(output, *, source=None, plans_only=False, study_workers=1, nutrient_pric
         stage.mkdir()
         if source is None:
             source = stage / "source"
-            decisions.run(source, PREVIEW, blocks=1, study_workers=study_workers)
+            preview = replace(PREVIEW, payment_schedule=DEFAULT_SCHEDULE) if all_programs else PREVIEW
+            decisions.run(source, preview, blocks=1, study_workers=study_workers, all_strategies=all_programs)
         digest = _digest(source / "manifest.json")
         meta, design, annual = _reference(source)
-        cases = (nutrient_cases if nutrient_prices else price_cases)(design.public_budget_usd)
+        select = nutrient_cases if nutrient_prices else price_cases
+        if all_programs:
+            select = program_cases
+        cases = select(design.public_budget_usd)
         results = [_block(stage, source / f"block_{b}", saved_block_design(design, b, meta), b,
                           annual.loc[annual.block == b], cases, plans_only, study_workers,
-                          uniform_only=nutrient_prices)
+                          uniform_only=nutrient_prices, all_programs=all_programs)
                    for b in range(1, meta["blocks"] + 1)]
         ledger, outcomes, orders = _write(stage, results, plans_only)
         if nutrient_prices:
             write_sensitivity(stage, source, design, cases, orders, ledger, outcomes, plans_only)
+        elif all_programs:
+            write_programs(stage, source, design, meta["blocks"], cases, orders, ledger, outcomes, plans_only)
         decisions.verify(source)
         if _digest(source / "manifest.json") != digest:
             raise ValueError("Source decision review changed during comparison")
@@ -488,6 +531,11 @@ def run(output, *, source=None, plans_only=False, study_workers=1, nutrient_pric
                         scripts={p.name: _digest(p, True) for p in sorted(Path(__file__).parent.glob("east_fork_*.py"))})
         if nutrient_prices:
             manifest.update(experiment="nutrient_prices", source_all_strategies=meta["all_strategies"])
+        elif all_programs:
+            county = replace(design, payment_schedule=DEFAULT_SCHEDULE, nutrient_scenario=370)
+            manifest.update(cost_format=3, experiment="all_programs", reference_case=DEFAULT_SCHEDULE,
+                            design=asdict(county), source_design=asdict(design),
+                            all_strategies=True, source_all_strategies=meta["all_strategies"])
         (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         verify(stage)
         stage.rename(output)
@@ -499,13 +547,17 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--from-review", type=Path, help="use a complete saved decision review as the reference")
     parser.add_argument("--plans-only", action="store_true", help="skip new annual studies, requires --from-review")
-    parser.add_argument("--nutrient-prices", action="store_true",
-                        help="screen each cent and test six 590 payments with uniform offers")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--nutrient-prices", action="store_true",
+                      help="screen each cent and test six 590 payments with uniform offers")
+    mode.add_argument("--all-programs", action="store_true",
+                      help="compare all 24 programs under county prices and two 590 sensitivities")
     parser.add_argument("--study-workers", type=int, help="concurrent annual studies")
     parser.add_argument("--verify", action="store_true", help="check a saved comparison without simulation")
     args = parser.parse_args()
     if args.verify:
-        if args.from_review or args.plans_only or args.nutrient_prices or args.study_workers is not None:
+        if (args.from_review or args.plans_only or args.nutrient_prices or args.all_programs
+                or args.study_workers is not None):
             parser.error("Verification cannot change the experiment")
         verify(args.output)
         print("Verified the funding cases, comparison tables and retained results.")
@@ -513,8 +565,8 @@ def main():
         if args.plans_only and not args.from_review:
             parser.error("--plans-only requires --from-review")
         run(args.output, source=args.from_review, plans_only=args.plans_only, nutrient_prices=args.nutrient_prices,
-            study_workers=1 if args.study_workers is None else args.study_workers)
-        table = "summary.csv"
+            all_programs=args.all_programs, study_workers=1 if args.study_workers is None else args.study_workers)
+        table = "programs.csv" if args.all_programs else "summary.csv"
         if args.nutrient_prices:
             table = "crossings.csv" if args.plans_only else "tp_contrasts.csv"
         print(f"Open {args.output / table}")

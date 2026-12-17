@@ -66,8 +66,9 @@ def _check_areas(screen, ledger, cases):
     if ledger.loc[fixed, "changed_from_county"].any():
         raise ValueError("A nutrient payment changed a matched plan or another practice")
     budget = ledger.loc[ledger.experiment.eq("reenroll") & ledger.limit.eq("budget")]
-    areas = budget.pivot(index=["price_case", "block", "inventory"], columns="cps", values="crop_ha")
-    grid = screen.loc[screen.rule.eq("uniform")].set_index(["price_cents", "block", "inventory"])
+    keys = ["rule", "block", "inventory"]
+    areas = budget.pivot(index=["price_case", *keys], columns="cps", values="crop_ha")
+    grid = screen.loc[screen.rule.isin(budget.rule)].set_index(["price_cents", *keys])
     for name, settings in cases.items():
         if name == "fivemile_ratio":
             continue  # The ratio is deliberately off the integer-cent grid.
@@ -155,6 +156,30 @@ def tp_contrasts(ledger, annual, cases, design):
     return pd.DataFrame(rows), pd.concat(observations, ignore_index=True)
 
 
+def write_screen(stage, source, design, cases, orders, ledger):
+    """Check the price screen against the booked rules and save conditional expectations.
+
+    Parameters
+    ----------
+    stage, source : pathlib.Path
+        Staged cost comparison and verified decision review.
+    design : Design
+        Root design with the common public cap.
+    cases : dict
+        Selected nutrient payment scenarios.
+    orders, ledger : pandas.DataFrame
+        Verified common offers and accounts.
+    """
+    screens = []
+    for block, queues in orders.groupby("block"):
+        fields = pd.read_csv(source / f"block_{block}" / "fields.csv", float_precision="round_trip")
+        screens.append(screen_block(fields, queues, block, design.public_budget_usd))
+    screen = pd.concat(screens, ignore_index=True)
+    _check_areas(screen, ledger, cases)
+    screen.to_csv(stage / "price_screen.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
+    crossings(screen).to_csv(stage / "crossings.csv", index=False)
+
+
 def write_sensitivity(stage, source, design, cases, orders, ledger, annual, plans_only):
     """Write conditional expectations separately from the packaged model's TP results.
 
@@ -171,14 +196,7 @@ def write_sensitivity(stage, source, design, cases, orders, ledger, annual, plan
     plans_only : bool
         Omit simulation contrasts when new enrollments have no evaluations.
     """
-    screens = []
-    for block, queues in orders.groupby("block"):
-        fields = pd.read_csv(source / f"block_{block}" / "fields.csv", float_precision="round_trip")
-        screens.append(screen_block(fields, queues, block, design.public_budget_usd))
-    screen = pd.concat(screens, ignore_index=True)
-    _check_areas(screen, ledger, cases)
-    screen.to_csv(stage / "price_screen.csv.gz", index=False, compression={"method": "gzip", "mtime": 0})
-    crossings(screen).to_csv(stage / "crossings.csv", index=False)
+    write_screen(stage, source, design, cases, orders, ledger)
     if not plans_only:
         contrasts, blocks = tp_contrasts(ledger, annual, cases, design)
         contrasts.to_csv(stage / "tp_contrasts.csv", index=False)

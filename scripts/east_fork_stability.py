@@ -10,7 +10,7 @@ from basin_bmp_sim.analysis.replications import summarize_replications
 from scripts.east_fork_decision_inputs import CASES
 from scripts.east_fork_framework_results import OPTION, _describe
 from scripts.east_fork_matched import CODES
-from scripts.east_fork_pilot_plans import LIMITS, RULES, TARGETS
+from scripts.east_fork_pilot_plans import LIMITS, PROGRAMS, RULES, TARGETS
 
 
 CELL = ["block", "inventory", "landscape_id", "response_id", "replicate_id"]
@@ -26,9 +26,8 @@ def _check_grid(data):
         Complete retained evaluations across cases, plans, maps and replicates.
     """
     small = set(product(["uniform"], LIMITS, CODES))
-    full = set(product(RULES, LIMITS, CODES)) | set(product(RULES, ["prior"], [329, 340]))
     options = set(data[OPTION].drop_duplicates().itertuples(index=False, name=None))
-    if options not in (small, full) or set(data.case) != set(CASES) or set(data.pollutant) != set(TARGETS):
+    if options not in (small, set(PROGRAMS)) or set(data.case) != set(CASES) or set(data.pollutant) != set(TARGETS):
         raise ValueError("Incomplete decision cases, strategies or pollutants")
     counts = data[CELL].nunique()
     key = [*CELL, *OPTION, "case", "pollutant"]

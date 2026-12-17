@@ -17,6 +17,8 @@ DEFAULT_BUDGET_USD = 87_990.
 DEFAULT_AREA_ACRES = 1_400.
 RULES = ("uniform", "area", "drainage")
 LIMITS = ("matched", "budget")
+PROGRAMS = tuple((rule, limit, code) for rule in RULES for code in CODES
+                 for limit in (*LIMITS, "prior") if limit != "prior" or code in (329, 340))
 # Sensitivity thresholds for simulation precision. No local regulatory interpretation.
 TARGETS = {"TN": 2000., "TP": 100., "TSS": 40000.}
 
