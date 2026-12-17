@@ -77,10 +77,81 @@ def test_tile_nesting_and_omitted_units(pieces):
         _units(crop, boundary, field)
 
 
-def test_published_pilot_footprint():
-    """Check the actual source package used by both standard studies."""
+@pytest.fixture(scope="module")
+def published_fields():
+    """Reuse the mapped footprint for the geometry and historical enrollment checks.
+
+    Returns
+    -------
+    geopandas.GeoDataFrame
+        Published cropland units in persistent field order.
+    """
     from scripts.east_fork_pilot_land import pilot_land
 
-    fields = pilot_land()
+    return pilot_land()
+
+
+def test_published_pilot_footprint(published_fields):
+    """Check the actual source package used by both standard studies.
+
+    Parameters
+    ----------
+    published_fields : geopandas.GeoDataFrame
+        The 309 Fivemile crop units.
+    """
+    fields = published_fields
     assert len(fields) == 309 and fields.pid.is_unique
     np.testing.assert_allclose(fields[["crop_ha", "tile_crop_ha"]].sum(), [3635.751, 399.44439], atol=.0001)
+
+
+def test_fivemile_price_replay(published_fields):
+    """Reproduce the 48 Patch 06 plans and test county acreage on identical offers.
+
+    Parameters
+    ----------
+    published_fields : geopandas.GeoDataFrame
+        The same mapped units used to generate the original review.
+    """
+    from hashlib import sha256
+    import json
+
+    from basin_bmp_sim.common.money import usd_cents
+    from scripts.east_fork_decision_inputs import saved_block_design
+    from scripts.east_fork_landscape import ACRE_HA
+    from scripts.east_fork_pilot_plans import Design, candidate_table, plans
+    from scripts.east_fork_practice_costs import resolve_pricing
+
+    archived, offers, matched = [], {}, {}
+    acreage = {}
+    for schedule in ("statewide_standard", "county_standard"):
+        base = Design(inventories=2, landscapes=2, seed=12701, payment_schedule=schedule)
+        fields, cap = candidate_table(published_fields, resolve_pricing(schedule))
+        assert cap == 8_799_000
+        enrolled = []
+        for block in range(1, 9):
+            details, order, _ = plans(saved_block_design(base, block, {}), 1, fields, cap)
+            assert order.equals(offers.setdefault(block, order))
+            assert len(order.query("rule == 'uniform'")) == 2
+            fixed = details.query("rule == 'uniform' and limit == 'matched'")
+            assert len(fixed) == 6 and fixed.crop_ha.le(1400 * ACRE_HA).all()
+            for row in fixed.itertuples():
+                key = block, row.inventory
+                assert row.count == len(row.ordered_pids.split())
+                assert (row.ordered_pids, row.count) == matched.setdefault(key, (row.ordered_pids, row.count))
+            selected = details.query("rule == 'uniform' and limit == 'budget'")
+            assert len(selected) == 6 and selected.public_usd.map(usd_cents).le(cap).all()
+            enrolled.append(selected)
+            if schedule == "statewide_standard":
+                archived.extend((block, r.inventory, r.cps, r.count, usd_cents(r.public_usd), r.ordered_pids)
+                                for r in selected.itertuples())
+        acreage[schedule] = pd.concat(enrolled).groupby("cps").crop_ha.mean() / ACRE_HA
+    assert len(matched) == 16
+
+    # Canonical sorted records from the original eight blocks' plans.csv.gz.
+    payload = json.dumps(sorted(archived), separators=(",", ":")).encode("ascii")
+    assert len(archived) == 48
+    assert sha256(payload).hexdigest() == "5bf38892c3039d9d06cf885e40460caef7be0c1d31fd92a0abfdbfdc69ed2924"
+    np.testing.assert_allclose(acreage["statewide_standard"].loc[[329, 340, 590]],
+                               [5058.77817, 1377.84322, 3637.23862], atol=.0001, rtol=0)
+    np.testing.assert_allclose(acreage["county_standard"].loc[[329, 340, 590]],
+                               [4829.34743, 1308.28553, 3470.78058], atol=.0001, rtol=0)

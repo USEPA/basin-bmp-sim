@@ -1,6 +1,8 @@
 """Reprice a hectare of each East Fork practice without changing its physical design."""
 
 import csv
+from hashlib import sha256
+from io import BytesIO
 from math import fsum
 
 import numpy as np
@@ -9,6 +11,12 @@ import pandas as pd
 from basin_bmp_sim.common.money import cents_usd, placement_cents, usd_cents
 from scripts.east_fork_landscape import ACRE_HA, ROOT
 from scripts.east_fork_matched import CODES, quantile_mean
+
+
+SCHEDULES = ("county_standard", "county_hu", "statewide_standard")
+DEFAULT_SCHEDULE = "county_standard"
+STATEWIDE = "statewide_standard"
+STRESS_FACTOR = 1.10
 
 
 def _control_rates(mode):
@@ -38,43 +46,124 @@ def _control_rates(mode):
     return {code: fsum(parts.values()) for code, parts in amounts.items()}
 
 
-def costs():
-    """Compare fixed and expected control prices with statewide Ohio FY 2025 cases.
+def validate_selection(payment_schedule, nutrient_scenario):
+    """Reject unknown or unavailable combinations before any physical draws.
+
+    Parameters
+    ----------
+    payment_schedule : str
+        Requested FY2025 public payment list.
+    nutrient_scenario : int
+        Ohio CPS 590 design number.
+    """
+    if payment_schedule not in SCHEDULES:
+        raise ValueError(f"Unknown EQIP payment schedule {payment_schedule!r}")
+    if type(nutrient_scenario) is not int or nutrient_scenario not in (370, 369):
+        raise ValueError("Choose nutrient scenario 370 or 369")
+    if payment_schedule == STATEWIDE and nutrient_scenario != 370:
+        raise ValueError("The statewide reproduction requires nutrient scenario 370")
+
+
+def resolve_pricing(payment_schedule=DEFAULT_SCHEDULE, nutrient_scenario=370):
+    """Read one versioned cost table and select the three field designs.
+
+    Parameters
+    ----------
+    payment_schedule : str
+        FY2025 EQIP rate column. The historical statewide series covers only
+        the original three designs.
+    nutrient_scenario : int
+        370 for synthetic fertilizer or 369 for a price-only sensitivity.
+
+    Returns
+    -------
+    dict
+        JSON-ready rates and source information shared by field selection,
+        inventory publication and the saved run description.
+    """
+    validate_selection(payment_schedule, nutrient_scenario)
+    source = "practices/cost_inputs.csv"
+    raw = (ROOT / source).read_bytes().replace(b"\r\n", b"\n")
+    text_fields = ("design", "quantity", "s46_page", "brown_page", "clermont_page")
+    table = pd.read_csv(BytesIO(raw), dtype={key: "string" for key in text_fields})
+    cols = ["version", "year", "cps", "scenario", "design", "quantity", "typical_ac", "typical_usd",
+            "resource_usd_ac", "s45_page", "s46_page", "brown_page", "clermont_page", *SCHEDULES]
+    if set(cols) != set(table.columns):
+        raise ValueError("Incomplete Ohio scenarios table")
+    required = table[cols].drop(columns=[STATEWIDE, "s46_page"])
+    expected_unit = table.cps.map({329: "field ac", 340: "field ac", 590: "field ac",
+                                   412: "installed ac", 656: "pool ac"})
+    if (table.empty or required.isna().any().any() or table.duplicated(["cps", "scenario"]).any()
+            or not table.version.eq(2).all() or not table.year.eq(2025).all()
+            or not table.quantity.eq(expected_unit).all() or not table.design.str.strip().ne("").all()
+            or not table[STATEWIDE].isna().equals(table.s46_page.isna())):
+        raise ValueError("Check Ohio scenarios, design keys, units and sources")
+    for key in ("s45_page", "s46_page", "brown_page", "clermont_page"):
+        if not table[key].dropna().astype(str).str.fullmatch(r"[1-9]\d*(-[1-9]\d*)?").all():
+            raise ValueError(f"Invalid source page in {key}")
+    for key in ("typical_ac", "typical_usd", "resource_usd_ac", *SCHEDULES):
+        values = pd.to_numeric(table[key], errors="raise")
+        if not np.isfinite(values.dropna()).all() or (values <= 0).any():
+            raise ValueError(f"Invalid Ohio scenarios quantity or rate in {key}")
+        table[key] = values
+    if ((table.county_hu < table.county_standard).any()
+            or table[list(SCHEDULES)].gt(table.resource_usd_ac, axis=0).any().any()
+            or not np.allclose(table.typical_usd / table.typical_ac, table.resource_usd_ac, rtol=0, atol=.005)):
+        raise ValueError("Check Ohio scenarios, typical totals and FY2025 rates")
+
+    rates = {}
+    for cps, scenario in ((329, 1), (340, 1), (590, nutrient_scenario)):
+        rows = table[(table.cps == cps) & (table.scenario == scenario)]
+        if len(rows) != 1 or rows[payment_schedule].isna().any():
+            raise ValueError(f"Missing {payment_schedule} payment for CPS {cps}, scenario {scenario}")
+        row = rows.iloc[0]
+        gross, payment = float(row.resource_usd_ac), float(row[payment_schedule])
+        pages = ({"statewide": row.s46_page} if payment_schedule == STATEWIDE else
+                 {"Brown": row.brown_page, "Clermont": row.clermont_page})
+        rates[str(cps)] = dict(scenario=scenario, design=row.design, quantity=row.quantity,
+                               s45_page=int(row.s45_page), s46_pages=pages,
+                               resource_usd_ac=gross, public_usd_ac=payment,
+                               resource_usd_ha=gross / ACRE_HA, public_usd_ha=payment / ACRE_HA)
+    return dict(version=2, year=2025, source=source, sha256=sha256(raw).hexdigest(),
+                payment_schedule=payment_schedule, tier="HU" if payment_schedule == "county_hu" else "standard",
+                public_basis="Ohio EQIP S46", resource_basis="Ohio statewide practice scenarios S45",
+                nutrient_price_only=nutrient_scenario == 369, rates=rates, stress_factor=STRESS_FACTOR,
+                net_farm_usd=None)
+
+
+def costs(pricing=None):
+    """Compare the fixed and expected controls with one matched FY2025 schedule.
+
+    Parameters
+    ----------
+    pricing : dict, optional
+        Resolved field prices. The separate ten-host study retains its original
+        statewide schedule unless the caller requests a county comparison.
 
     Returns
     -------
     pandas.DataFrame
-        Each pair of CPS and cost case identifies one set of USD/ha rates.
-        The controls lack a payer split. Producer residuals exclude farm savings.
+        Public, resource and residual USD/ha. Net farm expense remains unknown.
     """
-    rates = pd.read_csv(ROOT / "practices/cost_inputs.csv", dtype={"cps": str})
-    codes = {str(code) for code in CODES}
-    values = rates[["typical_ac", "typical_usd", "resource_usd_ac", "eqip_usd_ac"]]
-    if (not rates.cps.is_unique or set(rates.cps) != codes or rates.isna().any().any()
-            or not np.isfinite(values).all().all() or (values <= 0).any().any()
-            or (rates.eqip_usd_ac > rates.resource_usd_ac).any()
-            or not np.allclose(rates.typical_usd / rates.typical_ac, rates.resource_usd_ac,
-                               rtol=0, atol=.005)):
-        raise ValueError("Check the three Ohio scenarios, typical totals and per-acre rates")
+    if pricing is None:
+        pricing = resolve_pricing(STATEWIDE)
     fixed = _control_rates("deterministic")
     expected = _control_rates("stochastic")
     rows = []
-    for item in rates.itertuples(index=False):
-        code = item.cps
-        gross = item.resource_usd_ac / ACRE_HA
-        payment = item.eqip_usd_ac / ACRE_HA
-        # Hold the published schedule fixed during the common input-price sensitivity.
+    for code, rate in pricing["rates"].items():
+        gross = rate["resource_usd_ha"]
+        payment = rate["public_usd_ha"]
         for case, resource, public in (
             ("control_fixed", fixed[code], np.nan),
             ("control_mean", expected[code], np.nan),
             ("fy25_unassisted", gross, 0.),
             ("fy25_eqip", gross, payment),
-            ("fy25_cost_up", gross * 1.10, payment),
+            ("fy25_cost_up", gross * pricing["stress_factor"], payment),
         ):
             if not np.isfinite(resource) or resource <= 0:
                 raise ValueError(f"Missing or invalid price for {code}, {case}")
-            rows.append(dict(cps=code, case=case, resource_usd_ha=resource,
-                             public_usd_ha=public, producer_usd_ha=resource - public))
+            rows.append(dict(cps=code, case=case, resource_usd_ha=resource, public_usd_ha=public,
+                             benchmark_residual_usd_ha=resource - public, net_farm_usd_ha=np.nan))
     return pd.DataFrame(rows)
 
 
@@ -91,7 +180,7 @@ def reprice(prices, inventories):
     Returns
     -------
     pandas.DataFrame
-        Implementation totals per plan, with the producer residual calculated in cents.
+        Implementation totals per plan, with the benchmark residual calculated in cents.
     """
     rows = []
     for rate in prices.itertuples(index=False):
@@ -110,5 +199,6 @@ def reprice(prices, inventories):
             raise ValueError("Program total disagrees with the physical inventory")
         rows.append(dict(cps=rate.cps, case=rate.case, resource_usd=cents_usd(gross),
                          public_usd=np.nan if public is None else cents_usd(public),
-                         producer_usd=np.nan if public is None else cents_usd(gross - public)))
+                         benchmark_residual_usd=np.nan if public is None else cents_usd(gross - public),
+                         net_farm_usd=np.nan))
     return pd.DataFrame(rows)

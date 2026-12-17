@@ -1,4 +1,12 @@
-cps,design,scenario,s45_page,typical_ac,typical_usd,resource_usd_ac,s46_page,eqip_usd_ac
-329,No-till without separate herbicide allowance,1,307,100,2307.39,23.07,27,17.31
-340,Basic overwintering cover,1,331,40,3352.01,83.80,29,62.85
-590,Synthetic fertilizer only,370,854,40,1282.75,32.07,70,24.05
+version,year,cps,scenario,design,quantity,typical_ac,typical_usd,resource_usd_ac,s45_page,statewide_standard,s46_page,county_standard,county_hu,brown_page,clermont_page
+2,2025,329,1,No-till without separate herbicide allowance,field ac,100,2307.39,23.07,307,17.31,27,18.15,21.78,597,1072
+2,2025,340,1,Basic overwintering cover,field ac,40,3352.01,83.80,331,62.85,29,65.91,79.09,599,1074
+2,2025,590,370,Synthetic fertilizer only,field ac,40,1282.75,32.07,854,24.05,70,25.22,30.27,640,1115
+2,2025,590,369,Synthetic and manure,field ac,40,1685.10,42.13,853,,,33.14,39.76,640,1115
+2,2025,412,2,35-55 ft no checks,installed ac,1,3944.73,3944.73,565,,,3219.14,3769.76,617-618,1092-1093
+2,2025,412,5,35-55 ft with checks,installed ac,1,6629.48,6629.48,568,,,5330.77,6303.71,617-618,1092-1093
+2,2025,412,9,35-55 ft crop season no checks,installed ac,1,4833.56,4833.56,572,,,4151.26,4701.88,617-618,1092-1093
+2,2025,412,10,35-55 ft crop season with checks,installed ac,1,7518.31,7518.31,573,,,6262.89,7235.83,617-618,1092-1093
+2,2025,656,2,Light planting,pool ac,1,11715.99,11715.99,1086,,,9273.18,11081.20,658,1133
+2,2025,656,1,Dense planting,pool ac,1,15054.05,15054.05,1085,,,11898.64,14231.77,658,1133
+2,2025,656,12,Earthwork only,pool ac,1,6630.35,6630.35,1087,,,5273.19,6281.22,658,1133

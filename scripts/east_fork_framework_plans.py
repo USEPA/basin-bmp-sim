@@ -14,7 +14,6 @@ from basin_bmp_sim.domain.inventory import validate_inventory
 from basin_bmp_sim.outputs.inventories import publish_inventory_ensemble, stage_inventory_ensemble
 from scripts.east_fork_matched import CODES
 from scripts.east_fork_pilot_plans import RULES
-from scripts.east_fork_practice_costs import costs
 
 
 def _catalogue(folder, fields, code, rate, seed):
@@ -92,7 +91,8 @@ def _inventory(plan, catalogue, landscape, seed):
     return result
 
 
-def publish_plans(folder: Path, fields: pd.DataFrame, details: pd.DataFrame, seed: int) -> list[dict]:
+def publish_plans(folder: Path, fields: pd.DataFrame, details: pd.DataFrame, seed: int,
+                  pricing: dict, *, include=None) -> list[dict]:
     """Build a study entry for each rule, constraint and practice in the paired cohort.
 
     The physical strategy prices every eligible unit once. Only the Fivemile
@@ -109,6 +109,10 @@ def publish_plans(folder: Path, fields: pd.DataFrame, details: pd.DataFrame, see
         Block one plan records from the paired enrollment experiment.
     seed : int
         Physical root seed shared across the alternatives.
+    pricing : dict
+        The same resolved payment rows used to price the candidate table.
+    include : collection of str, optional
+        Publish only these strategies from a validated complete cohort.
 
     Returns
     -------
@@ -123,16 +127,18 @@ def publish_plans(folder: Path, fields: pd.DataFrame, details: pd.DataFrame, see
             or any(sorted(rows.inventory) != list(range(1, count + 1)) for _, rows in groups)):
         raise ValueError("Expected one complete block of paired Fivemile plans")
     candidates = fields.set_index(fields.pid.astype(str), verify_integrity=True)
-    prices = costs().query("case == 'fy25_eqip'").set_index("cps").public_usd_ha
     sources = {
         f"{kind}_source": dict(path=f"../../{name}", sha256=source_file_sha256(folder / name))
         for kind, name in (("domain", "domain.gpkg"), ("parcel", "parcels.gpkg"))
     }
     software = scientific_software_manifest()
-    catalogues = {code: _catalogue(folder, candidates, code, prices.at[str(code)], seed) for code in CODES}
+    catalogues = {code: _catalogue(folder, candidates, code, pricing["rates"][str(code)]["public_usd_ha"], seed)
+                  for code in CODES}
     entries = []
     for (rule, limit, cps), rows in groups:
         name = f"{rule}_{limit}_{cps}"
+        if include is not None and name not in include:
+            continue
         config, resolved, landscape, catalogue = catalogues[cps]
         source = Path("inventories") / name
         records = (_inventory(plan, catalogue, landscape, seed)
@@ -148,7 +154,9 @@ def publish_plans(folder: Path, fields: pd.DataFrame, details: pd.DataFrame, see
             requested=count, landscape_sha256=landscape, software=software, sources=sources, gis_tables=False,
         )
         staged.update(rng_streams="pcg64-seedsequence-block-axis-cps-v1",
-                      enrollment=dict(block=1, rule=rule, limit=limit, cps=int(cps)))
+                      enrollment=dict(block=1, rule=rule, limit=limit, cps=int(cps), pricing=pricing))
         publish_inventory_ensemble(folder / source, staged)
         entries.append(dict(name=name, inventory_source=source.as_posix()))
+    if include is not None and {entry["name"] for entry in entries} != set(include):
+        raise ValueError("Unknown Fivemile strategy in cost comparison")
     return entries

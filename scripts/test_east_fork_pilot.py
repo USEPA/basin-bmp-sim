@@ -1,5 +1,7 @@
 """Check paired enrollment and the complete standard study path on a small crop domain."""
 
+import json
+
 import geopandas as gpd
 
 import numpy as np
@@ -13,7 +15,8 @@ from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_resu
 from basin_bmp_sim.outputs.studies import load_completed_study
 from scripts.east_fork_framework_results import _paired, enrolled_loads
 from scripts.east_fork_pilot import CASES, run
-from scripts.east_fork_pilot_plans import AREA_HA, Design, candidate_table, plans, prefix
+from scripts.east_fork_pilot_plans import Design, candidate_table, plans, prefix
+from scripts.east_fork_practice_costs import resolve_pricing
 
 
 def test_stop_at_unaffordable_and_skip_only_preexisting():
@@ -29,7 +32,11 @@ def test_stop_at_unaffordable_and_skip_only_preexisting():
 def test_admissible_land_and_design():
     """Reject invalid axes, ambiguous area, duplicate units and absent tile support."""
     for kwargs in (dict(inventories=0), dict(parameters=True), dict(seed=-1), dict(seed=2**64),
-                   dict(replicates=3.5), dict(landscapes=0), dict(landscapes=True)):
+                   dict(replicates=3.5), dict(landscapes=0), dict(landscapes=True),
+                   dict(payment_schedule="missing"), dict(public_budget_usd=1.001),
+                   dict(public_budget_usd=-1), dict(area_limit_acres=float("nan")),
+                   dict(area_limit_acres=False), dict(nutrient_scenario=0),
+                   dict(payment_schedule="statewide_standard", nutrient_scenario=369)):
         with pytest.raises(ValueError):
             Design(**kwargs)
     land = pd.DataFrame(dict(pid=[11, 12], crop_ha=[1., 2.], tile_crop_ha=[0., .5]))
@@ -97,11 +104,15 @@ def test_small_pilot(tmp_path, monkeypatch):
     with pytest.raises(FileExistsError):
         run(dest, cfg)
     saved = pd.read_csv(dest / "plans.csv.gz")
+    recorded = json.loads((dest / "design.json").read_text(encoding="utf-8"))
+    assert recorded["pricing"] == resolve_pricing()
+    assert recorded["public_limit_usd"] == 87990
+    assert saved.net_farm_usd.isna().all()
     assert len(saved) == 2 * 24
     matched = saved[saved.limit == "matched"]
     assert matched.groupby(["inventory", "rule"]).ordered_pids.nunique().eq(1).all()
     assert saved.loc[saved.limit != "matched", "public_usd"].max() <= 87990
-    np.testing.assert_allclose(saved.gross_usd, saved.producer_usd + saved.public_usd)
+    np.testing.assert_allclose(saved.gross_usd, saved.benchmark_residual_usd + saved.public_usd)
     inc = pd.read_csv(dest / "inclusion.csv")
     assert inc.included.sum() == saved["count"].sum()
     np.testing.assert_allclose(inc.frequency, inc.included / 2)
@@ -192,3 +203,18 @@ def test_small_pilot(tmp_path, monkeypatch):
     rerun = load_retained_stream_results(tmp_path / "rerun/runs/uniform_matched_340")
     assert all(r["values"]["TN_export"]["1"]["change"] == 0 for r in rerun.records)
     assert rerun.inventories == result.inventories
+
+
+def test_area_and_funding_limits_are_independent():
+    """Changing one limit leaves the other enrollment constraint and prices intact."""
+    land = pd.DataFrame(dict(pid=[1, 2, 3], crop_ha=[.40468564224] * 3, tile_crop_ha=[0., 0., .1]))
+    results = []
+    for area, dollars in ((2, 65.91), (2, 131.82), (1, 131.82)):
+        design = Design(inventories=1, area_limit_acres=area, public_budget_usd=dollars)
+        fields, cap = candidate_table(land, public_budget_usd=design.public_budget_usd)
+        details, order, _ = plans(design, 1, fields, cap)
+        example = details.query("rule == 'uniform' and cps == 340").set_index("limit")
+        results.append((example.at["matched", "count"], example.at["budget", "count"]))
+        assert example.at["budget", "public_usd"] == dollars
+        assert example.at["budget", "ordered_pids"].split() == order.iloc[0].ordered_pids.split()[:round(dollars / 65.91)]
+    assert results == [(2, 1), (2, 2), (1, 2)]

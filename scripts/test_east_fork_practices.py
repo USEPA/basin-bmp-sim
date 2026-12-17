@@ -77,9 +77,12 @@ def test_crop_geometry_prices_and_order(comparison):
             assert p["cps"] == int(code)
             assert p["design"]["cost_quantity_ha"] == pytest.approx(fields.at[p["pid"], "crop_ha"])
     prices = pd.read_csv(comparison / "plan_costs.csv")
+    assert prices.net_farm_usd.isna().all()
+    assert (comparison / "inputs/pricing.json").read_bytes() == (comparison / "pricing.json").read_bytes()
+    assert json.loads((comparison / "pricing.json").read_text())["payment_schedule"] == "statewide_standard"
     paid = prices[prices.case == "fy25_eqip"].sort_values("cps")
     np.testing.assert_allclose(paid.public_usd, [6929.53, 25160.01, 9627.65], rtol=0, atol=.001)
-    np.testing.assert_allclose(paid.producer_usd + paid.public_usd, paid.resource_usd, rtol=0, atol=.001)
+    np.testing.assert_allclose(paid.benchmark_residual_usd + paid.public_usd, paid.resource_usd, rtol=0, atol=.001)
     inventories["329"]["placements"][0]["cost_usd"] += .01
     with pytest.raises(ValueError, match="Payment"):
         reprice(costs(), inventories)

@@ -14,10 +14,11 @@ from scripts.east_fork_contact import CONTACT, run_contact
 from scripts.east_fork_framework_inputs import SENSITIVITIES, STOCHASTIC, SUSCEPTIBILITY, build_inputs
 from scripts.east_fork_framework_plans import publish_plans
 from scripts.east_fork_framework_results import enrolled_loads, summarize
-from scripts.east_fork_landscape import adoption_sensitivity
+from scripts.east_fork_landscape import ACRE_HA, adoption_sensitivity
 from scripts.east_fork_load_contact import CASES as LOAD_CONTACT, run_load_contact
 from scripts.east_fork_pilot_land import pilot_land
-from scripts.east_fork_pilot_plans import AREA_HA, TARGETS, Design, candidate_table, plans
+from scripts.east_fork_pilot_plans import TARGETS, Design, candidate_table, plans
+from scripts.east_fork_practice_costs import SCHEDULES, resolve_pricing
 from scripts.east_fork_sensitivities import summarize_sensitivities
 from scripts.east_fork_source_transfer import STAT
 from scripts.east_fork_susceptibility import summarize_susceptibility
@@ -99,14 +100,16 @@ def _prepare(out, design):
     tuple
         Strategy definitions, booked plans and the screened crop units.
     """
+    pricing = resolve_pricing(design.payment_schedule, design.nutrient_scenario)
     land = pilot_land()
-    fields, budget = candidate_table(land)
+    fields, budget = candidate_table(land, pricing, public_budget_usd=design.public_budget_usd)
     inputs = out / "inputs"
     build_inputs(inputs, land[["pid", "geometry"]])
     details, order, inclusion = plans(design, 1, fields, budget)
-    strategies = publish_plans(inputs, fields, details, design.seed)
+    strategies = publish_plans(inputs, fields, details, design.seed, pricing)
     _definitions(inputs, strategies, design)
-    manifest = dict(design=asdict(design), candidate_units=len(fields), area_limit_ha=AREA_HA,
+    manifest = dict(design=asdict(design), candidate_units=len(fields), pricing=pricing,
+                    area_limit_ha=design.area_limit_acres * ACRE_HA,
                     public_limit_usd=budget / 100, reference="crop source, unit delivery",
                     thresholds_kg_yr=TARGETS, strategies=len(strategies), studies=list(CASES),
                     landscape_seeds=design.landscape_seeds, susceptibility=list(SUSCEPTIBILITY),
@@ -176,20 +179,29 @@ def run(output, design=Design(), *, study_workers=1):
         out.rename(output)
 
 
-def add_design_arguments(parser):
+def add_design_arguments(parser, *, defaults=True):
     """Use the same dimension names for the standalone pilot and the offline demo.
 
     Parameters
     ----------
     parser : argparse.ArgumentParser
-        Command parser for either entry point.
+        Command parser for any Fivemile run.
+    defaults : bool
+        For review or replay, distinguish omitted inputs from explicit changes.
     """
-    parser.add_argument("--study-workers", type=int, default=1, help="concurrent independent framework studies")
+    parser.add_argument("--study-workers", type=int, default=1 if defaults else None,
+                        help="concurrent independent framework studies")
     descriptions = dict(inventories="paired plans per strategy", landscapes="persistent field maps",
                         parameters="shared response and failure probability draws per map",
                         replicates="placement failure replicates per stochastic combination", seed="root seed")
+    descriptions.update(payment_schedule="FY2025 EQIP payment list",
+                        public_budget_usd="fixed public spending cap in USD",
+                        area_limit_acres="separate matched-land limit in acres",
+                        nutrient_scenario="590 pricing only, 369 requires a county list and leaves responses unchanged")
+    choices = dict(payment_schedule=SCHEDULES, nutrient_scenario=(370, 369))
     for key, value in asdict(Design()).items():
-        parser.add_argument("--" + key, type=int, default=value, help=descriptions[key])
+        parser.add_argument("--" + key.replace("_", "-"), type=type(value), choices=choices.get(key),
+                            default=value if defaults else None, help=descriptions[key])
 
 
 def main():

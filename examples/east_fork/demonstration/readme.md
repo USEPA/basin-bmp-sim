@@ -17,6 +17,12 @@ python -m scripts.east_fork_demo outputs/east_fork_demo
 python -m scripts.east_fork_demo outputs/east_fork_demo --verify
 ```
 
+The pilot and decision review use FY 2025 Brown and Clermont standard
+payments (`county_standard`) and nutrient scenario 370 by default. The
+[pricing options](../pilot/readme.md#choose-prices-and-limits) apply
+to both stages. To reproduce the historical payment basis, run the
+demo in a fresh directory with `--payment-schedule statewide_standard`.
+
 Open `outputs/east_fork_demo/index.html`. The review embeds the vector
 figures and comparison tables. Follow the links to the PDF, source
 register, input YAML and results. External sources require internet
@@ -30,6 +36,21 @@ experimental dimensions. Verification compares installed inputs and all
 recorded output files. It cannot authenticate a replaced manifest or
 validate local model assumptions. Use new directories for reruns and
 compare scientific values, since GeoPackage timestamps can change bytes.
+
+## Would the preferred practice change?
+
+Open `decisions/index.html` for the [paired decision review](decisions.md).
+It checks the effect of changing pathway fractions, spatial sharing and
+shallow TP susceptibility while keeping each physical plan fixed. Use
+`--decision-blocks 2` or more to estimate Monte Carlo error. The
+standalone command runs a smaller, independently repeated comparison.
+The last page separates the phosphorus gap from the change in that gap
+under each added assumption. You can [reanalyze a saved decision
+review](decisions.md#reuse-saved-evaluations) without new simulations.
+
+```bash
+python -m scripts.east_fork_decisions outputs/fivemile_choices
+```
 
 ## Follow a wetland through a connected network
 
@@ -114,10 +135,12 @@ together and pairs each plan with a baseline under the same conditions.
 
 ## Reading the results
 
-- **Matched land.** Each practice treats the same units up to 1,400 acres.
+- **Matched land.** Each practice treats the same units up to the
+  `--area-limit-acres` setting (default 1,400).
   Compare practice responses under the same enrollment rule.
-- **Public funding.** The hypothetical $87,990 cap applies separately
-  to each practice. Consider acreage and payments alongside avoided mass.
+- **Public funding.** The independent `--public-budget-usd` setting
+  (default $87,990) applies separately to each practice. Consider
+  acreage and payments alongside avoided mass.
 - **Prior use.** Exclude existing participants using county proxies for
   no-till and cover crops. A similar proxy for nutrient management is unavailable.
 - **Enrollment.** Compare equal initial chances with area or drainage

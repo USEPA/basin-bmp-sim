@@ -1,10 +1,10 @@
-# Who pays for a hectare of treatment?
+# What does a conservation payment cover?
 
-One hectare of basic cover crop carries a **$207.07 implementation benchmark**
-in Ohio’s FY 2025 practice scenarios. The corresponding statewide standard
-payment is **$155.31**. The difference, **$51.77**, is the producer’s
-remaining expense before any other costs, savings or revenue changes.
-Rounding the three numbers separately explains the one-cent difference.
+One acre of basic cover crop carries an **$83.80 implementation benchmark**
+in Ohio’s FY 2025 practice scenarios. The standard payment in both Brown
+and Clermont counties is **$65.91**. The **$17.89** difference is the
+benchmark residual. Estimating a farm’s net expense requires its actual
+costs, savings, yield changes and payments.
 
 Use the public column to ask how far a program budget stretches. Use the
 gross column to compare the resources required to implement a practice.
@@ -14,19 +14,27 @@ to gross cost would count the same dollars twice.
 ## D23 · Match each design to its payment
 
 The [East Fork FY 2025 list](https://www.nrcs.usda.gov/sites/default/files/2024-12/fy25-eqip-nwqi.pdf#page=1)
-(S06) includes all three practices for Gladys, Solomon and Five Mile. We
+(S06) includes all five practices for Gladys, Solomon and Five Mile. We
 choose FY 2025 to match both that list and the scenarios cited in the
 [existing cost components](../statistical/deterministic/bmp_cost.csv).
-The [input table](cost_inputs.csv) records one Ohio state average design
-and its corresponding standard Environmental Quality Incentives Program
-(EQIP) payment per acre. See [S45 and S46](../evidence/source_guide.csv).
-Page numbers refer to the historical PDFs.
+Version 2 of the [input table](cost_inputs.csv) matches 11 Ohio designs to Environmental
+Quality Incentives Program (EQIP) payments. The Fivemile crop programs
+use the following four rows, with one nutrient scenario per run. Amounts
+are USD per treated field acre. Pages refer to the [Ohio scenario book](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf)
+(S45) and [Ohio EQIP schedule](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf)
+(S46) in the [source guide](../evidence/source_guide.csv).
 
-| Practice | FY 2025 scenario and page in S45 | Gross USD/ac | Statewide page in S46 | EQIP USD/ac | Producer USD/ac |
-|---|---|---:|---|---:|---:|
-| No-till 329 | [1, p. 307](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=307) | 23.07 | [27](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf#page=27) | 17.31 | 5.76 |
-| Cover crop 340 | [1, p. 331](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=331) | 83.80 | [29](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf#page=29) | 62.85 | 20.95 |
-| Nutrient management 590 | [370, p. 854](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=854) | 32.07 | [70](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf#page=70) | 24.05 | 8.02 |
+| Practice | Scenario and S45 page | Gross | County standard | County HU | S46 Brown / Clermont pages | Historical statewide standard (S46) |
+|---|---|---:|---:|---:|---|---:|
+| No-till 329 | [1, p. 307](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=307) | 23.07 | 18.15 | 21.78 | 597 / 1072 | [17.31, p. 27](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf#page=27) |
+| Cover crop 340 | [1, p. 331](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=331) | 83.80 | 65.91 | 79.09 | 599 / 1074 | [62.85, p. 29](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf#page=29) |
+| Nutrient management 590 | [370, p. 854](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=854) | 32.07 | 25.22 | 30.27 | 640 / 1115 | [24.05, p. 70](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf#page=70) |
+| Nutrient management 590 | [369, p. 853](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=853) | 42.13 | 33.14 | 39.76 | 640 / 1115 | Unavailable in this comparison |
+
+The other seven rows document four grassed waterway designs (412) per
+installed acre and three constructed wetland designs (656) per pool acre.
+The crop programs omit these rows. Their units differ from the upstream
+area draining to an installation.
 
 The scenario descriptions determine which operations the comparison can represent.
 
@@ -38,14 +46,18 @@ The scenario descriptions determine which operations the comparison can represen
   no fertilizer for the cover and herbicide termination before spring planting.
   This fits a basic rye example. Winter-killed mixes and fields already
   managed with high residues require a fresh comparison.
-- **590** assumes synthetic fertilizer only and prices a system of site-specific
-  nutrient decisions and records. A calculation isolating one rate or timing
-  change cannot identify its separate cost. Manure has different scenarios.
+- **590** defaults to synthetic fertilizer only (370) and prices a system of
+  site-specific nutrient decisions and records. Scenario 369 uses prices
+  for synthetic fertilizer and manure. It changes only the price inputs.
+  The model keeps the same loads and response assumptions for a given field.
 
-The schedule is a common benchmark across fields. It assumes all treated
-area qualifies and receives the listed rate. Actual contract terms, caps,
-county rates, [enhanced payment categories](https://www.nrcs.usda.gov/getting-assistance/payment-schedules)
-(S47), administrative costs and enrollment are outside this calculation.
+Brown and Clermont list identical payments for these designs. The
+[pilot](../pilot/readme.md#choose-prices-and-limits) assumes all treated
+acres qualify at one selected rate. The historically underserved (HU)
+schedule describes an [eligibility category](https://www.nrcs.usda.gov/getting-assistance/payment-schedules)
+(S47). Use it as a separate scenario. Check the applicable county,
+eligibility, contract terms, caps, administrative costs and actual
+enrollment before projecting spending.
 [Ohio NRCS](https://www.nrcs.usda.gov/state-offices/ohio/payment-schedule)
 (S22) reviews rates annually. For historical replication use the transcribed
 FY 2025 rows of `fy25-oh-eqip.pdf` even if the live selector has changed.
@@ -60,7 +72,10 @@ by treated hectares. Count each practice once on its treatment area, even
 when reporting several pollutants. Repricing leaves the locations and
 responses fixed. Replanning under a binding budget is a different experiment.
 
-| Nominal USD/ha | Fixed control | Stochastic expectation | FY 2025 gross | EQIP payment | Residual |
+The historical ten-unit study uses `statewide_standard` and scenario 370.
+Per-hectare values below are rounded independently.
+
+| Nominal USD/ha | Fixed control | Stochastic expectation | FY 2025 gross | Statewide payment | Benchmark residual |
 |---|---:|---:|---:|---:|---:|
 | No-till | 33 | 64.275 | 57.01 | 42.77 | 14.23 |
 | Cover crop | 95 | 163.300 | 207.07 | 155.31 | 51.77 |
@@ -70,14 +85,14 @@ responses fixed. Replanning under a binding budget is a different experiment.
   fifth percentile. `control_mean` integrates the [piecewise linear quantile
   curves](../statistical/stochastic/bmp_cost.csv) and adds their expectations,
   matching the [paired inventories](../../../scripts/east_fork_matched.py).
-  Their gross column holds the illustrative price only. The price year
-  and payer split are unresolved, so the two payer fields stay empty.
-- `fy25_unassisted` leaves the entire amount with the producer.
+  Their resource column holds the illustrative price only. The price year
+  and payer split are unresolved, so payment and residual stay empty.
+- `fy25_unassisted` sets the public payment to zero.
   `fy25_eqip` assigns the scheduled payment to the program.
 - `fy25_cost_up` adds ten percent to every gross price while holding the
   payment fixed. This round increment tests a shared price shock across
-  all fields. It carries no forecast or probability. The producer’s
-  cover crop residual rises from $20.95 to $29.33/ac, a 40% increase.
+  all fields. It carries no forecast or probability. Under statewide
+  pricing the cover crop residual rises from $20.95 to $29.33/ac.
 
 Use one implementation on one crop cycle. A cost per kg for a sustained
 annual benefit assumes the same operation and expense recur each year.
@@ -85,10 +100,9 @@ For a multi-year contract, identify which costs recur, separate transition
 and equipment expenses, and match the duration of payments, costs and
 benefits before annualizing them.
 
-Actual net farm expense also depends on changes in yield, fertilizer use,
-field passes and other costs absent from the benchmark. With all else
-fixed, $5.76/ac of additional savings would offset the 329 producer
-residual. [Ohio State’s 2024 survey, p. 3](https://farmoffice.osu.edu/sites/aglaw/files/site-library/farmmgtpdf/Ohio%20Farm%20Custom%20Rates%20Factsheet%202024%20FinalA.pdf#page=3)
+Under statewide pricing the no-till benchmark residual is $5.76/ac.
+Field passes and fertilizer savings require separate evidence.
+[Ohio State’s 2024 survey, p. 3](https://farmoffice.osu.edu/sites/aglaw/files/site-library/farmmgtpdf/Ohio%20Farm%20Custom%20Rates%20Factsheet%202024%20FinalA.pdf#page=3)
 (S23) reports a $19/ac median for custom tandem disking from 15 responses.
 We deduct nothing. A 2024 custom charge cannot establish a farm’s avoidable
 FY 2025 expense, whether that pass would have occurred, or how much the

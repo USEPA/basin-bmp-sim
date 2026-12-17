@@ -20,8 +20,16 @@ and run from the repository root. All inputs are local.
 
 ```bash
 python -m scripts.east_fork_practices outputs/east_fork_practices
+python -m scripts.east_fork_practices outputs/practices_county --payment-schedule county_standard
 python -m pytest scripts/test_east_fork_practices.py scripts/test_east_fork_practice_costs.py scripts/test_east_fork_practice_stacks.py
 ```
+
+This standalone ten-host study defaults to `statewide_standard` to preserve
+the historical comparison below. For a separate comparison, choose
+`county_standard` or `county_hu` with `--payment-schedule`. Check
+`pricing.json` for the [rates](costs.md) used in each run. The
+[Fivemile pilot](../pilot/readme.md#choose-prices-and-limits) defaults
+to `county_standard`.
 
 Start with `practices.svg`. The [builder](../../../scripts/east_fork_practice_study.py)
 writes a portable `inputs` folder, runs the standard study engine on all
@@ -165,13 +173,13 @@ a probability distribution without evidence for its population and shape.
 
 ## D23 · Compare public spending on the same plan
 
-The [price guide](costs.md) matches each operation to an Ohio FY 2025
-resource estimate and a standard statewide EQIP payment. Round gross and
-payment to cents separately on each placement, then take the difference
-to obtain the producer residual. These are hypothetical payments for one
-implementation. One year's avoided mass is used for the cost comparison.
+The historical figures below use FY 2025 statewide standard payments
+and nutrient scenario 370. Round the resource benchmark and payment to
+cents separately on each placement, then subtract the payment to obtain
+the benchmark residual. Compare one implementation with one year's
+avoided mass.
 
-| All ten units | Gross USD | Public USD | Producer residual USD | Public USD/kg TN, control |
+| All ten units | Gross USD | Public USD | Benchmark residual USD | Public USD/kg TN, control |
 |---|---:|---:|---:|---:|
 | No-till | 9,235.34 | 6,929.53 | 2,305.81 | 21.39 |
 | Cover crops | 33,546.71 | 25,160.01 | 8,386.70 | 17.26 |
@@ -190,7 +198,7 @@ differently. This rule stops before the first unaffordable placement.
 | Output | Interpretation |
 |---|---|
 | `inputs/`, `inventories.json`, `fields.csv` | Portable study definitions, booked plans in treatment order and crosswalk to original hosts by pid. |
-| `rates.csv`, `plan_costs.csv` | Unit prices and totals by practice and cost case. Blank payer fields indicate unknown allocations. |
+| `rates.csv`, `plan_costs.csv` | Unit rates and plan totals by practice and case. Where payments are known, `benchmark_residual_usd` equals `resource_usd` less `public_usd`. Actual `net_farm_usd` stays blank. |
 | `components.csv`, `benefits.csv` | Pathway arithmetic and annual model results. Each pollutant repeats the same plan cost. Charge it once. A nonpositive benefit has no USD/kg entry. |
 | `prefixes.csv` | All ordered steps including zero. TN, TP and TSS are cumulative avoided kg/yr. Within each response and CPS take the largest count affordable. |
 | `nitrate.csv`, `phosphorus.csv`, `stacks.csv` | Independent checks of treatment definition, exposed mass and conditional response with their own units and denominators. |

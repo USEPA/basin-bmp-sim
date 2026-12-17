@@ -26,8 +26,9 @@ cover crop planting with high tillage for 340 phosphorus and sediment,
 and a determined rate plus additional considerations for 590.
 This comparison does not run PLET hydrology or establish local coefficients.
 
-The default price table represents hypothetical public spending under
-standard statewide Ohio EQIP FY 2025 rates for one implementation.
+The default price table uses the selected FY 2025 Ohio EQIP public
+payments for one implementation. See pricing.json for the selected
+schedule, practice scenarios, source pages and exact unit rates.
 Switch the cost_table entry to price_resource.csv to book gross scenario
 costs, then interpret the budget accordingly. Never add the two tables.
 The $20,000 and 100 kg TN/yr thresholds illustrate reporting only.

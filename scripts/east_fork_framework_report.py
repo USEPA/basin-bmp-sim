@@ -16,6 +16,7 @@ from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
 import numpy as np
 import pandas as pd
 
+from scripts.east_fork_pilot_plans import Design
 from scripts.east_fork_sensitivity_figures import sensitivity_plates
 
 
@@ -438,7 +439,7 @@ def _exposure_inputs(folder, summary):
     return tp, contact
 
 
-def write_report(folder: Path, summary: pd.DataFrame, models: pd.DataFrame):
+def write_report(folder: Path, summary: pd.DataFrame, models: pd.DataFrame, design=Design()):
     """Write the standalone HTML review and vector figures from completed studies.
 
     Parameters
@@ -449,6 +450,8 @@ def write_report(folder: Path, summary: pd.DataFrame, models: pd.DataFrame):
         Annual study summaries by science, pollutant and physical alternative.
     models : pandas.DataFrame
         Separate deterministic comparison on ten whole East Fork hosts.
+    design : Design
+        Fivemile payment schedule and independent program limits.
     """
     _check(summary, models)
     tp, contact = _exposure_inputs(folder / "pilot", summary)
@@ -487,7 +490,7 @@ figcaption,li{{margin:10px 0}}.note{{padding:15px 19px;border-left:4px solid {RU
 <h1>What can a conservation program achieve in Fivemile Creek?</h1>
 <p>Compare no-till, cover crops and nutrient management on the same land, then let the public budget
 determine how much land each practice reaches. Each row describes a separate program.</p>
-<nav><a href="#compare">Compare outcomes</a><a href="#science">Annual inputs</a><a href="#exposure">Exposure</a>
+<nav><a href="#compare">Compare outcomes</a><a href="#decisions">Practice choice</a><a href="#science">Annual inputs</a><a href="#exposure">Exposure</a>
 <a href="#sensitivity">Pathways and spatial patterns</a><a href="#wetland">Wetland bypass</a><a href="#land">Enrollment</a>
 <a href="#models">Whole hosts</a><a href="#sources">Evidence</a><a href="figures/east_fork.pdf">Figures PDF</a></nav>
 <aside id="compare"><h2>Annual reduction at the crop source</h2>
@@ -573,6 +576,15 @@ The extreme orderings bound removal for these fractions and the assumed 40% cond
 <a href="pilot/load_contact/load_contact.csv">mass-weighted contact for each map</a>.
 The <a href="pilot/paired.csv">paired table</a> counts strict ranking reversals against the named reference.
 A tie in either comparison does not count. These assumptions have no estimated local probabilities.</p>
+<h2 id="decisions">Which practice would you choose?</h2>
+<p>The <a href="decisions/index.html">paired decision review</a> follows the same plans through
+four sets of assumptions about field loads, pathways and treatment. Compare the leader by mean
+annual reduction with the winner on each draw. The gap shows how much more the best practice
+on that draw could have removed. Treat each set of assumptions separately.</p>
+<p>Open the <a href="decisions/decisions.pdf">decision figures</a>,
+<a href="decisions/scores.csv">practice scores</a>,
+<a href="decisions/pairs.csv">paired differences</a> or
+<a href="decisions/variance.csv">variance components</a>.</p>
 <h2 id="wetland">Where does wetland bypass change export?</h2>
 <p>Follow a <a href="wetland/index.html">seven-parcel network</a> from an upstream branch through a
 hypothetical constructed wetland to a downstream reporting point. The six cases reuse the same design,
@@ -582,8 +594,9 @@ from the crop practice comparison.</p>
 pathway records</a> or compare <a href="wetland/outcomes.csv">paired exports</a> with the
 <a href="wetland/benchmark/outcomes.csv">four-hectare benchmark</a>.</p>
 <h2 id="land">How does enrollment shape the comparison?</h2>
-<p>Matched plans enroll identical crop units within a 1,400-acre cap. Budget plans spend up to $87,990,
-using the same acreage and an illustrative $62.85/acre cover crop payment to set the cap (S01, S45–S46).
+<p>Matched plans enroll identical crop units within a {design.area_limit_acres:,}-acre cap.
+Budget plans spend up to ${design.public_budget_usd:,.2f} using {escape(design.pricing_label)} (S01, S45–S46).
+The <a href="pilot/design.json">recorded rates</a> apply independently of the acreage limit.
 Enrollment stops before the next whole unit would exceed the limit.</p>
 <p>Offers give every unit an equal initial chance, favor crop area, or equally weight crop and mapped drainage
 area shares. The drainage screen influences selection only (S42). Separate prior-use scenarios exclude

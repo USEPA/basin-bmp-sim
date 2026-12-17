@@ -187,8 +187,8 @@ def enrolled_loads(fields, details):
     return pd.concat(rows, ignore_index=True)
 
 
-def summarize(folder, cases, strategies, details):
-    """Export actual annual loads, signed reductions and framework variance shares.
+def read_cases(folder, cases, strategies, details, *, response_cases=("stochastic",), pilot=None):
+    """Check the retained studies and read signed changes and framework variance components.
 
     Parameters
     ----------
@@ -200,11 +200,15 @@ def summarize(folder, cases, strategies, details):
         Strategy entries shared by the main studies.
     details : pandas.DataFrame
         Booked enrollment decisions indexed by strategy and inventory ID.
+    response_cases : sequence of str
+        Studies that cross maps with response profiles and implementation draws.
+    pilot : pathlib.Path, optional
+        Completed pilot providing the stochastic reference for the integrated demo.
 
     Returns
     -------
-    pandas.DataFrame
-        All main study evaluations for pairing with the sensitivity studies.
+    tuple
+        Annual evaluations and the ordinary and crossed variance tables.
     """
     design = json.loads((folder / "design.json").read_text(encoding="utf-8"))
     plans = details.set_index(OPTION + ["inventory"], verify_integrity=True)
@@ -216,9 +220,10 @@ def summarize(folder, cases, strategies, details):
             name = strategy["name"]
             rule, limit, code = name.split("_")
             code = int(code)
-            results = load_retained_stream_results(folder / case / "runs" / name)
+            root = pilot if pilot is not None and case == "stochastic" else folder
+            results = load_retained_stream_results(root / case / "runs" / name)
             draws = scientific_draws(results, [] if case == "fixed" else design["landscape_seeds"],
-                                     design["design"]["parameters"] if case == "stochastic" else 0)
+                                     design["design"]["parameters"] if case in response_cases else 0)
             if parameters is None:
                 parameters = draws
             elif draws != parameters:
@@ -259,7 +264,29 @@ def summarize(folder, cases, strategies, details):
                                             levels=split["levels"], response_sets=split["response_sets"],
                                             fraction=split["fractions"][key],
                                             rms_within_factor_inventory_sd=split["rms_within_factor_inventory_sd"]))
-    data = pd.DataFrame(records)
+    return pd.DataFrame(records), pd.DataFrame(variance), pd.DataFrame(crossed, columns=CROSSED_COLUMNS)
+
+
+def summarize(folder, cases, strategies, details):
+    """Export actual annual loads, signed reductions and framework variance shares.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Pilot directory containing one completed standard study per case.
+    cases : sequence of str
+        Names of the completed studies.
+    strategies : list of dict
+        Strategy entries shared by the main studies.
+    details : pandas.DataFrame
+        Booked enrollment decisions indexed by strategy and inventory ID.
+
+    Returns
+    -------
+    pandas.DataFrame
+        All main study evaluations for pairing with the sensitivity studies.
+    """
+    data, variance, crossed = read_cases(folder, cases, strategies, details)
     keys = ["case", "pollutant", *OPTION]
     summary = []
     for labels, group in data.groupby(keys):
@@ -272,7 +299,7 @@ def summarize(folder, cases, strategies, details):
                             attainment=(values >= TARGETS[pol]).mean(), increase=(values < 0).mean()))
     pd.DataFrame(_paired(data)).to_csv(folder / "paired.csv", index=False)
     pd.DataFrame(summary).to_csv(folder / "summary.csv", index=False)
-    pd.DataFrame(variance).to_csv(folder / "variance.csv", index=False)
-    pd.DataFrame(crossed, columns=CROSSED_COLUMNS).to_csv(folder / "crossed_variance.csv", index=False)
+    variance.to_csv(folder / "variance.csv", index=False)
+    crossed.to_csv(folder / "crossed_variance.csv", index=False)
     data.to_csv(folder / "evaluations.csv", index=False)
     return data

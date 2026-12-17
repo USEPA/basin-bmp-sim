@@ -5,7 +5,7 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
 
-def draw_practices(results, path):
+def draw_practices(results, path, payment_schedule):
     """Compare three treatment assumptions and show the effect of a public spending limit.
 
     Parameters
@@ -14,6 +14,8 @@ def draw_practices(results, path):
         Matched outcomes, price and budget tables.
     path : pathlib.Path
         Destination for the vector graphic.
+    payment_schedule : str
+        Selected FY2025 payment list.
     """
     ink, muted, teal, gold, blue = "#142f3c", "#45606a", "#007166", "#ad481d", "#486187"
     practices = [("329", "No-till", blue), ("340", "Cover crops", teal), ("590", "Nutrient management", gold)]
@@ -49,7 +51,8 @@ def draw_practices(results, path):
     control = steps[(steps.response == "control") & (steps.public_usd <= 20000)]
     current = control.groupby("cps").last()
     fig.text(.054, .31, "With a $20,000 public budget", weight="bold", color=ink, size=14)
-    fig.text(.054, .264, "Original response assumptions and FY 2025 Ohio EQIP rates, keeping the saved field order",
+    label = payment_schedule.replace("_", " ").replace("hu", "HU")
+    fig.text(.054, .264, f"FY2025 Ohio EQIP · {label} · Original responses and saved field order",
              size=10.5, color=muted)
     for i, (code, label, color) in enumerate(practices):
         x, row = .054 + i * .308, current.loc[code]

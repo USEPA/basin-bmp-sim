@@ -97,6 +97,11 @@ weather years would require an additional experiment.
 
 ### Plan a precision check
 
+The [decision review](../demonstration/decisions.md) automates independent
+repeats for paired practice comparisons. It checks the sum of the
+framework variance components against the observed population variance
+and checks the within-map plan spread against the retained draws.
+
 The default run reports descriptive results. To assess Monte Carlo error
 for a particular decision, choose a tolerance in kg/yr or percentage
 points in advance. Repeat the entire experiment in fresh directories with
@@ -112,3 +117,52 @@ Use `--replicates` to stabilize placement outcomes at fixed settings.
 The [two-axis bootstrap](../monte_carlo.md) describes a different design.
 Resampling each map and response combination independently would lose the
 pairing across maps.
+
+## Matched-land phosphorus check
+
+For this crop-only experiment, there is a useful check on the direction
+and size of a simulated difference. Condition on the **actual enrolled
+area** and average over new scientific and implementation draws. The
+paired practices cover the same fields, with a single treatment per
+field and unit delivery. The design does not use the simulated load
+map to admit fields. Under those assumptions the expected TP reduction
+per enrolled hectare is the product of three quantities.
+
+1. The [scaled input curve](../../../scripts/east_fork_framework_inputs.py)
+   has a mean of 1.3 kg TP/ha/yr.
+2. Failure probability averages 0.15. A failed placement retains one
+   quarter of its signed effect. The expected multiplier is
+   1 − 0.15 × (1 − 0.25) = 0.8875.
+3. Weight each signed mean in the saved `efficiency_stochastic.csv`
+   by its mean share of TP. The shares are 0.30 surface, 0.40 shallow
+   and 0.30 deep. In the last case, multiply only the 590 shallow
+   coefficient by the mean susceptible fraction, s.
+
+| Practice | Surface | Shallow | Deep | Weighted fraction before failures |
+|---|---:|---:|---:|---:|
+| No-till (329) | 0.50 | −0.05 | 0.02 | 0.136 |
+| Cover crops (340) | 0.40 | 0.10 | 0.05 | 0.175 |
+| Nutrient management (590) | 0.40 | 0.25 × s | 0.15 | 0.165 + 0.10 × s |
+
+The first three cases use s = 1. The final case has s = 0.50, giving
+590 a weighted fraction of 0.215. The assumed loss of benefit is
+1.3 × 0.8875 × (0.265 − 0.215) = **0.05769 kg TP/ha/yr**.
+The expected 590 advantage over 329 remains about **0.09115 kg TP/ha/yr**.
+Multiply by the mean enrolled hectares from the matched rows in
+`scores.csv` to compare with the absolute differences in `precision.csv`.
+The no-till minus nutrient management contrast has the opposite sign.
+
+Even if no shallow TP responds, 590's weighted fraction of 0.165
+exceeds 329's 0.136. Cover crops and nutrient management have the same
+expected effect at s = 0.10. These comparisons follow from the assumed
+coefficients and independent sampling of rates, pathway fractions,
+susceptibility, response and failure. Under this design, changing pathway
+variability or sharing rates among neighbors can change the spread and
+the winning practice on a given draw while preserving expected benefits.
+
+This arithmetic checks the [paired experiment](../demonstration/decisions.md).
+All reported simulations come from the annual evaluator. Distinct
+prices under a common budget change enrolled hectares. Dependence
+between loading and treatment, multiple practices, varying delivery or
+site-specific effects would require a different check. The assumed
+susceptibility still needs [local evidence](../practices/field_evidence.md).

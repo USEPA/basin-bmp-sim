@@ -1,8 +1,7 @@
 """Build and verify the offline East Fork demonstration from a repository checkout."""
 
 import argparse
-import csv
-from hashlib import sha256
+from dataclasses import asdict
 from importlib.metadata import version
 import json
 from pathlib import Path
@@ -12,11 +11,13 @@ from tempfile import TemporaryDirectory
 import pandas as pd
 
 from scripts.east_fork_contact import CONTACT
+from scripts.east_fork_decisions import REQUIRED as DECISION_RESULTS, run as run_decisions
 from scripts.east_fork_demo_models import model_comparison
 from scripts.east_fork_framework_report import write_report
 from scripts.east_fork_landscape import ROOT
 from scripts.east_fork_pilot import STUDIES, add_design_arguments, run as run_pilot
 from scripts.east_fork_pilot_plans import Design
+from scripts.east_fork_review import _digest, _files, check_inputs, verify_review
 from scripts.east_fork_wetland import run as run_wetland
 from scripts.east_fork_wetland_inputs import CONTACTS as WETLAND_CASES, FIXED_CASES
 
@@ -28,6 +29,7 @@ REQUIRED_RESULTS = (
     "pilot/enrolled_loads.csv", "pilot/inputs/neighborhoods.csv", "pilot/sensitivity_pathways.csv.gz",
     "pilot/sensitivity_enrolled.csv.gz", "pilot/tn_threshold.csv", "pilot/load_contact/load_contact.csv",
     "pilot/load_contact/load_contact_routes.csv", "figures/pathways.svg", "figures/dependence.svg",
+    "decisions/manifest.json", *(f"decisions/{name}" for name in DECISION_RESULTS),
     "wetland/index.html", "wetland/wetland.pdf",
     *(f"wetland/{prefix}{name}.csv" for prefix in ("", "benchmark/")
       for name in ("sites", "background_pathways", "routes", "contact", "outcomes")),
@@ -40,90 +42,18 @@ REQUIRED_RESULTS = (
 )
 
 
-def _digest(path, normalize=False):
-    """Hash a file, optionally treating LF and CRLF input text as equivalent.
-
-    Parameters
-    ----------
-    path : pathlib.Path
-        File to fingerprint.
-    normalize : bool, optional
-        Normalize the specified source text formats only.
-
-    Returns
-    -------
-    str
-        SHA-256 hex digest.
-    """
-    data = path.read_bytes()
-    if normalize and path.suffix in {".yaml", ".csv", ".json", ".py", ".html", ".md"}:
-        data = data.replace(b"\r\n", b"\n")
-    return sha256(data).hexdigest()
-
-
-def check_inputs(root=ROOT):
-    """Require both the original controls and the supplementary evidence files.
-
-    Parameters
-    ----------
-    root : pathlib.Path, optional
-        East Fork example directory.
-
-    Returns
-    -------
-    dict
-        Verified published input digests and the supplementary index digest.
-    """
-    result = {}
-    for index in ("demonstration/inputs.csv", "evidence/baseline_files.csv"):
-        with (root / index).open(encoding="utf-8", newline="") as stream:
-            for row in csv.DictReader(stream):
-                key = row["path"]
-                if key in result or _digest(root / key, normalize=True) != row["sha256"]:
-                    raise ValueError(f"Unexpected demonstration input {key}")
-                result[key] = row["sha256"]
-    result["demonstration/inputs.csv"] = _digest(root / "demonstration/inputs.csv", normalize=True)
-    return result
-
-
-def _files(folder):
-    """Identify the delivered result files separately from their checksum record.
-
-    Parameters
-    ----------
-    folder : pathlib.Path
-        Demo result directory.
-
-    Returns
-    -------
-    dict
-        Byte hashes keyed by portable relative paths.
-    """
-    return {f.relative_to(folder).as_posix(): _digest(f) for f in sorted(folder.rglob("*"))
-            if f.is_file() and f != folder / "manifest.json"}
-
-
 def verify(folder):
-    """Confirm that every recorded artifact still matches its original bytes.
+    """Check the offline demonstration against its recorded inputs and results.
 
     Parameters
     ----------
     folder : pathlib.Path
-        Completed output. Additional user files in the directory are ignored.
+        Completed review directory.
     """
-    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-    if manifest["inputs"] != check_inputs():
-        raise ValueError("The installed input package differs from the saved run")
-    for key in REQUIRED_RESULTS:
-        if key not in manifest["results"]:
-            raise ValueError(f"Missing result record {key}")
-    for key, digest in manifest["results"].items():
-        file = folder / key
-        if not file.resolve().is_relative_to(folder.resolve()) or not file.is_file() or _digest(file) != digest:
-            raise ValueError(f"Missing or changed demonstration result {key}")
+    verify_review(folder, REQUIRED_RESULTS)
 
 
-def run(output, design=Design(), *, study_workers=1):
+def run(output, design=Design(), *, study_workers=1, decision_blocks=1, all_strategies=False):
     """Build the annual studies, exposure tests, whole-host comparison and offline report.
 
     Parameters
@@ -134,7 +64,13 @@ def run(output, design=Design(), *, study_workers=1):
         Shared pilot size and seed settings.
     study_workers : int
         Number of independent studies to run concurrently.
+    decision_blocks : int
+        Independent complete repeats for the paired decision review.
+    all_strategies : bool
+        Extend that review to all 24 programs.
     """
+    if type(decision_blocks) is not int or decision_blocks < 1:
+        raise ValueError("Expected a positive number of decision blocks")
     output = Path(output).resolve()
     if output.exists():
         raise FileExistsError(f"Choose a new directory, {output} exists")
@@ -143,17 +79,20 @@ def run(output, design=Design(), *, study_workers=1):
     with TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp) / "report"
         stage.mkdir()
-        print("1/4   Running the Fivemile studies and exposure tests", flush=True)
+        print("1/5   Running the Fivemile studies and exposure tests", flush=True)
         pilot = stage / "pilot"
         run_pilot(pilot, design, study_workers=study_workers)
         settings = json.loads((pilot / "design.json").read_text(encoding="utf-8"))
-        print("2/4   Checking wetland bypass above and below the Fivemile host", flush=True)
+        print("2/5   Comparing practice choices on paired maps and response draws", flush=True)
+        run_decisions(stage / "decisions", design, blocks=decision_blocks, all_strategies=all_strategies,
+                      study_workers=study_workers, pilot=pilot)
+        print("3/5   Checking wetland bypass above and below the Fivemile host", flush=True)
         run_wetland(stage / "wetland", design)
-        print("3/4   Evaluating the ten whole hosts using both annual models", flush=True)
+        print("4/5   Evaluating the ten whole hosts using both annual models", flush=True)
         models = model_comparison()
         models.to_csv(stage / "models.csv", index=False)
-        print("4/4   Rendering the retained results and checking the review package", flush=True)
-        write_report(stage, pd.read_csv(pilot / "summary.csv"), models)
+        print("5/5   Rendering the retained results and checking the review package", flush=True)
+        write_report(stage, pd.read_csv(pilot / "summary.csv"), models, design)
         (stage / "evidence").mkdir()
         for key in ("source_guide", "decision_register", "experiment_matrix"):
             shutil.copyfile(ROOT / "evidence" / f"{key}.csv", stage / "evidence" / f"{key}.csv")
@@ -171,15 +110,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--verify", action="store_true", help="check existing output without rerunning the models")
+    parser.add_argument("--decision-blocks", type=int, default=1, help="independent repeats in the decision review")
+    parser.add_argument("--all-strategies", action="store_true", help="include all 24 programs in the decision review")
     add_design_arguments(parser)
     args = parser.parse_args()
     if args.verify:
         verify(args.output)
         print("Verified the inputs and recorded outputs.")
     else:
-        run(args.output, Design(inventories=args.inventories, parameters=args.parameters,
-                                replicates=args.replicates, seed=args.seed, landscapes=args.landscapes),
-            study_workers=args.study_workers)
+        design = Design(**{key: getattr(args, key) for key in asdict(Design())})
+        run(args.output, design,
+            study_workers=args.study_workers, decision_blocks=args.decision_blocks, all_strategies=args.all_strategies)
         print(f"Open {args.output / 'index.html'}")
 
 

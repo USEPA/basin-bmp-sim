@@ -19,6 +19,37 @@ Each study measures crop-source mass in kg/yr with unit delivery.
 Crop fragments have no upstream links, animal operations or downstream
 routing.
 
+## Choose prices and limits
+
+The pilot, [decision review](../demonstration/decisions.md) and
+[integrated demonstration](../demonstration/readme.md) accept the same
+four options. The first command makes the defaults explicit. The second
+uses the historical statewide payments at the same limits.
+
+```bash
+python -m scripts.east_fork_pilot outputs/county --payment-schedule county_standard --nutrient-scenario 370 --public-budget-usd 87990 --area-limit-acres 1400
+python -m scripts.east_fork_pilot outputs/statewide --payment-schedule statewide_standard
+```
+
+- `--payment-schedule` selects Brown and Clermont standard rates
+  (`county_standard`), historically underserved rates (`county_hu`)
+  or the historical Ohio comparison (`statewide_standard`).
+- `--nutrient-scenario` defaults to synthetic fertilizer only (`370`).
+  With either county schedule, use `369` to test the cost of managing
+  synthetic fertilizer and manure. The model keeps the same manure
+  representation, field loads and treatment responses.
+- `--public-budget-usd` sets the budget and prior-use cap.
+  `--area-limit-acres` sets the matched-land limit independently.
+  Changing rates or acreage leaves the dollar cap unchanged.
+
+For a paired comparison of six funding cases from one decision review,
+see [repricing and re-enrollment](../demonstration/funding.md).
+
+Use a new directory for each schedule. Keep the seed, design dimensions
+and limits fixed to isolate pricing. Check `pricing` in `design.json`,
+then compare field IDs, spending and avoided mass. Matched land should
+stay fixed. Budget enrollment can change when a whole unit no longer fits.
+
 ## How to inspect and rerun an experiment
 
 From the repository root, use a new destination for each run.
@@ -60,13 +91,16 @@ The [Fivemile plan](../evidence/readme.md#d03--which-acreage-belongs-in-the-comp
 area of about 1,363 acres. We borrow the modeled area as a scale. This
 experiment neither identifies its priority polygons nor reproduces SWAT.
 
-- **Matched** uses the longest ordered prefix within 1,400 acres
-  (566.56 ha). Each practice gets identical land within a draw and rule.
+- **Matched** uses the longest ordered prefix within the area limit,
+  by default 1,400 acres (566.56 ha). Each practice gets identical land
+  within a draw and rule.
   Different rules can stop at slightly different areas.
-- **Budget** uses 1,400 acres times $62.85 per acre for the FY 2025 Ohio
-  basic cover crop payment. This gives a transparent hypothetical public
-  limit of $87,990. The other practices draw from the same limit at their
-  own rates. Stop before the first unaffordable unit. Smaller units later
+- **Budget** keeps the historical hypothetical $87,990 cap by default.
+  Its original basis was 1,400 acres × $62.85/ac for statewide basic cover.
+  To test 1,400 acres × $65.91/ac at the county standard rate, set
+  `--public-budget-usd 92274` in a separate run. Each practice draws
+  from its own copy of the cap at its own rate.
+  Stop before the first unaffordable unit. Smaller units later
   in the order cannot jump the queue. The resulting unspent balance
   explains why actual spending varies.
 - **Prior** first excludes units with simulated prior use. Apply the
@@ -80,11 +114,12 @@ experiment neither identifies its priority polygons nor reproduces SWAT.
   There is no comparable nutrient management proxy here.
 
 Use [Ohio payment and resource costs](../practices/costs.md) (S45–S46).
-Each placement is priced once to the cent. The producer residual equals
-gross resource cost less public payment. A second residual raises gross
-costs 10% with payments and enrollment unchanged. These are one
-implementation's dollars. Neither lifetime savings nor contract renewal
-is included.
+For each placement, round the gross benchmark and public payment
+separately to cents. In `plans.csv.gz`, `benchmark_residual_usd` equals
+`gross_usd` less `public_usd`. The `stress_benchmark_residual_usd` column
+raises gross rates 10% with payments and enrollment unchanged. These
+figures cover one implementation. The model leaves `net_farm_usd` blank
+because farm expenses, yield changes and savings are unknown.
 
 ### Why three offer rules?
 

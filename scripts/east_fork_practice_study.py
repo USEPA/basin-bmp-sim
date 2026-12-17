@@ -115,7 +115,7 @@ def build(folder, units, prices):
     units : geopandas.GeoDataFrame
         Cultivated geometry from the matched experiment.
     prices : pandas.DataFrame
-        Nominal rates by practice and cost case, including statewide public payments.
+        Nominal rates by practice and cost case, including the selected public payments.
 
     Returns
     -------

@@ -6,6 +6,8 @@ The standard study engine evaluates the same plans on several possible
 maps of field loads. The offline report includes separate experiments on
 phosphorus susceptibility and hydraulic bypass, vector figures and a
 comparison of the two annual models on identical whole hosts.
+The [decision review](demonstration/decisions.md) compares the practice
+with the largest average reduction against the winner on each draw.
 The [connected wetland experiment](demonstration/wetland.md) traces
 untreated and bypassed loads to three reporting points.
 

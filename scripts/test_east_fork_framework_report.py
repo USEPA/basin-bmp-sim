@@ -85,6 +85,7 @@ def test_offline_review_uses_reported_values(tmp_path, results):
     assert "0 of 3 maps" in " ".join(page.split())
     assert "<script src" not in page and "S46" in page
     assert 'href="pilot/variance.csv"' in page
+    assert 'href="decisions/index.html"' in page and 'href="decisions/pairs.csv"' in page
     assert 'href="wetland/index.html"' in page and 'href="wetland/benchmark/outcomes.csv"' in page
     folder = tmp_path / "figures"
     assert (folder / "east_fork.pdf").read_bytes().startswith(b"%PDF")
