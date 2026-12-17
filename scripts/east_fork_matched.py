@@ -2,30 +2,37 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 import csv
-from dataclasses import replace
 from hashlib import sha256
 import json
 import logging
 from math import fsum, isclose, isfinite
 from pathlib import Path
 
-import numpy as np
+import shutil
+import sqlite3
+
+import yaml
 
 from basin_bmp_sim.bmp_generation.strategy import BMPStrategy
 from basin_bmp_sim.common.io import read_config
-from basin_bmp_sim.common.random_streams import experiment_evaluation_seed
-from basin_bmp_sim.config.annual.inputs import load_and_validate_all
-from basin_bmp_sim.config.annual.settings import normalize_config, resolve_config_paths, validate_config
-from basin_bmp_sim.config.strategy import resolve_strategy
-from basin_bmp_sim.science.annual.evaluator import evaluate_annual_inventory
-from basin_bmp_sim.science.annual.inputs import PreparedAnnualInputs
+from basin_bmp_sim.common.provenance import scientific_software_manifest
+from basin_bmp_sim.config.annual.settings import resolve_config_paths
+from basin_bmp_sim.config.strategy import absolute_strategy_paths, resolve_strategy
+from basin_bmp_sim.domain.inventory import validate_inventory
+from basin_bmp_sim.execution.study import run_study
+from basin_bmp_sim.outputs.inventories import publish_inventory_ensemble, stage_inventory_ensemble
+from basin_bmp_sim.outputs.streaming import iter_retained_evaluations, iter_retained_inventories
 
 LOGGER = logging.getLogger(__name__)
 CODES = (329, 340, 590)
 CASES = ("statistical", "plet_rusle")
 EXAMPLE = Path("examples/east_fork")
+MATCHED = Path(__file__).resolve().parents[1] / "examples" / "east_fork" / "science" / "matched"
 BASE_SEED = 901
+VARIANTS = {"statistical": ("fixed", "variable", "mean_loads", "vary_loads_only"),
+            "plet_rusle": ("fixed", "variable")}
 
 
 def quantile_mean(row):
@@ -52,8 +59,71 @@ def quantile_mean(row):
     return fsum((v - u) * (a + b) / 2 for (u, a), (v, b) in zip(points, points[1:]))
 
 
+def _strategy(code, count, legacy_costs):
+    """Read the native strategy, optionally fixing prices at archived expectations.
+
+    Parameters
+    ----------
+    code : int
+        Active practice.
+    count : int
+        Number of ten-field draws.
+    legacy_costs : bool
+        Select archived component means instead of FY 2025 benchmarks.
+
+    Returns
+    -------
+    dict
+        Physical strategy ready for resolution or a file-backed study.
+    """
+    config = absolute_strategy_paths(read_config(MATCHED / f"strategy_{code}.yaml"), MATCHED)
+    config["n_realizations"] = count
+    if legacy_costs:
+        del config["cost_table"]
+        with (MATCHED.parents[1] / "practices/legacy/stochastic.csv").open(encoding="utf-8-sig") as stream:
+            rows = list(csv.DictReader(stream))
+        for practice in config["practices"]:
+            components = [r for r in rows if int(r["cps"]) == practice["cps"]]
+            if not components or any(r["unit"].lower() != "usd/ha" for r in components):
+                raise ValueError("Expected archived area-based component prices")
+            price = fsum(quantile_mean(r) for r in components)
+            practice["cost_components"] = [dict(unit="usd/ha", statistics=dict(value=price))]
+    return config
+
+
+def _index(inventories):
+    """Check the complete matched physical grid before replay or export.
+
+    Parameters
+    ----------
+    inventories : list of dict
+        Unmodified generated or archived inventories.
+
+    Returns
+    -------
+    dict
+        Original records keyed by practice and realization ID.
+    """
+    hosts, index = {}, {}
+    for inv in inventories:
+        validate_inventory(inv)
+        rid = inv["realization_id"]
+        placements = inv["placements"]
+        pids = tuple(p["pid"] for p in placements)
+        if (len(pids) != 10 or len(set(pids)) != 10 or hosts.setdefault(rid, pids) != pids
+                or len({p["cps"] for p in placements}) != 1):
+            raise ValueError("Expected the same ten distinct hosts for each practice")
+        key = placements[0]["cps"], rid
+        if key in index:
+            raise ValueError("Duplicate matched inventory")
+        index[key] = inv
+    if not hosts or set(index) != {(c, i) for c in CODES for i in range(1, len(hosts) + 1)}:
+        raise ValueError("Incomplete set of matched inventories")
+    return index
+
+
 def paired_inventories(count, *, legacy_costs=False):
-    """Generate the three practice alternatives with exactly the same host draws.
+    """Use the same native strategies for callers needing only the physical plans.
 
     Parameters
     ----------
@@ -65,143 +135,173 @@ def paired_inventories(count, *, legacy_costs=False):
     Returns
     -------
     list of dict
-        Physical inventories, keyed by the shared realization ID and single CPS.
+        Physical inventories ordered by practice and realization ID.
     """
-    folder = EXAMPLE / "statistical/stochastic"
-    strategy = read_config(EXAMPLE / "statistical/deterministic/strategies/cover_10.yaml")
-    # Use the actual three-practice eligibility table, then restrict to one CPS.
-    study = read_config(folder / "study.yaml")
-    strategy["parcel_source"] = study["strategy_defaults"]["parcel_source"]
-    strategy["cost_table"] = "../../practices/legacy/stochastic.csv" if legacy_costs else "bmp_cost.csv"
-    strategy["practices"] = [{"cps": code, "weight": 1} for code in CODES]
-    strategy["n_realizations"] = count
-    resolved = resolve_strategy(strategy, folder)
     rows = []
-    hosts = {}
-    for practice in resolved["practices"]:
-        rates = [c["statistics"] for c in practice["cost_components"]]
-        price = fsum(quantile_mean(row) if legacy_costs else row["value"] for row in rates)
-        if price <= 0 or any(c["unit"] != "usd/ha" for c in practice["cost_components"]):
-            raise ValueError("Expected positive area-based practice costs")
-        spec = dict(practice, cost_components=[dict(unit="usd/ha", statistics={"value": price})])
-        parcels = [dict(p, eligible_cps=[practice["cps"]] if p["eligible_cps"] else [])
-                   for p in resolved["parcels"]]
-        if any(p["eligible_cps"] and set(p["eligible_cps"]) != set(CODES) for p in resolved["parcels"]):
-            raise ValueError("The matched experiment requires shared eligibility")
-        generator = BMPStrategy(dict(resolved, practices=[spec], parcels=parcels))
-        for index in range(1, count + 1):
-            inventory = generator.generate(index, generator.worker_seed(index))
-            pids = [p["pid"] for p in inventory["placements"]]
-            if len(pids) != 10 or len(set(pids)) != 10 or hosts.setdefault(index, pids) != pids:
-                raise ValueError("Alternative did not use the same ten unique hosts")
-            rows.append(inventory)
+    for code in CODES:
+        strategy = BMPStrategy(resolve_strategy(_strategy(code, count, legacy_costs), MATCHED))
+        rows.extend(strategy.generate(i, seed) for i, seed in enumerate(strategy.worker_seeds(), 1))
+    _index(rows)
     return rows
 
 
-def _prepare(model, mode):
-    """Resolve one annual input package and disable failure for both controls.
+def _replay_evaluation(folder, source, model, case):
+    """Bind a cross-checkout replay to the working revision's scientific inputs.
 
     Parameters
     ----------
+    folder : pathlib.Path
+        New directory for the replay definitions.
+    source : pathlib.Path
+        Matched evaluation template from the current checkout.
     model : str
-        Annual formulation name.
-    mode : str
-        Deterministic or stochastic example directory.
+        Statistical or PLET/RUSLE formulation.
+    case : str
+        Matched scientific contrast.
 
     Returns
     -------
-    tuple
-        Loaded configuration and scientific snapshot.
+    pathlib.Path
+        Evaluation file referencing the comparison revision's inputs.
     """
-    path = (EXAMPLE / model / mode / "formulation.yaml").resolve()
-    cfg = normalize_config(read_config(path))
-    resolve_config_paths(cfg, path)
-    cfg["bmp_fail_rate"] = 0.
-    validate_config(cfg)
-    prepared = PreparedAnnualInputs.from_loaded(cfg, load_and_validate_all(cfg, LOGGER), LOGGER)
-    return cfg, prepared
+    base = EXAMPLE.resolve() / model
+    mode = "stochastic" if case == "variable" else "deterministic"
+    path = base / mode / "formulation.yaml"
+    if case in ("mean_loads", "vary_loads_only"):
+        config = resolve_config_paths(read_config(path), path)
+        variable = base / "stochastic" / "parcels.gpkg"
+        if case == "mean_loads":
+            # Earlier revisions may have different percentiles. Only replace
+            # the three control rates in a copy of their fixed parcel inputs.
+            target = folder / "parcels_mean.gpkg"
+            shutil.copyfile(config["parcels"], target)
+            with closing(sqlite3.connect(variable.as_uri() + "?mode=ro", uri=True)) as db:
+                db.row_factory = sqlite3.Row
+                rates = [dict(row) for row in db.execute("SELECT * FROM input_pollutant_load_rate")]
+            if len(rates) != 3 or {row["pollutant"] for row in rates} != {"TN", "TP", "TSS"}:
+                raise ValueError("Expected three aggregate pollutant curves for matched replay")
+            with closing(sqlite3.connect(target)) as db, db:
+                for row in rates:
+                    cursor = db.execute("UPDATE input_pollutant_load_rate SET value=? WHERE pollutant=?",
+                                        (quantile_mean(row), row["pollutant"]))
+                    if cursor.rowcount != 1:
+                        raise ValueError("Expected one fixed background rate per pollutant")
+            config["parcels"] = target.name
+        else:
+            config["parcels"] = str(variable)
+        path = folder / f"formulation_{case}.yaml"
+        path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    evaluation = read_config(source)
+    evaluation["input_files"]["model_config"] = str(path.resolve())
+    destination = folder / source.name
+    destination.write_text(yaml.safe_dump(evaluation, sort_keys=False), encoding="utf-8")
+    return destination
 
 
-def _case_inputs(model):
-    """Prepare paired cases and a separate statistical load-variation control.
+def _inputs(folder, count, legacy_costs, replay):
+    """Prepare the six standard study files for nondefault sizes, prices or replay.
 
     Parameters
     ----------
-    model : str
-        Selected annual formulation.
-
-    Returns
-    -------
-    list
-        Named configurations with prepared annual inputs.
+    folder : pathlib.Path
+        Fresh destination for the runnable inputs.
+    count : int
+        Number of physical draws per practice.
+    legacy_costs : bool
+        Select archived component expectations.
+    replay : dict or None
+        Verified records by practice and realization, supplied only for replay.
     """
-    fixed_cfg, fixed = _prepare(model, "deterministic")
-    varied_cfg, varied = _prepare(model, "stochastic")
-    cases = [("fixed", fixed_cfg, fixed), ("variable", varied_cfg, varied)]
-    if model == "statistical":
-        if (fixed.parcel_ids != varied.parcel_ids or fixed.pollutants != varied.pollutants
-                or not varied.pollutant_load_rate_is_aggregate):
-            raise ValueError("The aggregate statistical input domains must be aligned")
-        rates = varied.pollutant_load_rate_stats
-        means = tuple(tuple({"value": quantile_mean(row)} for row in parcel) for parcel in rates)
-        cases.extend([
-            ("mean_loads", fixed_cfg, replace(fixed, pollutant_load_rate_stats=means)),
-            ("vary_loads_only", fixed_cfg, replace(fixed, pollutant_load_rate_stats=rates)),
-        ])
-    return cases
+    folder.mkdir()
+    strategies = []
+    for code in CODES:
+        name = f"cps_{code}"
+        config = _strategy(code, count, legacy_costs)
+        if replay is None:
+            path = folder / f"strategy_{code}.yaml"
+            path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+            strategies.append(dict(name=name, strategy=path.name))
+        else:
+            # Retain the archived placements and costs verbatim. The current
+            # physical snapshot is used only to verify host and design compatibility.
+            config.pop("cost_table")
+            resolved = resolve_strategy(config, MATCHED)
+            source = folder / name
+            staged = stage_inventory_ensemble(
+                source, (replay[code, i] for i in range(1, count + 1)),
+                strategy_bytes=yaml.safe_dump(config, sort_keys=False).encode(),
+                resolved_strategy=resolved, base_seed=config["base_seed"],
+                seed_policy="east-fork-matched-replay", requested=count,
+                landscape_sha256=BMPStrategy(resolved).landscape_sha256,
+                software=scientific_software_manifest(), sources={}, gis_tables=False)
+            publish_inventory_ensemble(source, staged)
+            strategies.append(dict(name=name, inventory_source=name))
+    for model, cases in VARIANTS.items():
+        for case in cases:
+            filename = f"study_{model}_{case}.yaml"
+            study = read_config(MATCHED / filename)
+            evaluation = MATCHED / study["evaluation"]
+            if replay is not None and EXAMPLE.is_dir() and EXAMPLE.resolve() != MATCHED.parents[1]:
+                evaluation = _replay_evaluation(folder, evaluation, model, case)
+            study.update(strategies=strategies, evaluation=str(evaluation))
+            (folder / filename).write_text(yaml.safe_dump(study, sort_keys=False), encoding="utf-8")
 
 
-def run_model(model, inventories, output):
-    """Evaluate one coupled inventory set and write scalar source and response data.
+def collect(output, replay=None):
+    """Export the two historical CSVs after checking all six retained studies.
 
     Parameters
     ----------
-    model : str
-        Bundled annual formulation.
-    inventories : list of dict
-        Fixed designs for all single-practice alternatives.
     output : pathlib.Path
-        Directory for the CSV records.
+        Root containing all completed study directories.
+    replay : dict or None, optional
+        Original physical records to check during replay.
     """
-    cases = _case_inputs(model)
-    baselines = {}
-    with (output / f"{model}.csv").open("x", encoding="utf-8", newline="") as stream:
-        writer = None
-        for inventory in inventories:
-            rid = inventory["realization_id"]
-            seed = experiment_evaluation_seed(BASE_SEED, 1, rid, 1)
-            placements = inventory["placements"]
-            ids = [p["pid"] for p in placements]
-            area = fsum(p["design"]["cost_quantity_ha"] for p in placements)
-            code = placements[0]["cps"]
-            if len(set(ids)) != 10 or len(ids) != 10 or any(p["cps"] != code for p in placements):
-                raise ValueError("Expected ten distinct hosts for one practice")
-            digest = sha256(json.dumps(inventory, sort_keys=True).encode()).hexdigest()
-            for name, cfg, prepared in cases:
-                values = evaluate_annual_inventory(
-                    cfg, prepared, inventory, np.random.default_rng(seed), LOGGER,
-                    feedlot_practice_codes=[313],
-                )
-                row = dict(model=model, case=name, strategy=str(code), inventory_id=rid,
-                           parameter_set_id=1, replicate_id=1, seed=seed, inventory_sha256=digest,
-                           host_ids="|".join(ids), placements=len(ids), unique_area_ha=area,
-                           placement_area_ha=area, cost_usd=inventory["total_cost_usd"])
-                for pol in ("TN", "TP", "TSS"):
-                    value = values[pol + "_export"]["1"]
-                    reference = baselines.setdefault((rid, name, pol), value["baseline"])
-                    if not isclose(reference, value["baseline"], abs_tol=1e-8, rel_tol=1e-12):
-                        raise ValueError("Changing the intervention changed the paired baseline")
-                    row[pol + "_baseline"] = value["baseline"]
-                    row[pol + "_scenario"] = value["scenario"]
-                if writer is None:
-                    writer = csv.DictWriter(stream, fieldnames=list(row))
-                    writer.writeheader()
-                writer.writerow(row)
-            stream.flush()
+    physical = {} if replay is None else dict(replay)
+    for model, cases in VARIANTS.items():
+        rows, baselines = {}, {}
+        for case in cases:
+            for code in CODES:
+                root = output / f"{model}_{case}" / "runs" / f"cps_{code}"
+                plans = iter_retained_inventories(root)
+                evaluations = iter_retained_evaluations(root)
+                for inv, record in zip(plans, evaluations, strict=True):
+                    rid = inv["realization_id"]
+                    if (record["realization_id"] != rid or physical.setdefault((code, rid), inv) != inv
+                            or any(p["cps"] != code for p in inv["placements"])):
+                        raise ValueError("Matched intervention changed across cases")
+                    ids = [p["pid"] for p in inv["placements"]]
+                    area = fsum(p["design"]["cost_quantity_ha"] for p in inv["placements"])
+                    digest = sha256(json.dumps(inv, sort_keys=True).encode()).hexdigest()
+                    row = dict(model=model, case=case, strategy=str(code), inventory_id=rid,
+                               parameter_set_id=record["parameter_set_id"], replicate_id=record["replicate_id"],
+                               seed=record["evaluation_seed"], inventory_sha256=digest,
+                               host_ids="|".join(ids), placements=len(ids), unique_area_ha=area,
+                               placement_area_ha=area, cost_usd=inv["total_cost_usd"])
+                    for pol in ("TN", "TP", "TSS"):
+                        pair = record["values"][pol + "_export"]["1"]
+                        reference = baselines.setdefault((rid, case, pol), pair["baseline"])
+                        if not isclose(reference, pair["baseline"], abs_tol=1e-8, rel_tol=1e-12):
+                            raise ValueError("Changing the intervention changed the paired baseline")
+                        row[pol + "_baseline"] = pair["baseline"]
+                        row[pol + "_scenario"] = pair["scenario"]
+                    if (code, rid, case) in rows:
+                        raise ValueError("Expected one evaluation per inventory and case")
+                    rows[code, rid, case] = row
+        _index(list(physical.values()))
+        if len(rows) != len(physical) * len(cases):
+            raise ValueError("Incomplete matched evaluation grid")
+        with (output / f"{model}.csv").open("x", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(next(iter(rows.values()))))
+            writer.writeheader()
+            writer.writerows(rows[code, rid, case] for code, rid in sorted(physical) for case in cases)
+    inventories = [physical[key] for key in sorted(physical)]
+    with (output / "inventories.json").open("x", encoding="utf-8") as stream:
+        json.dump(inventories, stream, indent=2)
 
 
 def main():
-    """Run the matched examples from a checkout with its own annual code installed."""
+    """Run the matched studies and retain the standard runs behind each scalar table."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     source = parser.add_mutually_exclusive_group()
@@ -213,13 +313,18 @@ def main():
         parser.error("--replay uses the saved inventory prices")
     if args.pairs < 1:
         parser.error("--pairs must be positive")
-    output = args.output
-    inventories = (json.loads(args.replay.read_text(encoding="utf-8")) if args.replay
-                   else paired_inventories(args.pairs, legacy_costs=args.legacy_costs))
+    output = args.output.resolve()
+    replay = _index(json.loads(args.replay.read_text(encoding="utf-8"))) if args.replay else None
+    count = len(replay) // len(CODES) if replay is not None else args.pairs
     output.mkdir(parents=True, exist_ok=False)
-    (output / "inventories.json").write_text(json.dumps(inventories, indent=2), encoding="utf-8")
-    for model in CASES:
-        run_model(model, inventories, output)
+    inputs = MATCHED
+    if count != 1 or replay is not None or args.legacy_costs:
+        inputs = output / "inputs"
+        _inputs(inputs, count, args.legacy_costs, replay)
+    for model, cases in VARIANTS.items():
+        for case in cases:
+            run_study(inputs / f"study_{model}_{case}.yaml", output / f"{model}_{case}")
+    collect(output, replay)
 
 
 if __name__ == "__main__":

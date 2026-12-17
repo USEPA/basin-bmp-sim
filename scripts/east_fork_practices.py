@@ -8,12 +8,13 @@ from tempfile import TemporaryDirectory
 from scripts.east_fork_practice_costs import SCHEDULES, STATEWIDE, costs, reprice, resolve_pricing
 from scripts.east_fork_practice_effects import component_checks, nitrate_contrasts
 from scripts.east_fork_practice_figure import draw_practices
+from scripts.east_fork_practice_replay import replay_stacks
 from scripts.east_fork_practice_stacks import stacks
 from scripts.east_fork_practice_study import build, crop_units, evaluate
 
 
 def run(output, *, payment_schedule=STATEWIDE):
-    """Publish the portable studies only after all nine runs reconcile.
+    """Publish the portable studies after the ten-host and stack comparisons reconcile.
 
     Parameters
     ----------
@@ -43,6 +44,7 @@ def run(output, *, payment_schedule=STATEWIDE):
         results = dict(fields=areas.reset_index(), rates=prices, plan_costs=totals, benefits=pairs,
                        prefixes=prefixes, components=terms, phosphorus=component_checks(areas, terms),
                        nitrate=nitrate_contrasts(), stacks=stacks())
+        replay_stacks(folder, inventories, results["stacks"])
         draw_practices(results, stage / "practices.svg", payment_schedule)
         for name, data in results.items():
             data.to_csv(stage / f"{name}.csv", index=False, float_format="%.14g")
@@ -58,7 +60,8 @@ def main():
     args = parser.parse_args()
     out = args.output
     run(out, payment_schedule=args.payment_schedule)
-    print(f"Verified nine matched evaluations. Open {out / 'practices.svg'} and {out / 'plan_costs.csv'}.")
+    print("Verified nine matched evaluations and three one-host controls.")
+    print(f"Open {out / 'practices.svg'} and {out / 'plan_costs.csv'}.")
     print("See examples/east_fork/practices/readme.md for conditions on each estimate.")
 
 

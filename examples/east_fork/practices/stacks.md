@@ -23,9 +23,24 @@ gives the following results at full performance.
 
 Both rows describe one unique hectare and two practice-hectares. Changing
 the accounting order reallocates credit. The total stays equal because
-the fractions are fixed and multiply within each pathway. A
-[replay on a matched host](../../../scripts/test_east_fork_practice_stacks.py)
-checks both marginal changes and the total against the annual evaluator.
+the fractions are fixed and multiply within each pathway.
+
+The [replay](../../../scripts/east_fork_practice_replay.py) takes the
+first placement from each ten-unit inventory on the same cropped host.
+It preserves the design and cost, renumbers the placements in each order
+and saves them as framework inventory sources. The fourth study,
+`inputs/study_stacks.yaml`, keeps all ten background sources and treats
+only that host. It sets failure probability to zero and every pathway's
+exposed fraction to one. The annual model records the outlet state
+after each placement and the mass removed along each pathway.
+
+Before publishing, the comparison checks the first and second benefits,
+total benefit and shallow removal for each pollutant against the
+full-performance rows in `stacks.csv`, scaled by the treated hectares.
+The separate 329 control increases shallow TP export by **0.026 kg/ha/yr**
+while reducing total TP export by **0.1768 kg/ha/yr**. Inspect the
+`bmp_exposure` table in the [standard report](readme.md#run-or-reuse-the-comparison)
+to see the negative shallow removal.
 
 These rows assume a newly established cover crop and an additional
 nutrient management change with the same fractional effect on residual
@@ -43,6 +58,9 @@ table supplies no separate joint evidence. This diagnostic omits that
 pair in either order. The existing mixed strategy remains unchanged.
 
 ## D22 · When establishment or performance varies
+
+The nonzero failure probabilities in `stacks.csv` are analytical scenarios.
+The saved annual study covers full performance only.
 
 Treat nonparticipation as an inventory decision. A farm that declines
 adds no new practice. An attempted placement with poor establishment

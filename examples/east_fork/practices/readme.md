@@ -34,20 +34,23 @@ to `county_standard`.
 Start with `practices.svg`. The [builder](../../../scripts/east_fork_practice_study.py)
 writes a portable `inputs` folder, runs the standard study engine on all
 three alternatives in each of three studies and verifies the nine saved
-evaluations before exporting the tables. To keep a full database and
-standard plots for one case, run its generated study in a new directory.
+evaluations. A fourth study checks two practice orders and no-till on
+the first cropped unit. The `studies` folder keeps all four completed
+studies. Generate standard plots and diagnostic tables directly from
+the saved runs.
 
 ```bash
-basin-bmp-run outputs/east_fork_practices/inputs/study_control.yaml outputs/practice_control
-basin-bmp-report outputs/practice_control
+basin-bmp-report outputs/east_fork_practices/studies/control --diagnostics
+basin-bmp-report outputs/east_fork_practices/studies/stacks --diagnostics
 ```
 
-The other choices are `study_surface_only.yaml` and `study_plet_surface.yaml`.
-All three use the statistical source formulation. Only the treatment
+For the other two reports, replace `control` with `surface_only` or `plet_surface`.
+The three ten-unit studies use the statistical source formulation. Only the treatment
 coefficients change. In a copy of the inputs, change `cost_table` in the
 chosen study to `price_resource.csv` for gross costs. The budget then
 applies to implementation costs. Keep `price_public.csv` for the default
 public spending comparison. The two tables describe the same operations.
+Run a modified study in a fresh directory with `basin-bmp-run`.
 
 ## Match the land, then the annual mass
 
@@ -160,10 +163,11 @@ explains crop phase, failure history and why the results stay in nitrate-N.
 
 ## D21–D22 · Combining effects and uncertainty
 
-The [stack and performance experiment](stacks.md) tests a hypothetical
-340 and 590 combination on residual mass, separately from the three
-single-practice plans. It contrasts independent and shared stress while
-holding the failure probability fixed. No probabilities are assigned to
+The [stack and performance experiment](stacks.md) uses the annual model
+to test 340 and 590 in both orders and 329 alone on one unit at full
+performance. The separate analytical scenarios in `stacks.csv` contrast
+independent and shared stress while holding the failure probability
+fixed. No probabilities are assigned to
 the three response tables or the published field contrasts. They address
 different evidence and mechanisms. A mean measured across poor and good
 years may already include establishment risk. Avoid an extra failure draw
@@ -198,7 +202,9 @@ differently. This rule stops before the first unaffordable placement.
 | Output | Interpretation |
 |---|---|
 | `inputs/`, `inventories.json`, `fields.csv` | Portable study definitions, booked plans in treatment order and crosswalk to original hosts by pid. |
+| `studies/<response>/runs/cps_<code>/` | Detailed framework records for one plan, including outlet loads after each placement. |
+| `studies/stacks/runs/` | Full-performance records for `cps_340_590`, `cps_590_340` and `cps_329` on the first cropped unit. |
 | `rates.csv`, `plan_costs.csv` | Unit rates and plan totals by practice and case. Where payments are known, `benchmark_residual_usd` equals `resource_usd` less `public_usd`. Actual `net_farm_usd` stays blank. |
 | `components.csv`, `benefits.csv` | Pathway arithmetic and annual model results. Each pollutant repeats the same plan cost. Charge it once. A nonpositive benefit has no USD/kg entry. |
-| `prefixes.csv` | All ordered steps including zero. TN, TP and TSS are cumulative avoided kg/yr. Within each response and CPS take the largest count affordable. |
+| `prefixes.csv` | All ordered steps including zero. TN, TP and TSS are baseline minus the saved outlet load after each step, in kg/yr. Within each response and CPS take the largest count affordable. Reordering or skipping units requires a new evaluation. |
 | `nitrate.csv`, `phosphorus.csv`, `stacks.csv` | Independent checks of treatment definition, exposed mass and conditional response with their own units and denominators. |

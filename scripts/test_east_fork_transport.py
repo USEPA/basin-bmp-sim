@@ -7,8 +7,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from scripts.east_fork_delivery_inputs import _outlets
 from scripts.east_fork_transport import pathway_cases, run
-from scripts.east_fork_transport_routes import factors, lake_change
+from scripts.east_fork_transport_routes import factors
 
 
 def test_distinct_nutrient_denominators():
@@ -41,13 +42,18 @@ def test_separate_boundaries():
 
 def test_mixed_drainage_and_signed_changes():
     """Keep bypass sources intact and allow an increased upstream load."""
-    assert lake_change(10., 4., 8., 0., False)["downstream_kg_yr"] == 12.
-    assert lake_change(10., 4., 8., 0., True)["downstream_kg_yr"] == 8.
-    assert lake_change(10., 4., 8., 1., True)["downstream_kg_yr"] == 22.
-    assert lake_change(-10., 4., 8., .5, False)["downstream_kg_yr"] == 7.
+    values = factors().loc["TP"].copy()
+    for passage, mixed, upstream, expected in [(0., 0, 10., 12.), (0., 1, 10., 8.),
+                                              (1., 1, 10., 22.), (.5, 0, -10., 7.)]:
+        values["central"] = passage
+        key = f"downstream_central_{mixed}"
+        weighted = sum(_outlets(screen, values, True)[key] * mass
+                       for screen, mass in (("upstream", upstream), ("mixed", 4.), ("bypass", 8.)))
+        assert weighted == expected
     for invalid in (-.01, 1.01, np.nan):
-        with pytest.raises(ValueError):
-            lake_change(10., 4., 8., invalid, False)
+        values["central"] = invalid
+        with pytest.raises(ValueError, match="passage"):
+            _outlets("upstream", values, True)
 
 
 @pytest.fixture(scope="module")
@@ -151,3 +157,23 @@ def test_only_sediment_and_attached_nutrients_receive_sdr(report):
     assert huc.loc[huc.pathway == "subsurface", "reduction_kg_yr"].eq(0.).all()
     for col in ("baseline_kg_yr", "reduction_kg_yr", "scenario_kg_yr"):
         np.testing.assert_allclose(huc[col], unit[col] * huc.internal_factor, atol=1e-7)
+
+def test_retained_transport_footprints(report):
+    """Trace treatment totals and keep each crop study separate from the whole hosts.
+
+    Parameters
+    ----------
+    report : pathlib.Path
+        Full transport output including native run manifests.
+    """
+    assert len(list((report / "whole").glob("*/study_manifest.json"))) == 10
+    assert len(list((report / "crop_studies/runs").glob("*/study_manifest.json"))) == 24
+    pairs = pd.read_csv(report / "evaluator.csv")
+    hosts = pd.read_csv(report / "host_impacts.csv")
+    assert len(hosts) == 480 and hosts.pid.nunique() == 10
+    assert pairs.groupby("cps").inventory_sha256.nunique().eq(1).all()
+    assert pairs.strategy.eq("cps_" + pairs.cps.astype(str)).all()
+    keys = ["case", "cps", "pollutant"]
+    assert not hosts.duplicated([*keys, "pid"]).any()
+    totals = hosts.groupby(keys).reduction_kg_yr.sum()
+    np.testing.assert_allclose(totals, pairs.set_index(keys).sort_index().reduction_kg_yr, atol=1e-7)

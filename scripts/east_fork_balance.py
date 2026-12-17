@@ -1,8 +1,8 @@
 """Reconcile a matched East Fork inventory and a HUC-scale delivery sensitivity.
 
 After installing the project, run from the repository root with
-`python -m scripts.east_fork_balance OUTPUT_DIRECTORY`. All inputs except the
-temporary sensitivity copy come from the distributed examples.
+`python -m scripts.east_fork_balance OUTPUT_DIRECTORY`. Use --prepare-only
+to stop after writing the matched inventory source and six study inputs.
 """
 import argparse
 from collections import defaultdict
@@ -15,20 +15,24 @@ import shutil
 import sqlite3
 from tempfile import TemporaryDirectory
 
-import numpy as np
 import pandas as pd
+import yaml
 from shapely import union_all
 
 from basin_bmp_sim.bmp_generation.strategy import BMPStrategy
 from basin_bmp_sim.common.io import read_config
-from basin_bmp_sim.config.annual.inputs import load_and_validate_all
-from basin_bmp_sim.config.annual.spatial import _load_domain
-from basin_bmp_sim.config.annual.settings import normalize_config, resolve_config_paths, validate_config
+from basin_bmp_sim.config.annual.delivery import _load_delivery_ratios
+from basin_bmp_sim.config.annual.geopackage_schema import GPKG_DELIVERY_RATIO_TABLES
+from basin_bmp_sim.config.annual.spatial import _load_domain, _load_parcels
+from basin_bmp_sim.config.annual.settings import resolve_config_paths
 from basin_bmp_sim.config.strategy import resolve_strategy
-from basin_bmp_sim.science.annual.evaluator import evaluate_annual_inventory
-from basin_bmp_sim.science.annual.inputs import PreparedAnnualInputs
+from basin_bmp_sim.execution.generate_inventory import generate_inventories
+from basin_bmp_sim.execution.study import run_study
+from basin_bmp_sim.outputs.inventories import inventory_source, read_inventory
+from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 
 ROOT = Path(__file__).resolve().parents[1] / "examples/east_fork"
+BALANCE = ROOT / "science/balance"
 LOGGER = logging.getLogger(__name__)
 SEED = 1234
 
@@ -108,7 +112,7 @@ def cover_inventory():
     dict
         Twenty cover crops with deterministic dimensions and prices.
     """
-    path = ROOT / "statistical/deterministic/strategies/cover_20.yaml"
+    path = _strategy_path()
     strategy = BMPStrategy(resolve_strategy(read_config(path), path.parent))
     return strategy.generate(1, strategy.worker_seed(1))
 
@@ -159,11 +163,19 @@ def _sediment(parameters, areas, operations, expected_sdr):
         if row.get("initial_r") is None:
             _check(row["initial_sediment_load_rate_kg_ha_yr"], 0., "non-RUSLE sediment")
             continue
-        # Independent conversion from short tons/acre to kg/ha.
-        gross = prod(row["initial_" + k] for k in ("r", "k", "ls", "c", "p"))
-        gross *= 907.18474 / .40468564224 * row["initial_sediment_multiplier"]
-        delivered = gross * expected_sdr.get(pid, 1.)
-        _check(row["initial_sediment_load_rate_kg_ha_yr"], delivered, f"sediment on {pid}")
+        # The recorded rate already includes delivery. Undo only that step
+        # for the gross diagnostic, leaving the sampled erosion multiplier intact.
+        delivered = row["initial_sediment_load_rate_kg_ha_yr"]
+        _check(row["initial_sediment_delivery_multiplier"], 1., f"delivery multiplier on {pid}")
+        delivery = row["initial_sdr"] * row["initial_sediment_delivery_multiplier"]
+        if delivery <= 0.:
+            raise ValueError(f"Gross erosion cannot be recovered for {pid}")
+        gross = delivered / delivery
+        # Independent dimensional check only. No reconstructed rate feeds
+        # either the delivered masses or the outlet response.
+        factors = prod(row["initial_" + k] for k in ("r", "k", "ls", "c", "p"))
+        _check(gross, factors * 907.18474 / .40468564224 * row["initial_sediment_multiplier"],
+               f"gross sediment on {pid}")
         for pol in ("TN", "TP", "TSS"):
             label = pol.lower()
             fraction = 1.
@@ -216,6 +228,7 @@ def summarize(values, tables, areas, operations, fractions, expected_sdr):
         _check(outlet["baseline"], baseline, pol + " baseline")
         _check(outlet["scenario"], final, pol + " final")
         _check(baseline - final, removed, pol + " treatment")
+        _check(-outlet["change"], removed, pol + " reported change")
         background = baseline - direct - manure
         if parameters:
             surface, subsurface = (
@@ -240,82 +253,222 @@ def summarize(values, tables, areas, operations, fractions, expected_sdr):
                          direct_feedlot_kg_yr=direct, manure_field_kg_yr=manure,
                          gross_erosion_component_kg_yr=gross, delivered_erosion_component_kg_yr=bound,
                          urban_surface_kg_yr=urban, baseline_export_kg_yr=outlet["baseline"],
-                         treatment_kg_yr=removed, scenario_export_kg_yr=outlet["scenario"]))
+                         treatment_kg_yr=-outlet["change"], scenario_export_kg_yr=outlet["scenario"]))
     return rows
 
 
-def evaluate_case(folder, inventory, ratios=None):
-    """Run one example with its normal inputs or the temporary delivery sensitivity.
+def _strategy_path():
+    """Use the same physical definition as the standalone statistical control.
+
+    Returns
+    -------
+    pathlib.Path
+        Source strategy YAML for all six cases.
+    """
+    return (BALANCE / read_config(BALANCE / "study.yaml")["strategies"][0]["strategy"]).resolve(strict=True)
+
+
+def _generate(inputs):
+    """Generate the framework source once and select its first inventory.
 
     Parameters
     ----------
+    inputs : pathlib.Path
+        New directory for this comparison's shared inputs.
+
+    Returns
+    -------
+    dict
+        First physical inventory verified against its manifest.
+    """
+    inputs.mkdir()
+    source = inputs / "cover"
+    generate_inventories(_strategy_path(), source)
+    _, hashes, _ = inventory_source(source)
+    inventory, _ = read_inventory(source, 1, hashes)
+    if inventory["bmp_count"] != 20 or any(p["cps"] != 340 for p in inventory["placements"]):
+        raise ValueError("Expected 20 cover crop placements")
+    return inventory
+
+
+def _prepare(inputs, folder, ratios):
+    """Copy the scientific assets into a portable study and set its delivery input.
+
+    Parameters
+    ----------
+    inputs : pathlib.Path
+        Parent of the shared cover inventory directory.
     folder : pathlib.Path
-        Directory containing a distributed formulation.
+        Distributed scientific formulation and assets.
+    ratios : dict or None
+        Optional HUC delivery adjustment for PLET/RUSLE.
+
+    Returns
+    -------
+    tuple
+        Study input directory, delivery label and expected internal ratios by PID.
+    """
+    delivery = "huc_area" if ratios is not None else "unit_control"
+    name = f"{folder.parent.name}_{folder.name}_{delivery}"
+    case = inputs / name
+    case.mkdir()
+    model = read_config(folder / "formulation.yaml")
+    if ratios is not None and model["load_generation"]["mode"] != "plet_rusle":
+        raise ValueError("The erosion sensitivity requires PLET/RUSLE")
+    expected = {}
+    files = [model[key] for key in ("domain", "outlets", "parcels", "bmp_efficiency",
+                                    "animal_operations", "huc_parameters") if key in model]
+    files.append(model["manure_loading"]["excretion_factors"])
+    for filename in files:
+        if Path(filename).name != filename:
+            raise ValueError("Balance studies require the distributed local scientific assets")
+        if ratios is not None and filename == model["parcels"]:
+            expected = sensitivity_copy(folder / filename, case / filename, ratios)
+        else:
+            shutil.copyfile(folder / filename, case / filename)
+    shutil.copyfile(folder / "formulation.yaml", case / "formulation.yaml")
+    study = read_config(BALANCE / "study.yaml")
+    study["strategies"] = [dict(name="cover_20", inventory_source="../cover")]
+    evaluation = read_config(BALANCE / "evaluation.yaml")
+    evaluation["input_files"]["model_config"] = "formulation.yaml"
+    for path, config in (("study.yaml", study), ("evaluation.yaml", evaluation)):
+        (case / path).write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    return case, delivery, expected
+
+
+def _read_case(case, delivery, expected, inventory, folder):
+    """Reconcile the retained diagnostics of one native study.
+
+    Parameters
+    ----------
+    case : pathlib.Path
+        Prepared case directory with its own study and scientific inputs.
+    delivery : str
+        Unit control or HUC scale sensitivity label.
+    expected : dict
+        Expected erosion delivery overrides by PID, empty for the control.
     inventory : dict
-        Same cover-crop placements for all cases.
-    ratios : dict or None, optional
-        HUC delivery records for PLET, or None to use the unit control.
+        Common inventory for checking the physical pairing.
+    folder : pathlib.Path
+        Original formulation directory supplying model and parameterization labels.
 
     Returns
     -------
     list of dict
-        Matched source budgets and export metrics in kg/yr.
+        One mass balance per pollutant, including the retained outlet results.
     """
-    path = folder / "formulation.yaml"
-    cfg = normalize_config(read_config(path))
-    resolve_config_paths(cfg, path)
-    with TemporaryDirectory() as work:
-        expected = {}
-        if ratios is not None:
-            if cfg["load_generation"]["mode"] != "plet_rusle":
-                raise ValueError("The erosion sensitivity requires PLET/RUSLE")
-            copy = Path(work) / "parcels.gpkg"
-            expected = sensitivity_copy(folder / "parcels.gpkg", copy, ratios)
-            cfg["parcels"] = str(copy)
-        validate_config(cfg)
-        loaded = load_and_validate_all(cfg, LOGGER)
-        domain_ha = union_all(_load_domain(cfg, LOGGER).geometry).area / 10000
-        union_ha = union_all(loaded["parcels"].geometry).area / 10000
-        data = PreparedAnnualInputs.from_loaded(cfg, loaded, LOGGER)
-        if any(v != 1. for pair in data.delivery_coeffs.values() for v in pair.values()):
-            raise ValueError("Comparison requires unit field-to-stream and stream-to-outlet factors")
-        values, _, diagnostics = evaluate_annual_inventory(
-            cfg, data, inventory, np.random.default_rng(SEED), LOGGER,
-            feedlot_practice_codes=[313], diagnostics=True,
-        )
-    areas = dict(zip(map(str, data.parcel_ids), map(float, data.parcel_area_ha)))
+    out = case.parent.parent / case.name
+    result = load_retained_stream_results(out / "runs/cover_20")
+    record, = result.records
+    if result.inventories != {1: inventory}:
+        raise ValueError("Matched cover inventory changed")
+
+    # Area, feedlot footprints and the delivery boundary are physical metadata.
+    # The annual solver supplies all outlet exports and treatment changes.
+    path = case / "formulation.yaml"
+    cfg = resolve_config_paths(read_config(path), path)
+    ratios = _load_delivery_ratios(cfg, LOGGER)
+    if ratios is not None and not ratios[list(GPKG_DELIVERY_RATIO_TABLES)].eq(1.).all().all():
+        raise ValueError("Comparison requires unit field-to-stream and stream-to-outlet factors")
+    domain = _load_domain(cfg, LOGGER)
+    parcels = _load_parcels(cfg, domain, LOGGER)
+    domain_ha = union_all(domain.geometry).area / 10000
+    union_ha = union_all(parcels.geometry).area / 10000
+    areas = dict(zip(map(str, parcels.pid), map(float, parcels.area_ha)))
     if not isclose(fsum(areas.values()), union_ha, rel_tol=1e-9):
         raise ValueError("Overlapping parcel areas require separate coverage accounting")
-    rows = summarize(values, diagnostics["tables"], areas, data.afo_inputs["operations"],
+    with closing(sqlite3.connect(Path(cfg["animal_operations"]).as_uri() + "?mode=ro", uri=True)) as db:
+        db.row_factory = sqlite3.Row
+        operations = db.execute("SELECT pid,feedlot_area_ha FROM afo_operations").fetchall()
+    rows = summarize(record["values"], record["diagnostics"]["tables"], areas, operations,
                      cfg.get("pollutant_load_rate_pathway_fractions"), expected)
-    return [dict(formulation=folder.parent.name, parameterization=folder.name,
-                 delivery="huc_area" if ratios is not None else "unit_control",
-                 science_seed=SEED, inventory_seed=inventory["seed"], parcel_count=len(areas),
-                 source_ha=union_ha, domain_ha=domain_ha, domain_coverage_pct=100 * union_ha / domain_ha,
+    return [dict(formulation=folder.parent.name, parameterization=folder.name, delivery=delivery,
+                 science_seed=result.configuration["evaluation_base_seed"], evaluation_seed=record["evaluation_seed"],
+                 inventory_seed=inventory["seed"], inventory_sha256=record["inventory_sha256"],
+                 parcel_count=len(areas), source_ha=union_ha, domain_ha=domain_ha,
+                 domain_coverage_pct=100 * union_ha / domain_ha,
                  placements=inventory["bmp_count"], cost_usd=inventory["total_cost_usd"], **row)
             for row in rows]
 
 
-def main():
-    """Write the six matched evaluations and the HUC assumptions to new CSV files."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("output_directory", type=Path)
-    out = parser.parse_args().output_directory
+def evaluate_case(folder, inventory, ratios=None):
+    """Run a standalone balance check against the first distributed cover inventory.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Original formulation directory.
+    inventory : dict
+        First inventory of the shared cover crop strategy.
+    ratios : dict or None, optional
+        HUC delivery adjustment for PLET/RUSLE.
+
+    Returns
+    -------
+    list of dict
+        Mass balance per pollutant from the temporary study.
+    """
+    with TemporaryDirectory() as work:
+        inputs = Path(work) / "inputs"
+        if _generate(inputs) != inventory:
+            raise ValueError("Expected the first distributed cover crop inventory")
+        case, delivery, expected = _prepare(inputs, folder, ratios)
+        run_study(case / "study.yaml", inputs.parent / case.name)
+        return _read_case(case, delivery, expected, inventory, folder)
+
+
+def _write_csv(path, rows):
+    """Export a verified balance or its HUC-scale assumptions.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        New CSV file.
+    rows : list of dict
+        Nonempty records with the same columns.
+    """
+    with path.open("x", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def run(out, *, prepare_only=False):
+    """Prepare six replayable studies and optionally retain their runs and source balances.
+
+    Parameters
+    ----------
+    out : pathlib.Path
+        New destination for inputs and completed framework studies.
+    prepare_only : bool, optional
+        Stop after preparing the inputs, including the shared physical inventory.
+    """
+    out = out.resolve()
     out.mkdir(parents=True, exist_ok=False)
-    inventory = cover_inventory()
+    inputs = out / "inputs"
+    inventory = _generate(inputs)
     ratios = huc_delivery()
+    _write_csv(out / "huc_delivery.csv", list(ratios.values()))
     rows = []
     for mode in ("deterministic", "stochastic"):
         for model in ("statistical", "plet_rusle"):
             folder = ROOT / model / mode
-            rows.extend(evaluate_case(folder, inventory))
-            if model == "plet_rusle":
-                rows.extend(evaluate_case(folder, inventory, ratios))
-    for filename, records in (("source_balance.csv", rows), ("huc_delivery.csv", list(ratios.values()))):
-        with (out / filename).open("x", newline="", encoding="utf-8") as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(records[0]))
-            writer.writeheader()
-            writer.writerows(records)
+            for sensitivity in ((None, ratios) if model == "plet_rusle" else (None,)):
+                case, delivery, expected = _prepare(inputs, folder, sensitivity)
+                if not prepare_only:
+                    run_study(case / "study.yaml", out / case.name)
+                    rows.extend(_read_case(case, delivery, expected, inventory, folder))
+    if not prepare_only:
+        _write_csv(out / "source_balance.csv", rows)
+
+
+def main():
+    """Write matched study inputs and, by default, run the six annual cases."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output_directory", type=Path)
+    parser.add_argument("--prepare-only", action="store_true")
+    args = parser.parse_args()
+    run(args.output_directory, prepare_only=args.prepare_only)
 
 
 if __name__ == "__main__":

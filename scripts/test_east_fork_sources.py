@@ -9,13 +9,15 @@ import pandas as pd
 import pytest
 import yaml
 
+from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
+from basin_bmp_sim.outputs.studies import load_completed_study
 from scripts.east_fork_source_transfer import SOURCES, control_rates, ohio_water, prepare_transfer, references
-from scripts.east_fork_sources import _close, run
+from scripts.east_fork_sources import STUDIES, _close, run
 
 
 @pytest.fixture(scope="module")
 def report(tmp_path_factory):
-    """Run every deterministic comparison through the annual evaluator.
+    """Run the five deterministic source studies and independent checks.
 
     Parameters
     ----------
@@ -30,6 +32,45 @@ def report(tmp_path_factory):
     output = tmp_path_factory.mktemp("annual") / "sources"
     run(output)
     return output
+
+
+def test_retained_source_studies(report):
+    """Trace each published annual total to one detailed zero-placement record.
+
+    Parameters
+    ----------
+    report : pathlib.Path
+        Output containing the studies and reconstructed source ledger.
+    """
+    cases = {
+        "stat": ("statistical", "background"),
+        "stat_animals": ("statistical", "illustrative_animals"),
+        "managed": ("statistical", "managed_surface"),
+        "plet": ("plet_rusle", "background"),
+        "plet_animals": ("plet_rusle", "illustrative_animals"),
+    }
+    ledger = pd.read_csv(report / "source_balance.csv").set_index(["formulation", "case", "pollutant"])
+    assert {p.name for p in (report / "studies").iterdir()} == set(cases)
+    for case, labels in cases.items():
+        folder = report / "studies" / case
+        plan, _ = load_completed_study(folder)
+        assert plan["execution"]["retention"] == "detailed"
+        assert (folder / "study.yaml").read_bytes() == (STUDIES / f"study_{case}.yaml").read_bytes()
+        assert yaml.safe_load((folder / "analysis.yaml").read_text(encoding="utf-8"))["analysis_mode"] == "records"
+        result = load_retained_stream_results(folder / "runs/untreated")
+        assert result.configuration["factory"] == "basin_bmp_sim.science.annual.evaluator:create_evaluator"
+        assert result.configuration["diagnostics"] is True
+        assert result.strategy["max_placements"] == 0 and result.inventories[1]["placements"] == []
+        record, = result.records
+        assert record["total_cost_usd"] == 0
+        tables = record["diagnostics"]["tables"]
+        assert not tables["bmps"] and len(tables["parcels"]) == 2563
+        assert bool(tables.get("afo_operation_budgets")) == case.endswith("_animals")
+        assert bool(tables.get("load_parameters")) == case.startswith("plet")
+        for pol in ("TN", "TP", "TSS"):
+            point = record["values"][pol + "_export"]["1"]
+            assert point["baseline"] == point["scenario"] and point["change"] == 0
+            assert ledger.at[(*labels, pol), "model_kg_yr"] == pytest.approx(point["baseline"], rel=1e-12)
 
 
 def test_annual_export_and_animal_displacement(report):

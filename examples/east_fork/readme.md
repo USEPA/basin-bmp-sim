@@ -21,6 +21,12 @@ susceptibility with paired independent replications. Short waterway
 and wetland studies trace contacted and bypassed mass through the
 packaged annual model.
 
+For the broader East Fork domain, run the [five source studies](science/sources/readme.md)
+to isolate background and animal loads. The [six balance cases](delivery.md)
+reuse one 20-placement inventory. The [matched field studies](science/matched/readme.md)
+compare three practices on the same ten fields. The [model and transport controls](science/transport/readme.md)
+show how response coefficients, pathways and delivery affect the comparison.
+
 Use the [Fivemile demonstration](demonstration/readme.md) for the broader
 paired experiment. It prepares its own field orders to
 compare practices on identical land and under a common public budget.

@@ -1,14 +1,12 @@
 """Check residual treatment and conditional performance in the East Fork example."""
 
+import json
+
 import numpy as np
 import pytest
 
-from basin_bmp_sim.science.annual.evaluator import evaluate_annual_inventory
-from scripts.east_fork_balance import LOGGER, SEED
-from scripts.east_fork_matched import paired_inventories
+from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from scripts.east_fork_practice_stacks import stacks
-from scripts.east_fork_source_transfer import STAT
-from scripts.east_fork_transport import _prepare
 
 
 def test_stack_accounting_and_scope():
@@ -26,27 +24,32 @@ def test_stack_accounting_and_scope():
     np.testing.assert_allclose(pair["340>590"], pair["590>340"])
 
 
-def test_stack_matches_two_real_placements():
-    """Replay two practices on a single matched host and check both marginal benefits."""
-    config, data = _prepare(STAT)
-    _, cover, nutrients = paired_inventories(1)
-    first = cover["placements"][0]
-    second = dict(nutrients["placements"][0], placement_id=2)
-    assert first["pid"] == second["pid"]
-    area = first["design"]["cost_quantity_ha"]
-    inventory = dict(cover, placements=[first, second], bmp_count=2,
-                     total_cost_usd=round(first["cost_usd"] + second["cost_usd"], 2))
-    values, impacts = evaluate_annual_inventory(
-        config, data, inventory, np.random.default_rng(SEED), LOGGER, attributed_impacts=True)
-    rows = stacks()
-    pair = rows[(rows.cps_order == "340>590") & (rows.failure_probability == 0)].set_index("pollutant")
-    for pol in data.pollutants:
-        key = pol + "_export"
-        totals = values[key]["1"]
-        assert totals["baseline"] - totals["scenario"] == pytest.approx(area * pair.at[pol, "avoided_kg_ha_yr"])
-        for step, field in zip(impacts, ["first_kg_ha_yr", "second_kg_ha_yr"], strict=True):
-            assert -step["changes"][key]["1"] == pytest.approx(area * pair.at[pol, field])
-    assert pair.at["TN", "second_kg_ha_yr"] == pytest.approx(5.63125)
+def check_retained_stacks(comparison):
+    """Verify the original designs, both nitrogen increments and adverse shallow phosphorus.
+
+    Parameters
+    ----------
+    comparison : pathlib.Path
+        Published comparison shared with the ten-host tests.
+    """
+    catalogue = json.loads((comparison / "inventories.json").read_text(encoding="utf-8"))
+    for label, expected in (("340_590", [9., 5.63125]), ("590_340", [8.875, 5.75625]), ("329", [2.])):
+        data = load_retained_stream_results(comparison / "studies/stacks/runs" / f"cps_{label}")
+        record, = data.records
+        placements = data.inventories[record["realization_id"]]["placements"]
+        assert placements == [dict(catalogue[code]["placements"][0], placement_id=i)
+                              for i, code in enumerate(label.split("_"), 1)]
+        area = placements[0]["design"]["cost_quantity_ha"]
+        seq = record["diagnostics"]["sequence"]
+        pair = record["values"]["TN_export"]["1"]
+        states = [pair["baseline"], *(s["scenario"]["TN_export"]["1"] for s in seq)]
+        np.testing.assert_allclose(-np.diff(states) / area, expected)
+        assert -pair["change"] / area == pytest.approx(sum(expected))
+        if label == "329":
+            rows = record["diagnostics"]["tables"]["bmp_exposure"]
+            shallow, = [r for r in rows if r["pollutant"] == "TP" and r["pathway"] == "shallow subsurface"]
+            assert shallow["removed_kg_yr"] / area == pytest.approx(-.026)
+            assert -record["values"]["TP_export"]["1"]["change"] / area == pytest.approx(.1768)
 
 
 def test_signed_partial_failure_and_spatial_dependence():

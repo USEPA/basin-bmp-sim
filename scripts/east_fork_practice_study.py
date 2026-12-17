@@ -1,16 +1,14 @@
 """Build a portable, crop-only East Fork comparison and check the saved annual results."""
 
 from contextlib import closing
-from pathlib import Path
 import shutil
 import sqlite3
-from tempfile import TemporaryDirectory
 
 import geopandas as gpd
 import pandas as pd
 import yaml
 
-from basin_bmp_sim.common.money import cents_usd, usd_cents
+from basin_bmp_sim.analysis.attributed_trajectories import trajectory
 from basin_bmp_sim.config.annual.geopackage_schema import GPKG_DELIVERY_RATIO_TABLES, INPUT_SCHEMA_VERSION
 from basin_bmp_sim.execution.study import run_study
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
@@ -137,9 +135,11 @@ def build(folder, units, prices):
     cfg["cps"] = list(CODES)
     evaluation = yaml.safe_load((STAT / "evaluation.yaml").read_text(encoding="utf-8"))
     evaluation["parameters"]["feedlot_practice_codes"] = []
+    evaluation["diagnostics"] = True
     evaluation["experiment"]["inventory_ids"] = [1]
     study = yaml.safe_load((STAT / "study.yaml").read_text(encoding="utf-8"))
     study["execution"]["retention"] = "detailed"
+    study["analysis"]["analysis_mode"] = "records"
     study["strategy_defaults"] = dict(schema_version=1, base_seed=42, n_realizations=1,
                                       max_placements=len(units), deterministic_design=True,
                                       cost_table="price_public.csv")
@@ -179,53 +179,53 @@ def evaluate(folder, tables, areas):
     """
     totals, terms, saved, prefixes = [], [], {}, []
     rates = control_rates()
-    with TemporaryDirectory(dir=folder.parent) as tmp:
-        for case in CASES:
-            result = Path(tmp) / case
-            run_study(folder / f"study_{case}.yaml", result)
-            for code in CODES:
-                data = load_retained_stream_results(result / "runs" / f"cps_{code}")
-                record, = data.records
-                inventory = data.inventories[record["realization_id"]]
-                if inventory != saved.setdefault(str(code), inventory):
-                    raise ValueError("Price, placement or area changed across response cases")
-                plans = inventory["placements"]
-                if (len(plans) != len(areas) or {p["pid"] for p in plans} != set(areas.index)
-                        or any(p["cps"] != code for p in plans)):
-                    raise ValueError("Expected one treatment per cropped unit for each practice")
-                cents, hectares = 0, 0.
-                changes = {pol: 0. for pol in POLLUTANTS}
-                prefixes.append(dict(response=case, cps=str(code), count=0, crop_ha=0., public_usd=0., **changes))
-                for i, (p, impact) in enumerate(zip(plans, record["bmp_impacts"], strict=True), start=1):
-                    if p["placement_id"] != impact["placement_id"]:
-                        raise ValueError("Unexpected order of placement effects")
+    for case in CASES:
+        result = folder.parent / "studies" / case
+        run_study(folder / f"study_{case}.yaml", result)
+        for code in CODES:
+            data = load_retained_stream_results(result / "runs" / f"cps_{code}")
+            record, = data.records
+            inventory = data.inventories[record["realization_id"]]
+            if inventory != saved.setdefault(str(code), inventory):
+                raise ValueError("Price, placement or area changed across response cases")
+            plans = inventory["placements"]
+            if (len(plans) != len(areas) or {p["pid"] for p in plans} != set(areas.index)
+                    or any(p["cps"] != code for p in plans)):
+                raise ValueError("Expected one treatment per cropped unit for each practice")
+            curve = trajectory(inventory, record)
+            if curve["semantics"] != "sequential_model_states":
+                raise ValueError("Expected retained annual states after each placement")
+            hectares = 0.
+            for i, cost in enumerate(curve["cost_usd"]):
+                if i:
+                    p = plans[i - 1]
                     _close(p["design"]["cost_quantity_ha"], areas.at[p["pid"], "crop_ha"], "priced area")
-                    cents += usd_cents(p["cost_usd"])
                     hectares += p["design"]["cost_quantity_ha"]
-                    for pol in POLLUTANTS:
-                        changes[pol] -= impact["changes"][pol + "_export"]["1"]
-                    prefixes.append(dict(response=case, cps=str(code), count=i, crop_ha=hectares,
-                                         public_usd=cents_usd(cents), **changes))
-                effects = tables[case].set_index(["cps", "pollutant", "pathway"]).value
-                for pol in POLLUTANTS:
-                    key = pol + "_export"
-                    label = dict(response=case, cps=str(code), pollutant=pol)
-                    benefit = 0.
-                    for path, rate in rates.loc[pol].items():
-                        fraction = effects.at[(code, pol, path)]
-                        benefit += rate * fraction
-                        terms.append(dict(**label, pathway=path, baseline_kg_ha_yr=rate,
-                                          efficiency=fraction, avoided_kg_ha_yr=rate * fraction))
-                    for plan, impact in zip(plans, record["bmp_impacts"], strict=True):
-                        _close(-impact["changes"][key]["1"], benefit * areas.at[plan["pid"], "crop_ha"], key)
-                    pair = record["values"][key]["1"]
-                    total = pair["baseline"] - pair["scenario"]
-                    _close(pair["baseline"], rates.loc[pol].sum() * areas.crop_ha.sum(), "baseline")
-                    _close(total, benefit * areas.crop_ha.sum(), "annual reduction")
-                    _close(total, changes[pol], "final ordered reduction")
-                    totals.append(dict(**label, crop_ha=areas.crop_ha.sum(), baseline_kg_yr=pair["baseline"],
-                                       scenario_kg_yr=pair["scenario"], avoided_kg_yr=total,
-                                       booked_public_usd=inventory["total_cost_usd"]))
+                avoided = {pol: -curve["changes"][pol + "_export"]["1"][i] for pol in POLLUTANTS}
+                prefixes.append(dict(response=case, cps=str(code), count=i, crop_ha=hectares,
+                                     public_usd=cost, **avoided))
+            effects = tables[case].set_index(["cps", "pollutant", "pathway"]).value
+            for pol in POLLUTANTS:
+                key = pol + "_export"
+                label = dict(response=case, cps=str(code), pollutant=pol)
+                benefit = 0.
+                for path, rate in rates.loc[pol].items():
+                    fraction = effects.at[(code, pol, path)]
+                    benefit += rate * fraction
+                    terms.append(dict(**label, pathway=path, baseline_kg_ha_yr=rate,
+                                      efficiency=fraction, avoided_kg_ha_yr=rate * fraction))
+                for plan, impact in zip(plans, record["bmp_impacts"], strict=True):
+                    if plan["placement_id"] != impact["placement_id"]:
+                        raise ValueError("Unexpected order of placement effects")
+                    _close(-impact["changes"][key]["1"], benefit * areas.at[plan["pid"], "crop_ha"], key)
+                pair = record["values"][key]["1"]
+                total = -pair["change"]
+                _close(pair["baseline"], rates.loc[pol].sum() * areas.crop_ha.sum(), "baseline")
+                _close(total, benefit * areas.crop_ha.sum(), "annual reduction")
+                _close(total, avoided[pol], "final ordered reduction")
+                totals.append(dict(**label, crop_ha=areas.crop_ha.sum(), baseline_kg_yr=pair["baseline"],
+                                   scenario_kg_yr=pair["scenario"], avoided_kg_yr=total,
+                                   booked_public_usd=inventory["total_cost_usd"]))
     if len({tuple(p["pid"] for p in inv["placements"]) for inv in saved.values()}) != 1:
         raise ValueError("Expected the same ordering of crop units across practices")
     return pd.DataFrame(totals), pd.DataFrame(terms), saved, pd.DataFrame(prefixes)

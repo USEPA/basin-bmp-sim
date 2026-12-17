@@ -20,6 +20,13 @@ python -m scripts.east_fork_transport outputs/east_fork_transport
 python -m pytest scripts/test_east_fork_transport.py scripts/test_east_fork_paired.py
 ```
 
+The [standalone study guide](../science/transport/readme.md) gives the
+direct CLI commands. Use `--prepare-only` on the transport command to write
+the sensitivity inputs without running the annual studies. The full
+command keeps all ten whole-host studies in `whole/` and 24 separate
+statistical crop studies in `crop_studies/runs/`. The standard runner
+retains the inventories, paired values, placement effects and diagnostics.
+
 Open `transport.svg`, then `tile_comparison.csv` and `benefits.csv`. A
 positive change in these tables means **less mass exported**. Use kg/yr
 unless the column indicates a different unit. Numbers below are rounded
@@ -52,7 +59,7 @@ or compliance need additional flow, timing and source information.
 
 ## D08 and D11 · What land is exposed?
 
-The [runner](../../../scripts/east_fork_transport.py) replays the first
+The [runner](../../../scripts/east_fork_transport.py) verifies the first
 [matched inventory draw](../../../scripts/east_fork_matched.py) for
 no-till (329), cover crops (340) and nutrient management (590). Each has
 the same ten distinct hosts in the same order. Ten is the existing
@@ -60,7 +67,7 @@ reproducibility example, too small for inference about farmer choices.
 Use the saved `inventories.json` for identity. Prices are carried along
 without imposing a budget or drawing an economic conclusion.
 
-Use deterministic science, seed 1234, no failure and no illustrative
+Use deterministic science, base seed 1234, no failure and no illustrative
 animal operations. This isolates pathway effects from changes in manure
 destinations. The statistical baseline rates describe annual field export
 under assumed starting management. Actual antecedent practices remain
@@ -77,11 +84,13 @@ In the Fivemile pilot area, 437.50 of 4,164.83 eligible cultivated
 hectares overlap the tile map (10.50%). This is the broader crop screen,
 before selecting repeated corn and soybean pixels.
 
-The native in-field design treats entire hosts, 200.92 ha. For a separate
-area sensitivity, distribute each host's effect in proportion to intersected
-hectares, retaining only [Annual NLCD 2024 class 82](../landscape/readme.md)
-on eligible land. This assumes uniform rates and response within each host.
-It leaves the physical inventories, costs and evaluator outputs intact.
+The whole-host design treats 200.92 ha. The separate statistical crop
+studies treat only [Annual NLCD 2024 class 82](../landscape/readme.md)
+on eligible land. They use 21 disjoint units defined by host, HUC and tile
+overlap. Whole-host summaries by HUC and the PLET crop-area sensitivity
+allocate each host's recorded effect in proportion to intersected hectares.
+This assumes uniform response within a host. Keep the whole-host prices
+and crop-study estimates separate.
 Neither a dominant class nor a cultivated pixel establishes suitability
 or new adoption. A partially treated inventory would need consistent
 physical design and pricing.
@@ -122,9 +131,9 @@ for the figure. The overlay and its interpretation are specific to this demonstr
 The [statistical control](../statistical/pathways.md) assigns 30%, 40% and
 30% of each nutrient to surface, shallow subsurface and deep subsurface
 flow. Sediment remains entirely at the surface. Hold annual mass fixed at
-25 kg TN, 1.30 kg TP and 250 kg TSS per hectare. For each component,
-multiply the baseline rate by the exposed area and the corresponding
-[signed efficiency](../statistical/deterministic/bmp_efficiency.csv).
+25 kg TN, 1.30 kg TP and 250 kg TSS per hectare. The annual model applies the
+[signed efficiencies](../statistical/deterministic/bmp_efficiency.csv).
+The reported pathway masses come from its exposure diagnostics.
 Each sensitivity changes just one pollutant on the selected hosts.
 Unchanged pollutants appear once in the reference rows.
 
@@ -183,7 +192,7 @@ They cannot establish whether no-till would increase TP at an actual site.
 
 ## D16 · How far does the reduction travel?
 
-The [routing calculations](../../../scripts/east_fork_transport_routes.py)
+The [delivery studies](../../../scripts/east_fork_delivery_inputs.py)
 use **separate experiments**. Start each statistical transfer at the
 cultivated field edge. Do not multiply the rows together. A regional
 field-to-HUC8 comparison already includes some channel transport. None
@@ -264,7 +273,7 @@ chemistry unchanged. Both external delivery steps stay at one. The HUC
 sensitivity already includes transport of sediment to that boundary.
 Applying the CEAP or reach factor here could count the same loss twice.
 
-On mapped crop hectares the modeled cover crop TP benefit falls from
+Allocating whole-host effects to mapped crop hectares gives a decline in the cover crop TP benefit from
 57.45 to 13.46 kg/yr when internal sediment delivery changes. The surface
 efficiency applies to both runoff and attached TP. Zero subsurface response
 in the [PLET table](../plet_rusle/deterministic/bmp_efficiency.csv) is a
@@ -293,7 +302,8 @@ river, lake or station response is claimed.
 
 | Output | How to read it |
 |---|---|
-| `evaluator.csv`, `components.csv` | Actual whole-host paired results and independent mass reconstruction. The component ledger covers treated hosts only. |
+| `evaluator.csv` | Whole-domain baseline, scenario and avoided mass from the retained change at outlet 1, with the inventory hash and evaluation seed. |
+| `host_impacts.csv`, `components.csv` | Model changes by placement and exposure diagnostics by pathway on the treated hosts. The PLET surface split is a diagnostic allocation. |
 | `pathway_inputs.csv`, `factors.csv` | Exposure rates and separate transfers, including units and table identifiers. |
 | `selected_fields.csv`, `huc_screen.csv` | Split parcel areas and all 18 subwatersheds. Sum piece areas, never repeated whole-host area. |
 | `by_huc.csv`, `benefits.csv` | Signed reductions by intersection HUC and summed once. Tile overlap is a subset of crop area. |

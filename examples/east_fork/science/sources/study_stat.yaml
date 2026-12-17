@@ -1,0 +1,10 @@
+schema_version: 1
+evaluation: evaluation_stat.yaml
+strategies:
+  - name: untreated
+    strategy: strategy_stat.yaml
+execution:
+  retention: detailed
+  workers: 1
+analysis:
+  analysis_mode: records

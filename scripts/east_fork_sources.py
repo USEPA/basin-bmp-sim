@@ -3,28 +3,31 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
+import sqlite3
 from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 
 from basin_bmp_sim.common.io import read_config
-from basin_bmp_sim.config.annual.inputs import load_and_validate_all
-from basin_bmp_sim.config.annual.settings import normalize_config, resolve_config_paths, validate_config
-from basin_bmp_sim.science.annual.evaluator import evaluate_annual_inventory
-from basin_bmp_sim.science.annual.inputs import PreparedAnnualInputs
-from scripts.east_fork_balance import LOGGER, ROOT, SEED
+from basin_bmp_sim.config.annual.geopackage_schema import GPKG_DELIVERY_RATIO_TABLES
+from basin_bmp_sim.execution.study import run_study
+from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
+from scripts.east_fork_landscape import ROOT
 from scripts.east_fork_source_animals import animal_budget
 from scripts.east_fork_source_climate import climate_sensitivity
 from scripts.east_fork_source_figure import draw_sources
 from scripts.east_fork_source_transfer import (
-    SOURCES, STAT, control_rates, footprints, ohio_water, prepare_transfer, references,
+    SOURCES, control_rates, footprints, ohio_water, references,
 )
 from scripts.east_fork_source_water import water_budget
 
 
+STUDIES = ROOT / "science/sources"
+CASES = ("stat", "stat_animals", "plet", "plet_animals", "managed")
 PLET = ROOT / "plet_rusle/deterministic"
 POLLUTANTS = ("TN", "TP", "TSS")
 
@@ -56,41 +59,47 @@ def _close(actual, expected, label):
         raise ValueError(f"Source budget mismatch for {label}")
 
 
-def evaluate(folder, animals=False):
-    """Run the bundled deterministic evaluator with no new placements.
+def evaluate(case, output):
+    """Run one zero-placement study and read its retained annual diagnostics.
 
     Parameters
     ----------
-    folder : pathlib.Path
-        Original or generated formulation directory.
-    animals : bool
-        Include the illustrative operations and their occupied areas.
+    case : str
+        Source study suffix.
+    output : pathlib.Path
+        Fresh native study directory.
 
     Returns
     -------
     Baseline
-        A verified no-intervention run.
+        Saved annual metrics, diagnostic tables and physical input metadata.
     """
-    path = folder.resolve() / "formulation.yaml"
-    cfg = normalize_config(read_config(path))
-    if not animals:
-        for option in ("animal_operations", "manure_loading", "feedlot_bmp_cps"):
-            cfg.pop(option, None)
-    resolve_config_paths(cfg, path)
-    validate_config(cfg)
-    data = PreparedAnnualInputs.from_loaded(cfg, load_and_validate_all(cfg, LOGGER), LOGGER)
-    if any(v != 1 for link in data.delivery_coeffs.values() for v in link.values()):
-        raise ValueError("Source comparison requires both downstream delivery stages at unity")
-    inventory = dict(schema_version=1, kind="bmp_inventory", realization_id=1, seed=42,
-                     stop_reason="placement_limit", bmp_count=0, total_cost_usd=0, placements=[])
-    values, impacts, diagnostics = evaluate_annual_inventory(
-        cfg, data, inventory, np.random.default_rng(SEED), LOGGER,
-        feedlot_practice_codes=[313] if animals else [], diagnostics=True)
-    areas = dict(zip(map(str, data.parcel_ids), map(float, data.parcel_area_ha)))
-    operations = (data.afo_inputs or {}).get("operations", [])
-    if impacts or diagnostics["tables"]["bmps"] or bool(operations) != animals:
-        raise ValueError("Unexpected placement or animal configuration in source case")
-    return Baseline(values, diagnostics["tables"], areas, operations)
+    run_study(STUDIES / f"study_{case}.yaml", output)
+    run = load_retained_stream_results(output / "runs/untreated")
+    record, = run.records
+    tables = record["diagnostics"]["tables"]
+    if run.inventories[1]["placements"] or record["bmp_count"] or record["total_cost_usd"] or tables["bmps"]:
+        raise ValueError("Unexpected intervention in source study")
+    areas = {row["pid"]: row["area_ha"] for row in run.strategy["parcels"]}
+
+    # The independent accounting checks need the original delivery and feedlot assumptions.
+    path = STUDIES / run.configuration["input_files"]["model_config"]
+    cfg = read_config(path)
+    parcels = (path.parent / cfg["parcels"]).resolve()
+    with closing(sqlite3.connect(parcels.as_uri() + "?mode=ro", uri=True)) as db:
+        for table in GPKG_DELIVERY_RATIO_TABLES.values():
+            if db.execute(f"SELECT 1 FROM {table} WHERE value IS NOT 1 LIMIT 1").fetchone():
+                raise ValueError("Source comparison requires unit delivery at both stages")
+    operations = []
+    if "animal_operations" in cfg:
+        source = (path.parent / cfg["animal_operations"]).resolve()
+        with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("SELECT afo_id, pid, feedlot_area_ha, paved_pct FROM afo_operations ORDER BY afo_id")
+            operations = [dict(row) for row in rows]
+    if bool(operations) != case.endswith("_animals") or bool(tables.get("afo_operation_budgets")) != bool(operations):
+        raise ValueError("Unexpected animal configuration in source study")
+    return Baseline(record["values"], tables, areas, operations)
 
 
 def _check_case(case, pollutant, expected, areas):
@@ -122,6 +131,7 @@ def _check_case(case, pollutant, expected, areas):
         _close(rates * areas, expected, f"{pollutant} {when} parcel masses")
     result = case.values[pollutant + "_export"]["1"]
     _close([result["baseline"], result["scenario"]], expected.sum(), pollutant + " export")
+    _close(result["change"], 0., pollutant + " untreated change")
     return result["baseline"]
 
 
@@ -342,15 +352,10 @@ def run(output):
     with TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp) / "sources"
         stage.mkdir()
-        folder = stage / "managed_surface"
-        prepare_transfer(folder, pieces, rates, reference.loc["pooled"])
         cases = {}
-        for key, path in (("stat", STAT), ("plet", PLET), ("managed", folder)):
-            print(f"Evaluating {key} background", flush=True)
-            cases[key] = evaluate(path)
-            if key != "managed":
-                print(f"Checking {key} with illustrative operations", flush=True)
-                cases[key + "_animals"] = evaluate(path, animals=True)
+        for case in CASES:
+            print(f"Running source study {case}", flush=True)
+            cases[case] = evaluate(case, stage / "studies" / case)
         tables = report(hucs, pieces, cases, rates, reference)
         draw_sources(tables, stage / "source_comparison.svg")
         for name, table in tables.items():

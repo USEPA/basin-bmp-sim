@@ -1,21 +1,21 @@
 East Fork Little Miami River, Ohio
 Ten cropped units from the first matched draw, 162.00 ha in total
 
-These three studies run in a directory of your choice after installing
+These four studies run in a directory of your choice after installing
 basin-bmp-sim. Keep the files together. For example, from this folder run
 
 basin-bmp-run study_control.yaml ../demo_control
 basin-bmp-report ../demo_control
 
-Use a fresh output directory for every run. Each study evaluates three
+Use a fresh output directory for every run. The three ten-unit studies evaluate three
 mutually exclusive plans on exactly the same 2024 Annual NLCD cultivated
 area. The management history, response and eligibility of the mapped
 fragments remain unknown. Unit delivery to point 1 represents field export.
 Only these ten units generate loads. The results cannot establish changes
 in measured concentrations, the whole watershed or regulatory compliance.
 
-All runs use the same statistical source model with no added livestock,
-no failure and no stacking. Positive avoided mass equals baseline minus
+All runs use the same statistical source model with no added livestock
+and no failure. Positive avoided mass equals baseline minus
 scenario. The standard report uses the opposite sign for change.
 
 study_control.yaml uses illustrative statistical efficiencies.
@@ -25,6 +25,12 @@ statistical loads. It assumes at least 60% residue for 329, normal Group A
 cover crop planting with high tillage for 340 phosphorus and sediment,
 and a determined rate plus additional considerations for 590.
 This comparison does not run PLET hydrology or establish local coefficients.
+
+study_stacks.yaml reuses the first cropped host from each control plan.
+Keep cps_340_590, cps_590_340 and cps_329 alongside the study file.
+Their saved inventories retain the original booked costs. The two orders
+and the no-till control use full exposure with all ten background sources.
+The separate stress scenarios in stacks.csv are analytical calculations.
 
 The default price table uses the selected FY 2025 Ohio EQIP public
 payments for one implementation. See pricing.json for the selected

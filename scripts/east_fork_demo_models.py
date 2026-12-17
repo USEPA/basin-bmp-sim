@@ -1,41 +1,19 @@
 """Separate pathway, coefficient and source changes on ten whole East Fork hosts."""
 
-from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from math import fsum
 
 import numpy as np
 import pandas as pd
 
-from scripts.east_fork_matched import CODES, paired_inventories
-from scripts.east_fork_source_transfer import STAT, control_rates
-from scripts.east_fork_sources import PLET, _close
-from scripts.east_fork_transport import _evaluate, _prepare
+from basin_bmp_sim.execution.study import run_study
+from scripts.east_fork_sources import _close
+from scripts.east_fork_transport import read_case
+from scripts.east_fork_transport_inputs import STUDIES
 
 
-def _surface_only(statistical, source):
-    """Keep the statistical loads intact while allowing only surface treatment.
-
-    Parameters
-    ----------
-    statistical : PreparedAnnualInputs
-        Fixed host geometry and statistical source rates.
-    source : PreparedAnnualInputs
-        Matching control providing surface coefficients in the same pollutant order.
-
-    Returns
-    -------
-    PreparedAnnualInputs
-        Independent response specification with no subsurface credit.
-    """
-    if source.pollutants != statistical.pollutants:
-        raise ValueError("Expected matching pollutant order")
-    effects = dict(statistical.bmp_efficiency_stats)
-    for code in CODES:
-        effects[code] = tuple({
-            path: row["surface"] if path == "surface" else {"value": 0.}
-            for path in statistical.pathway_names
-        } for row in source.bmp_efficiency_stats[code])
-    return replace(statistical, bmp_efficiency_stats=effects)
+CASES = ("statistical", "statistical_surface", "plet_surface", "plet_rusle")
 
 
 def _host_results(ledger, pairs, hosts, area):
@@ -74,10 +52,10 @@ def _host_results(ledger, pairs, hosts, area):
         _close(surface_change + other_change, pair["reduction_kg_yr"], "matched host reduction")
         if label["case"] != "statistical":
             _close([r["efficiency"] for r in other], 0., "surface-only credit")
-        rows.append(dict(**label, host_ids="|".join(hosts), host_ha=area,
+        rows.append(dict(**pair, host_ids="|".join(hosts), host_ha=area,
                          surface_kg_yr=exposed, subsurface_kg_yr=fsum(r["baseline_kg_yr"] for r in other),
                          surface_efficiency=efficiency, surface_reduction_kg_yr=surface_change,
-                         subsurface_reduction_kg_yr=other_change, reduction_kg_yr=pair["reduction_kg_yr"]))
+                         subsurface_reduction_kg_yr=other_change))
     return rows
 
 
@@ -98,36 +76,48 @@ def _ranks(reductions):
     return 1 + np.sum(values[None, :] - values[:, None] > 1e-9, axis=1)
 
 
-def model_comparison():
-    """Replay the first matched draw through both fixed annual models and two controls.
+def model_comparison(output=None):
+    """Run the fixed controls and two intermediate whole-host studies.
 
-    Return to whole East Fork hosts for this separate calculation. Fivemile
-    crop pieces have no independently parameterized PLET/RUSLE inputs.
-    Remove statistical subsurface credit, substitute surface coefficients,
-    then switch the source model. Successive differences depend on this order.
+    Parameters
+    ----------
+    output : pathlib.Path, optional
+        Destination for all four study trees. Omit for a temporary test run.
 
     Returns
     -------
     pandas.DataFrame
-        One row per case, pollutant and CPS. Masses in kg/yr refer to ten
-        whole hosts. Positive values of reduction mean less export.
+        Ranked whole-host changes and the retained study identifiers.
     """
-    inventories = paired_inventories(1)
-    hosts = tuple(p["pid"] for p in inventories[0]["placements"])
-    area = fsum(p["design"]["cost_quantity_ha"] for p in inventories[0]["placements"])
-    cfg, statistical = _prepare(STAT)
-    plet_cfg, plet = _prepare(PLET)
-    if statistical.landscape_sha256 != plet.landscape_sha256:
-        raise ValueError("Annual controls use different physical landscapes")
-    rates = control_rates().to_dict("index")
-    rows = []
-    for case, inputs in (("statistical", statistical),
-                         ("statistical_surface", _surface_only(statistical, statistical)),
-                         ("plet_surface", _surface_only(statistical, plet))):
-        ledger, pairs = _evaluate(case, cfg, inputs, inventories, rates=rates)
+    if output is None:
+        with TemporaryDirectory() as temp:
+            return model_comparison(Path(temp))
+    for case in CASES:
+        run_study(STUDIES / f"study_{case}.yaml", output / case)
+    return read_model_comparison(output)
+
+
+def read_model_comparison(output):
+    """Compare retained controls in pathway, coefficient and source order.
+
+    Parameters
+    ----------
+    output : pathlib.Path
+        Parent directory of the four completed native studies.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Signed reductions and successive differences in kg/yr, ranked by case.
+    """
+    inventories, rows = {}, []
+    for case in CASES:
+        mode = "plet_rusle" if case == "plet_rusle" else "statistical"
+        ledger, pairs, _ = read_case(output / case, case, mode, inventories)
+        plans = inventories[329]["placements"]
+        hosts = tuple(p["pid"] for p in plans)
+        area = fsum(p["design"]["cost_quantity_ha"] for p in plans)
         rows.extend(_host_results(ledger, pairs, hosts, area))
-    ledger, pairs = _evaluate("plet_rusle", plet_cfg, plet, inventories, sdr=dict.fromkeys(plet.parcel_ids, 1.))
-    rows.extend(_host_results(ledger, pairs, hosts, area))
     results = pd.DataFrame(rows)
     for _, group in results.groupby(["formulation", "pollutant"]):
         for column in ("surface_kg_yr", "subsurface_kg_yr"):

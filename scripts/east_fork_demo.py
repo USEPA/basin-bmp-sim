@@ -89,7 +89,7 @@ def run(output, design=Design(), *, study_workers=1, decision_blocks=1, all_stra
         print("3/5   Checking wetland bypass above and below the Fivemile host", flush=True)
         run_wetland(stage / "wetland", design)
         print("4/5   Evaluating the ten whole hosts using both annual models", flush=True)
-        models = model_comparison()
+        models = model_comparison(stage / "models")
         models.to_csv(stage / "models.csv", index=False)
         print("5/5   Rendering the retained results and checking the review package", flush=True)
         write_report(stage, pd.read_csv(pilot / "summary.csv"), models, design)

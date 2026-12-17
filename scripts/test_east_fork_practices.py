@@ -7,9 +7,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from scripts.east_fork_practice_costs import costs, reprice
 from scripts.east_fork_practice_effects import component_checks, nitrate_contrasts, no_till_fraction
 from scripts.east_fork_practices import run
+from scripts.test_east_fork_practice_stacks import check_retained_stacks
 
 
 def test_phase_specific_nitrate():
@@ -39,7 +41,7 @@ def test_form_and_area_limits():
 
 @pytest.fixture(scope="module")
 def comparison(tmp_path_factory):
-    """Rebuild the portable inputs and nine annual responses once.
+    """Rebuild the ten-host comparisons and first-host controls once.
 
     Parameters
     ----------
@@ -118,6 +120,46 @@ def test_response_and_budget(comparison):
     assert paid["count"].tolist() == [10, 7, 10]
     assert paid.at[340, "TN"] == pytest.approx(9 * 110.42215)
     assert paid.at[340, "public_usd"] == 17149.18
+
+
+def test_retained_crop_studies(comparison):
+    """Trace all nine budget paths to the original annual outlet states.
+
+    Parameters
+    ----------
+    comparison : pathlib.Path
+        Published studies and comparison tables.
+    """
+    steps = pd.read_csv(comparison / "prefixes.csv").set_index(["response", "cps", "count"])
+    totals = pd.read_csv(comparison / "benefits.csv").set_index(["response", "cps", "pollutant"])
+    inventories = json.loads((comparison / "inventories.json").read_text(encoding="utf-8"))
+    for case in ("control", "surface_only", "plet_surface"):
+        for code in (329, 340, 590):
+            study = comparison / "studies" / case
+            data = load_retained_stream_results(study / "runs" / f"cps_{code}")
+            record, = data.records
+            plan = data.inventories[record["realization_id"]]
+            assert plan == inventories[str(code)]
+            states = record["diagnostics"]["sequence"]
+            assert [s["placement_id"] for s in states] == [p["placement_id"] for p in plan["placements"]]
+            for pol in ("TN", "TP", "TSS"):
+                metric = pol + "_export"
+                pair = record["values"][metric]["1"]
+                assert totals.at[(case, code, pol), "avoided_kg_yr"] == pytest.approx(-pair["change"])
+                for count, state in enumerate(states, start=1):
+                    avoided = pair["baseline"] - state["scenario"][metric]["1"]
+                    assert steps.at[(case, code, count), pol] == pytest.approx(avoided)
+
+
+def test_native_stack_orders(comparison):
+    """Check the separate one-host runs using the same study fixture.
+
+    Parameters
+    ----------
+    comparison : pathlib.Path
+        Results from the normal study engine.
+    """
+    check_retained_stacks(comparison)
 
 
 def test_signed_tp_and_legacy_partition(comparison):

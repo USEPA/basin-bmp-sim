@@ -14,9 +14,17 @@ additional evidence on contributing sources and transport.
 
 ## Run the comparison
 
-After [installation](../../../readme.md#install), choose a fresh output
-directory. Allow several minutes for the five annual evaluations. Everything
-runs offline from the repository root.
+After [installation](../../../readme.md#install), run any of the
+[five source studies](../science/sources/readme.md) directly from the repository
+root. This example evaluates the statistical background without operations.
+
+```bash
+basin-bmp-run examples/east_fork/science/sources/study_stat.yaml outputs/source_stat
+basin-bmp-report --diagnostics outputs/source_stat
+```
+
+For all five studies and the independent accounting checks, choose a fresh
+output directory and allow several minutes. Everything runs offline.
 
 ```bash
 python -m scripts.east_fork_sources outputs/east_fork_sources
@@ -25,16 +33,20 @@ python -m pytest scripts/test_east_fork_source*.py
 
 On shells that do not expand wildcards, use
 `python -m pytest scripts -k east_fork_source`. The test suite includes a
-full rebuild. The [runner](../../../scripts/east_fork_sources.py) reads the
-[deterministic controls](../readme.md) and writes a separate report. It
-leaves the four distributed studies and their [input hashes](../evidence/baseline_files.csv)
-intact. The familiar warning about assignments below 75% flags parcels
-crossing divides. Review them with the [landscape check](../landscape/readme.md).
+full rebuild. The [comparison](../../../scripts/east_fork_sources.py) invokes
+the standard study runner for each case. It reads verified annual records and
+diagnostics from `studies/<case>/runs/untreated`. The study manifests and
+databases remain in the output directory. For example, run
+`basin-bmp-report --diagnostics outputs/east_fork_sources/studies/plet_animals`
+to export the animal and load parameter tables. The four distributed studies
+retain their [original inputs](../evidence/baseline_files.csv). The warning
+about assignments below 75% flags parcels crossing divides. Review them with the [landscape check](../landscape/readme.md).
 
 Open `source_comparison.svg` first. The upper bars show components within
 PLET/RUSLE. The lower plot shows how transferring different managed surface
 rates changes the statistical background. Each run uses an empty intervention
-inventory, scientific seed 1234 and the fixed deterministic inputs. The two
+inventory, evaluation base seed 1234 and fixed deterministic inputs.
+The framework assigns the evaluation seed for each retained record. The two
 animal-free backgrounds retain the original land under the teaching lots.
 The other three cases change one assumption at a time.
 
@@ -110,8 +122,9 @@ establish measured TSS at the modeled endpoint.
 The pooled case increases modeled annual TN by 13,997.64 kg and TP by
 1,581.55 kg. Even the **sign** of the TN difference depends on the reference
 watershed. `managed_comparison.csv` shows the four independent substitutions
-by arithmetic. The evaluator runs the pooled substitution from the generated
-`managed_surface/formulation.yaml` and GeoPackages. The package uses
+by arithmetic. The [managed study](../science/sources/study_managed.yaml)
+runs the pooled substitution using the [prepared statistical
+formulation](../science/sources/formulation_managed.yaml). The package uses
 explicit pathways and excludes illustrative animal operations. Treat this
 as a baseline sensitivity only. Existing management would need to be
 reconciled with eligibility before using the package for new placements.

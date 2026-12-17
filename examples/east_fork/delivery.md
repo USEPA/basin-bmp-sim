@@ -10,15 +10,33 @@ After [installation](../../readme.md#install), run the following from the reposi
 python -m scripts.east_fork_balance outputs/east_fork_balance
 ```
 
-The [comparison script](../../scripts/east_fork_balance.py) uses the first inventory of the deterministic statistical [cover crop strategy](statistical/deterministic/strategies/cover_20.yaml) for every evaluation. Its 20 placements cover 393.39 modeled ha and cost $81,460.17 at the FY 2025 gross benchmark. The generation base seed is 42. Each evaluation starts with NumPy generator seed 1234. The stochastic cases illustrate one draw. The comparison holds the inventory constant to isolate scientific responses. Each study's own inventory selection, decision budget and uncertainty experiment are separate.
+The [comparison script](../../scripts/east_fork_balance.py) runs six standard studies through the installed framework. It generates the [cover crop ensemble](statistical/deterministic/strategies/cover_20.yaml) once and supplies it as `inventory_source` to every study. Each one selects inventory 1. Its 20 placements cover 393.39 modeled ha and cost $81,460.17 at the FY 2025 gross benchmark.
 
-- `source_balance.csv` contains six cases and three pollutant rows per case. Mass columns are kg/yr. Background surface plus subsurface equals field background after removing feedlot footprints. Add field manure export and direct feedlot runoff to obtain the untreated baseline. Subtract BMP removal to obtain the scenario export. The script reconciles both against the actual outlet and BMP records.
+| Formulation | Parameterizations | Delivery assumptions |
+|---|---|---|
+| Statistical | Deterministic, stochastic | Unit control |
+| PLET/RUSLE | Deterministic, stochastic | Unit control, HUC area |
+
+To run the [statistical control](science/balance/study.yaml) directly, use the first command below. To prepare all six study inputs without running their annual evaluations, use the second. The last two commands illustrate how to run and inspect one prepared study.
+
+```bash
+basin-bmp-run examples/east_fork/science/balance/study.yaml outputs/balance_control
+python -m scripts.east_fork_balance outputs/balance_inputs --prepare-only
+basin-bmp-run outputs/balance_inputs/inputs/plet_rusle_deterministic_huc_area/study.yaml outputs/huc_check
+basin-bmp-report outputs/huc_check --diagnostics
+```
+
+Each prepared case has a study, evaluation, formulation and scientific assets. Keep the full `inputs` directory together when moving it, including `inputs/cover`. The full comparison retains each completed study beside `inputs`, with verified physical inventories, outlet responses and diagnostics in `runs/cover_20/stream.sqlite` inside each case directory.
+
+The physical strategy starts from seed 42. The [evaluation](science/balance/evaluation.yaml) uses base seed 1234, recorded as `science_seed` in the CSV. The framework derives `evaluation_seed` from that root and the parameter-set, inventory and replicate IDs. For ID 1 on all three axes it is 4073432155321773930. Earlier direct evaluations used 1234 itself. The stochastic cases therefore illustrate new draws. A single draw cannot establish the expected difference between formulations. Preserve the full integer seeds and `inventory_sha256` as text during spreadsheet import.
+
+- `source_balance.csv` contains six cases and three pollutant rows per case. Mass columns are kg/yr. Background surface plus subsurface equals field background after removing feedlot footprints. Add field manure export and direct feedlot runoff to obtain the untreated baseline. Subtract BMP removal to obtain the scenario export. The outlet columns come from the retained model responses. Positive treatment equals the negative of the reported change. Summed parcel loads and direct BMP removals independently check that balance.
 - The erosion columns describe TSS from sheet and rill erosion and the TN or TP attached to it. The delivered erosion and urban surface columns are **subsets** of background surface mass. Adding them again would double count. Statistical inputs provide aggregate rates, so unobserved erosion and urban components are left blank. Statistical background splits use the configured fractions after accounting for animal sources.
-- `huc_delivery.csv` gives the workbook acreage, drainage area in square miles and sensitivity ratio for each of 18 HUC12s. Keep the leading zero in the HUC ID when importing the CSV. The comparison works on temporary copies and leaves study inputs unchanged.
+- `huc_delivery.csv` gives the workbook acreage, drainage area in square miles and sensitivity ratio for each of 18 HUC12s. Keep the leading zero in the HUC ID when importing the CSV. The sensitivity modifies only the copied PLET parcel files in the prepared inputs.
 
 ## Transport boundary
 
-All distributed studies use the **unit delivery control**. Internal RUSLE delivery is one wherever RUSLE applies. Field-to-stream and stream-to-outlet coefficients are also one. This exposes gross source behavior and may greatly overstate export.
+The four original East Fork reference studies use the **unit delivery control**. Internal RUSLE delivery is one wherever RUSLE applies. Field-to-stream and stream-to-outlet coefficients are also one. This exposes gross source behavior and may greatly overstate export.
 
 The **HUC area sensitivity** treats each workbook subwatershed as a separate drainage unit. It uses the workbook's total acreage for each HUC, including unmodeled land, as an illustrative drainage scale. Parcel area, summed selected cropland and the area of the entire East Fork domain would answer different questions. The 18 workbook areas span 14.89 to 42.69 square miles. All exceed 200 acres.
 
@@ -28,7 +46,7 @@ For each HUC, convert the workbook total from acres to square miles by dividing 
 DR = 0.417662 × area_mi2^(-0.134958) − 0.127097
 ```
 
-The resulting ratios range from 0.12455 to 0.16300. Each nonurban parcel inherits its assigned HUC's ratio. In this sensitivity the internal RUSLE step represents all assumed transport loss from eroded soil to the HUC outlet. It multiplies sheet and rill erosion once. The model calculates sediment-bound TN and TP from that delivered mass, soil percentages and enrichment. Further delivery factors stay at one. No additional downstream attenuation is assumed between HUC outlets and reporting outlet 1.
+The resulting ratios range from 0.12455 to 0.16300. Each nonurban parcel inherits its assigned HUC's ratio. In this sensitivity the internal RUSLE step represents all assumed transport loss from eroded soil to the HUC outlet. It multiplies sheet and rill erosion once. The model calculates sediment-bound TN and TP from that delivered mass, soil percentages and enrichment. Further delivery factors stay at one. The balance uses the retained delivered rate directly. Dividing by the recorded positive delivery factor recovers gross erosion for comparison with the diagnostic RUSLE coefficients. This check excludes non-eroding sources and subtracts occupied feedlot area from field area. No additional downstream attenuation is assumed between HUC outlets and reporting outlet 1.
 
 This lumped calculation cannot distinguish hillslope retention from stream deposition. It leaves groundwater, runoff chemistry, [category-based urban inputs](plet_rusle/rebuild.md), feedlots and manure unchanged. The statistical formulation lacks a separate RUSLE source. No HUC sediment adjustment is imposed on its aggregate rates. Both transport cases require local evidence before use in a watershed assessment.
 

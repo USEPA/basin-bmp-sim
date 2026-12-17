@@ -5,6 +5,8 @@ import pandas as pd
 import pytest
 
 from scripts.east_fork_demo_models import _ranks, model_comparison
+from scripts.east_fork_practice_study import responses
+from scripts.east_fork_transport_inputs import STUDIES
 
 
 def test_rank_tolerance():
@@ -74,3 +76,27 @@ def test_one_change_at_a_time(models):
     assert surface.xs("TP")["rank"].to_dict() == {329: 1, 340: 2, 590: 2}
     assert native.at[("TP", 329), "subsurface_reduction_kg_yr"] < 0
     assert plet.at[("TSS", 590), "reduction_kg_yr"] == 0.
+
+def test_surface_input_tables():
+    """Verify the intermediate controls change only the named response coefficients."""
+    expected = responses()
+    for name, key in (("statistical_surface", "surface_only"), ("plet_surface", "plet_surface")):
+        actual = pd.read_csv(STUDIES / f"efficiency_{name}.csv")
+        pd.testing.assert_frame_equal(actual, expected[key].reset_index(drop=True))
+
+
+def test_retained_outlet_values(models):
+    """Require the reported avoided mass and rank to follow the signed outlet changes.
+
+    Parameters
+    ----------
+    models : pandas.DataFrame
+        Whole-host comparison with provenance from each retained record.
+    """
+    assert models.groupby("cps").inventory_sha256.nunique().eq(1).all()
+    assert models.strategy.eq("cps_" + models.cps.astype(str)).all()
+    assert models.evaluation_seed.nunique() == 1
+    avoided = models.baseline_kg_yr - models.scenario_kg_yr
+    np.testing.assert_allclose(models.reduction_kg_yr, avoided, atol=1e-7)
+    expected = avoided.groupby([models.case, models.pollutant]).transform(_ranks)
+    np.testing.assert_array_equal(models["rank"], expected)

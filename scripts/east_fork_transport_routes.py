@@ -8,6 +8,9 @@ import numpy as np
 import pandas as pd
 from shapely import union_all
 
+from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
+from scripts.east_fork_delivery_inputs import LEVELS, crop_partition, prepare
+from scripts.east_fork_matched import CODES
 from scripts.east_fork_landscape import HA, ROOT, _polygons, _read_grid
 from scripts.east_fork_sources import POLLUTANTS, _close
 
@@ -16,7 +19,7 @@ DATA = ROOT / "transport"
 KEYS = ["formulation", "case", "cps", "pollutant"]
 
 
-def drainage(hucs, pieces, mask):
+def _overlay(hucs, pieces, mask):
     """Intersect two independent grids and retain split hosts and mixed drainage.
 
     Parameters
@@ -31,7 +34,7 @@ def drainage(hucs, pieces, mask):
     Returns
     -------
     tuple
-        Geographic screening table and parcel pieces including predicted tile hectares.
+        Geographic screening table, piece areas and polygons flagged by both maps.
     """
     meta = json.loads((DATA / "source.json").read_text(encoding="utf-8"))
     pixels, transform, crs = _read_grid(DATA / meta["file"], meta["sha256"], 30,
@@ -59,7 +62,23 @@ def drainage(hucs, pieces, mask):
             or (areas.predicted_tile_ha > areas.huc_in_domain_ha + 1e-8).any()):
         raise ValueError("Tile and crop area intersections are inconsistent")
     _close(field.tile_crop_ha.sum(), crop.area.sum() / HA, "mapped tile area")
-    return areas, field
+    return areas, field, crop
+
+
+def drainage(hucs, pieces, mask):
+    """Return the geographic screen used by the other East Fork examples.
+
+    Parameters
+    ----------
+    hucs, pieces, mask : geopandas.GeoDataFrame
+        Watersheds, host intersections and eligible crop polygons.
+
+    Returns
+    -------
+    tuple
+        Watershed and piece tables including predicted drainage hectares.
+    """
+    return _overlay(hucs, pieces, mask)[:2]
 
 
 def factors():
@@ -88,90 +107,163 @@ def factors():
     return table
 
 
-def lake_change(upstream, mixed, bypass, passage, mixed_upstream):
-    """Apply reservoir loss only to the signed increment crossing the lake.
+def _retained(output, fields):
+    """Read delivered changes and source-unit impacts from complete native runs.
 
     Parameters
     ----------
-    upstream, mixed, bypass : float
-        Source reductions in kg/yr for each geographic group.
-    passage : float
-        Fraction surviving reservoir transit.
-    mixed_upstream : bool
-        Include the unresolved group in the lake inflow sensitivity.
+    output : pathlib.Path
+        Parent directory for study inputs and completed runs.
+    fields : pandas.DataFrame
+        Mapped host pieces that must match the saved crop partition.
 
     Returns
     -------
-    dict
-        Signed annual reductions at the inlet, dam and hypothetical downstream sum.
+    tuple
+        Field impacts by HUC and retained changes by accounting point.
     """
-    if not 0 <= passage <= 1 or not np.isfinite([upstream, mixed, bypass]).all():
-        raise ValueError("Invalid lake passage or mass")
-    inlet = upstream + (mixed if mixed_upstream else 0.)
-    other = bypass + (0. if mixed_upstream else mixed)
-    outflow = inlet * passage
-    return dict(inlet_kg_yr=inlet, retained_change_kg_yr=inlet - outflow, dam_kg_yr=outflow,
-                bypass_kg_yr=other, downstream_kg_yr=outflow + other)
+    inputs = output / "inputs"
+    units = gpd.read_file(inputs / "parcels_TP_control.gpkg", layer="parcels", engine="pyogrio",
+                          fid_as_index=True)
+    selected = fields.loc[fields.candidate_ha > 0]
+    expected = selected.groupby(["pid", "huc12"]).candidate_ha.sum()
+    measured = units.area.groupby([units.host_pid, units.huc12]).sum() / HA
+    if set(measured.index) != set(expected.index):
+        raise ValueError("Inconsistent crop study and host piece identifiers")
+    _close(measured.reindex(expected.index), expected, "crop piece hectares")
+    indexed = units.set_index(units.index.astype(str))
+    hashes, results, impacts = {}, {}, []
+    for study in sorted(inputs.glob("study_*.yaml")):
+        key = study.stem.removeprefix("study_")
+        pol, name = key.split("_", 1)
+        variant = next((s for s in ("_no_deep", "_mapped") if name.endswith(s)), "")
+        case = name.removesuffix(variant)
+        run = output / "runs" / key
+        for code in CODES:
+            data = load_retained_stream_results(run / "runs" / f"cps_{code}")
+            record, = data.records
+            plans = data.inventories[1]["placements"]
+            if (record["inventory_sha256"] != hashes.setdefault(code, record["inventory_sha256"])
+                    or len(plans) != len(units) or {p["pid"] for p in plans} != set(indexed.index)):
+                raise ValueError("Crop footprint changed across delivery studies")
+            metric = f"{pol}_export"
+            points = record["values"][metric]
+            saved = {oid: -pair["change"] for oid, pair in points.items()}
+            results[case, pol, code, variant] = saved
+            total = 0.
+            for plan, impact in zip(plans, record["bmp_impacts"], strict=True):
+                if plan["cps"] != code or plan["placement_id"] != impact["placement_id"]:
+                    raise ValueError("Unexpected crop placement or impact order")
+                unit = indexed.loc[plan["pid"]]
+                _close(plan["design"]["cost_quantity_ha"], unit.geometry.area / HA, "crop placement")
+                reduction = -impact["changes"][metric]["field"]
+                total += reduction
+                if variant != "_mapped":
+                    impacts.append(dict(formulation="statistical", case=case, cps=code, pollutant=pol,
+                                        huc12=unit.huc12, harsha_screen=unit.harsha_screen,
+                                        crop_kg_yr=reduction if not variant else 0.,
+                                        tile_crop_kg_yr=reduction if not variant and unit.tiled else 0.,
+                                        no_deep_kg_yr=reduction if variant == "_no_deep" else 0.))
+            _close(total, saved["field"], "crop impacts")
+    return pd.DataFrame(impacts), results
 
 
-def route(ledger, hucs, pieces, mask):
-    """Calculate conditional effects on the cultivated footprint and audit each boundary.
+def prepare_delivery(hosts, hucs, pieces, mask, *, paths, output):
+    """Prepare crop study inputs for the same ten hosts before any annual runs.
 
     Parameters
     ----------
-    ledger : pandas.DataFrame
-        Whole-host signed effects by component, verified against the evaluator.
+    hosts : tuple of str
+        Ordered IDs selected by the physical strategy.
     hucs, pieces, mask : geopandas.GeoDataFrame
         HUC polygons, parcel pieces and eligible cultivated footprints.
+    paths : pandas.DataFrame
+        Rates for the fixed source allocations.
+    output : pathlib.Path
+        Destination for the portable crop studies.
+
+    Returns
+    -------
+    tuple
+        Watershed screen, intersected host pieces and prepared cases.
+    """
+    areas, fields, overlap = _overlay(hucs, pieces, mask)
+    fields = fields[fields.pid.isin(hosts)].copy()
+    if set(fields.pid) != set(hosts) or (fields.host_ha <= 0).any():
+        raise ValueError("Expected all selected whole hosts in the crop overlay")
+    units = crop_partition(fields, mask, overlap)
+    return areas, fields, prepare(output / "inputs", units, paths, factors())
+
+
+def read_delivery(impacts, areas, fields, output):
+    """Join retained crop sensitivities to the spatial overlay of whole-host impacts.
+
+    Parameters
+    ----------
+    impacts : pandas.DataFrame
+        Retained reductions for each case, host, pollutant and practice.
+    areas, fields : pandas.DataFrame
+        Watershed screen and host piece areas from the same landscape.
+    output : pathlib.Path
+        Root of the completed crop studies.
 
     Returns
     -------
     dict
-        Noncumulative comparison tables. Positive mass differences are reductions.
+        Reporting tables with annual changes in kg per year.
     """
-    areas, fields = drainage(hucs, pieces, mask)
-    fields = fields[fields.pid.isin(ledger.pid)].copy()
-    if set(fields.pid) != set(ledger.pid) or (fields.host_ha <= 0).any():
-        raise ValueError("Selected hosts and mapped pieces differ")
+    impacts = impacts.assign(pid=impacts.pid.astype(str))
+    fields = fields.assign(pid=fields.pid.astype(str))
+    if set(fields.pid) != set(impacts.pid) or impacts.duplicated(KEYS + ["pid"]).any():
+        raise ValueError("Expected one whole-host impact per case and mapped parcel")
     coefficients = factors()
-    # Preserve the control host's forcing. Only exposure and drainage use split geometry.
-    split = ledger.merge(fields, on="pid", validate="m:m")
+    native, saved = _retained(output, fields)
+    # Host attribution is descriptive. PLET uses its original whole-host forcing
+    # and internal SDR only, without an additional downstream transfer.
+    split = impacts.merge(fields, on="pid", validate="m:m")
     split["host_piece_kg_yr"] = split.reduction_kg_yr * split.source_ha / split.host_ha
-    _close(split.groupby(KEYS).host_piece_kg_yr.sum(), ledger.groupby(KEYS).reduction_kg_yr.sum(),
+    _close(split.groupby(KEYS).host_piece_kg_yr.sum(), impacts.groupby(KEYS).reduction_kg_yr.sum(),
            "parcel pieces")
-    split["crop_kg_yr"] = split.reduction_kg_yr * split.candidate_ha / split.host_ha
-    split["tile_crop_kg_yr"] = split.reduction_kg_yr * split.tile_crop_ha / split.host_ha
-    # Isolate the credit for the deep pathway, a limiting connectivity case.
-    split["no_deep_kg_yr"] = split.crop_kg_yr.where(split.pathway != "deep subsurface", 0.)
-    by_huc = split.groupby(KEYS + ["huc12", "harsha_screen"], as_index=False)[
-        ["host_piece_kg_yr", "crop_kg_yr", "tile_crop_kg_yr", "no_deep_kg_yr"]].sum()
-    totals = by_huc.groupby(KEYS, as_index=False)[
-        ["host_piece_kg_yr", "crop_kg_yr", "tile_crop_kg_yr", "no_deep_kg_yr"]].sum()
+    group = KEYS + ["huc12", "harsha_screen"]
+    by_huc = split.groupby(group).host_piece_kg_yr.sum().to_frame()
+    plet = split.loc[split.formulation == "plet_rusle", group + ["reduction_kg_yr", "host_ha",
+                                                                "candidate_ha", "tile_crop_ha"]].copy()
+    plet["crop_kg_yr"] = plet.reduction_kg_yr * plet.candidate_ha / plet.host_ha
+    plet["tile_crop_kg_yr"] = plet.reduction_kg_yr * plet.tile_crop_ha / plet.host_ha
+    plet["no_deep_kg_yr"] = plet.crop_kg_yr  # PLET has no statistical deep path.
+    cols = ["crop_kg_yr", "tile_crop_kg_yr", "no_deep_kg_yr"]
+    combined = pd.concat([native[group + cols], plet[group + cols]], ignore_index=True)
+    by_huc = by_huc.join(combined.groupby(group)[cols].sum()).fillna(0.).reset_index()
+    totals = by_huc.groupby(KEYS, as_index=False)[["host_piece_kg_yr", *cols]].sum()
     stats = totals[totals.formulation == "statistical"].copy()
-    base = stats[stats.case == "control"].set_index(["cps", "pollutant"])
-    # Unflagged crop retains the original split, including where drainage is unknown.
-    screen = stats[stats.case.str.startswith("tile_")].copy()
-    control = base.reindex(pd.MultiIndex.from_frame(screen[["cps", "pollutant"]]))
-    screen["control_kg_yr"] = control.crop_kg_yr.to_numpy()
-    screen["mapped_kg_yr"] = (screen.control_kg_yr - control.tile_crop_kg_yr.to_numpy()
-                              + screen.tile_crop_kg_yr)
-    screen = screen[["case", "cps", "control_kg_yr", "crop_kg_yr", "mapped_kg_yr"]].rename(
-        columns={"crop_kg_yr": "all_crop_as_tiled_kg_yr"})
-    # Independent transfer experiments start at the same statistical field boundary.
-    stats["ceap_huc8_kg_yr"] = stats.crop_kg_yr * stats.pollutant.map(coefficients.ceap_ratio)
-    stats["one_day_kg_yr"] = stats.crop_kg_yr * stats.pollutant.map(coefficients.one_day_passage)
-    rows = []
-    for key, group in by_huc[by_huc.case == "control"].groupby(KEYS):
-        masses = group.groupby("harsha_screen").crop_kg_yr.sum().reindex(
-            ["upstream", "mixed", "bypass"], fill_value=0.)
-        for level in ("low_v", "central", "high_v"):
-            passage = coefficients.at[key[-1], level]
-            for via_lake in (False, True):
-                delta = lake_change(*masses, passage, via_lake)
-                _close(delta["downstream_kg_yr"] + delta["retained_change_kg_yr"],
-                       group.crop_kg_yr.sum(), "reservoir")
-                rows.append(dict(**dict(zip(KEYS, key)), coefficient=level, mixed_upstream=via_lake,
-                                 passage=passage, **delta))
+    rows, screen = [], []
+    for i, row in stats.iterrows():
+        case, pol, code = row.case, row.pollutant, row.cps
+        result = saved[case, pol, code, ""]
+        _close(row.crop_kg_yr, result["field"], "HUC crop sum")
+        _close(row.no_deep_kg_yr, saved[case, pol, code, "_no_deep"]["field"], "HUC deep exclusion")
+        _close(result["regional"], result["field"] * coefficients.at[pol, "ceap_ratio"], "regional link")
+        _close(result["reach"], result["field"] * coefficients.at[pol, "one_day_passage"], "stream link")
+        stats.at[i, "ceap_huc8_kg_yr"] = result["regional"]
+        stats.at[i, "one_day_kg_yr"] = result["reach"]
+        if case.startswith("tile_"):
+            screen.append(dict(case=case, cps=code, control_kg_yr=saved["control", pol, code, ""]["field"],
+                               all_crop_as_tiled_kg_yr=result["field"],
+                               mapped_kg_yr=saved[case, pol, code, "_mapped"]["field"]))
+        if case != "control":
+            continue
+        for level in LEVELS:
+            for via in (0, 1):
+                inlet, bypass = result[f"inlet_{via}"], result[f"bypass_{via}"]
+                dam = result[f"dam_{level}_{via}"]
+                downstream = result[f"downstream_{level}_{via}"]
+                _close(inlet + bypass, result["field"], "reservoir source partition")
+                _close(dam + bypass, downstream, "reservoir outlet partition")
+                _close(dam, inlet * coefficients.at[pol, level], "reservoir passage")
+                rows.append(dict(formulation=row.formulation, case=case, cps=code, pollutant=pol,
+                                 coefficient=level, mixed_upstream=bool(via), passage=coefficients.at[pol, level],
+                                 inlet_kg_yr=inlet, retained_change_kg_yr=inlet - dam, dam_kg_yr=dam,
+                                 bypass_kg_yr=bypass, downstream_kg_yr=downstream))
     return dict(huc_screen=areas, selected_fields=fields, factors=coefficients.reset_index(),
-                by_huc=by_huc, benefits=totals, tile_comparison=screen, transfers=stats,
+                by_huc=by_huc, benefits=totals, tile_comparison=pd.DataFrame(screen), transfers=stats,
                 harsha=pd.DataFrame(rows))

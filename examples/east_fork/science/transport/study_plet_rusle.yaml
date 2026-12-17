@@ -1,0 +1,18 @@
+schema_version: 1
+evaluation: evaluation_plet_rusle.yaml
+strategies:
+- name: cps_329
+  strategy: ../matched/strategy_329.yaml
+- name: cps_340
+  strategy: ../matched/strategy_340.yaml
+- name: cps_590
+  strategy: ../matched/strategy_590.yaml
+execution:
+  workers: 1
+  retention: detailed
+analysis:
+  analysis_mode: records
+plots:
+  metric: TP_export
+  kinds:
+  - distribution

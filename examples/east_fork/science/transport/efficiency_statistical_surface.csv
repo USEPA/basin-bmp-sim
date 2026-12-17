@@ -1,0 +1,28 @@
+cps,pollutant,pathway,value,units
+340,TN,surface,0.35,fraction
+340,TN,shallow subsurface,0.0,fraction
+340,TN,deep subsurface,0.0,fraction
+340,TP,surface,0.4,fraction
+340,TP,shallow subsurface,0.0,fraction
+340,TP,deep subsurface,0.0,fraction
+340,TSS,surface,0.6,fraction
+340,TSS,shallow subsurface,0.0,fraction
+340,TSS,deep subsurface,0.0,fraction
+329,TN,surface,0.15,fraction
+329,TN,shallow subsurface,0.0,fraction
+329,TN,deep subsurface,0.0,fraction
+329,TP,surface,0.5,fraction
+329,TP,shallow subsurface,0.0,fraction
+329,TP,deep subsurface,0.0,fraction
+329,TSS,surface,0.7,fraction
+329,TSS,shallow subsurface,0.0,fraction
+329,TSS,deep subsurface,0.0,fraction
+590,TN,surface,0.3,fraction
+590,TN,shallow subsurface,0.0,fraction
+590,TN,deep subsurface,0.0,fraction
+590,TP,surface,0.4,fraction
+590,TP,shallow subsurface,0.0,fraction
+590,TP,deep subsurface,0.0,fraction
+590,TSS,surface,0.05,fraction
+590,TSS,shallow subsurface,0.0,fraction
+590,TSS,deep subsurface,0.0,fraction
