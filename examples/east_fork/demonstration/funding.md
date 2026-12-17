@@ -9,7 +9,11 @@ ranking against no-till, use the [590 price experiment](nutrient_prices.md).
 To compare all three offer rules and the prior-use exclusions at selected
 590 payments, use the [24-program comparison](programs.md).
 
-## Run a small comparison
+For new studies, run the [framework funding comparison](../science/economics.md)
+with no experiment flag. It uses county fields as the fixed reference.
+The saved-offer workflow below also supports a statewide reference.
+
+## Revisit the saved-offer comparison
 
 From the repository root, choose a new output directory.
 

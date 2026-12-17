@@ -133,8 +133,8 @@ def _paired_ratios(gaps, table, contributions):
     return result.join(errors, on=gap_key, validate="one_to_one")
 
 
-def effectiveness(ledger, frames, schedules):
-    """Report buying power, cost per kg and the loss from choosing another practice.
+def comparison_tables(ledger, frames, schedules):
+    """Prepare signed contrasts, rank checks and block costs before attaching ratios.
 
     Parameters
     ----------
@@ -148,11 +148,28 @@ def effectiveness(ledger, frames, schedules):
     Returns
     -------
     tuple of pandas.DataFrame
-        Program estimates, practice contrasts and block-level audit trail.
+        Rankings, practice contrasts and block means for independent checks.
     """
     gaps, _, rankings = compare(frames, schedules, {})
     gaps = gaps.drop(columns=[c for c in gaps if c.endswith(("fresh_blocks", "precision_status", "target_mcse_kg_yr"))])
-    blocks = _block_means(ledger, frames)
+    return rankings, gaps, _block_means(ledger, frames)
+
+
+def cost_tables(rankings, gaps, blocks, schedules):
+    """Compute ratios and their paired errors from the supplied independent blocks.
+
+    Parameters
+    ----------
+    rankings, gaps, blocks : pandas.DataFrame
+        Rankings and contrasts with separate costs and signed effects by block.
+    schedules : dict
+        Selected payment and gross resource rates.
+
+    Returns
+    -------
+    tuple
+        Program costs, paired gaps and the independent blocks used in both.
+    """
     summary, terms = _ratios(blocks)
     table = rankings.merge(summary, on=KEY, validate="one_to_one", suffixes=("", "_check"))
     if len(table) != len(rankings) or not np.allclose(table.mean_avoided_kg_yr,
@@ -162,3 +179,23 @@ def effectiveness(ledger, frames, schedules):
     table["payment_usd_ac"] = [r["public_usd_ac"] for r in rates]
     table["gross_usd_ac"] = [r["resource_usd_ac"] for r in rates]
     return table, _paired_ratios(gaps, table, terms), blocks
+
+
+def effectiveness(ledger, frames, schedules):
+    """Summarize a saved review using its historical block costs and outcomes.
+
+    Parameters
+    ----------
+    ledger : pandas.DataFrame
+        Reconciled fixed and re-enrolled accounts.
+    frames : dict
+        Verified historical annual observations for each schedule.
+    schedules : dict
+        Selected payment and gross resource rates.
+
+    Returns
+    -------
+    tuple
+        Program estimates, practice contrasts and block-level audit trail.
+    """
+    return cost_tables(*comparison_tables(ledger, frames, schedules), schedules)

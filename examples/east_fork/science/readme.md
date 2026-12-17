@@ -6,6 +6,11 @@ The installed framework generates the inventories, evaluates them with
 the packaged statistical annual model and reports the results. Each
 study has one evaluation definition. A case can be run on its own.
 
+Use the [funding and decision comparison](economics.md) for the complete
+price experiment, [price preparation](price_inputs.md) to run selected
+studies directly, or [decision metrics](decision_metrics.md) to summarize
+completed studies without rerunning the model.
+
 For shorter experiments, the [crop controls](controls/readme.md)
 separate loading rates, pathways and susceptible phosphorus. The
 [grassed waterway](waterway/readme.md), [twelve-site comparison](load_contact/readme.md)

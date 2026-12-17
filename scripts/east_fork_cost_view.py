@@ -3,7 +3,7 @@
 import json
 
 
-def render(table, gaps, design, n_holdouts):
+def render(table, gaps, design, n_holdouts, *, native=False):
     """Embed the program and contrast results in a portable, filterable report.
 
     Parameters
@@ -14,6 +14,8 @@ def render(table, gaps, design, n_holdouts):
         Public budget and matched acreage limit from the original review.
     n_holdouts : int
         Count of external validation records, excluding all simulated outcomes.
+    native : bool, optional
+        Link the two native ledgers and distinguish fresh studies from historical reports.
 
     Returns
     -------
@@ -25,12 +27,28 @@ def render(table, gaps, design, n_holdouts):
                "mean_gross_usd", "mean_residual_usd", "mean_unspent_usd", "mean_avoided_kg_yr",
                "mcse_kg_yr", "forgone_kg_yr", "nonpositive_share", "public_usd_kg", "gross_usd_kg",
                "public_mcse_usd_kg", "gross_mcse_usd_kg", "ratio_status", "leads_all_pairs"]
+    if native:
+        metrics += ["target_kg_yr", "target_fraction", "affordable_fraction", "joint_fraction"]
     paired = ["left_cps", "right_cps", "mean_kg_yr", "mcse_kg_yr", "direction",
               "public_gap_usd_kg", "gross_gap_usd_kg", "public_gap_mcse_usd_kg", "gross_gap_mcse_usd_kg"]
     payload = [table[labels + metrics].to_json(orient="records", double_precision=15),
                gaps[labels + paired].to_json(orient="records", double_precision=15),
                json.dumps([design["public_budget_usd"], design["area_limit_acres"], n_holdouts], allow_nan=False)]
-    return _PAGE.replace("/*DATA*/", ",\n".join(payload).replace("<", r"\u003c"))
+    scope = " &nbsp; / &nbsp; FRAMEWORK STUDIES" if native else ""
+    links = ('<a href="fixed_treatment.csv">Fixed treatments</a> <a href="reenrollment.csv">New enrollment</a> '
+             '<a href="primary_tp.csv">Primary TP comparisons</a>' if native
+             else '<a href="plan_accounts.csv">Plan accounts</a>')
+    page = _PAGE.replace("<!--scope-->", scope).replace("<!--accounts-->", links)
+    page = page.replace("<!--targets-->", _TARGETS if native else "")
+    return page.replace("/*DATA*/", ",\n".join(payload).replace("<", r"\u003c"))
+
+
+_TARGETS = """<section><h2>Target and affordability</h2>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Practice</th><th>Target kg/yr</th>
+<th>Met target</th><th>Within budget</th><th>Met both</th></tr></thead><tbody id="targets"></tbody></table></div>
+<p>Shares come from the framework reports for the selected program. Matched land has no dollar cap.
+These example targets have no regulatory interpretation. Two independent blocks give only one degree
+of freedom for estimating Monte Carlo error.</p></section>"""
 
 
 _PAGE = r"""<!doctype html>
@@ -58,7 +76,7 @@ th{background:#eef4f4}tr>*:first-child{text-align:left}tbody th{background:white
 @media(max-width:600px){main{padding:14px}section{padding:12px}form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{main{padding:0}header a,nav{display:none}article,section{break-inside:avoid}.scroll{overflow:visible}}
 </style></head><body><main>
-<header><span>EAST FORK &nbsp; / &nbsp; FIVEMILE CREEK</span><a href="report.pdf">Open the PDF report</a></header>
+<header><span>EAST FORK &nbsp; / &nbsp; FIVEMILE CREEK<!--scope--></span><a href="report.pdf">Open the PDF report</a></header>
 <h1>Cost per kilogram avoided</h1>
 <p>Compare one crop year at the modeled crop source. Each practice has its own spending or acreage limit.</p>
 <noscript>Open the PDF or CSV files below to review results without JavaScript.</noscript>
@@ -82,6 +100,7 @@ Monte Carlo standard errors (MCSE) describe simulation precision. A dash indicat
 <p>Positive mass gaps favor the left practice. Negative cost gaps mean it costs less per kg.
 A mass lead requires a gap larger than two MCSEs with the same sign after omitting each block in turn.
 This check applies to avoided mass only. It cannot establish a lowest cost per kilogram.</p></section>
+<!--targets-->
 <section><h2>Mean enrollment and spending</h2><div class="scroll" tabindex="0"><table><thead><tr><th>Practice</th><th>Acres</th>
 <th>Public</th><th>Gross</th><th>Residual</th><th>Unspent</th></tr></thead><tbody id="accounts"></tbody></table></div>
 <p>Public payments determine enrollment under a budget. Matched land uses an acreage cap.
@@ -90,7 +109,7 @@ A negative residual means the payment exceeds the benchmark.
 Only the 590 payment varies across schedules. The synthetic fertilizer design stays the same.</p>
 <p id="validation"></p></section>
 <nav aria-label="Download data"><a href="cost_effectiveness.csv">All programs</a><a href="practice_gaps.csv">Paired gaps</a>
-<a href="plan_accounts.csv">Plan accounts</a><a href="schedules.json">Rates</a>
+<!--accounts--><a href="schedules.json">Rates</a>
 <a href="validation.csv">Validation</a><a href="holdout_template.csv">Holdout template</a></nav>
 </main><script>
 "use strict";
@@ -125,6 +144,7 @@ function update() {
     el("status").textContent = cap+" · "+first.draws+" draws per practice · "+first.blocks+" independent block"+(first.blocks === 1 ? ". " : "s. ")+
         (leader ? names[leader.cps]+" leads all paired mass comparisons." : "The highest mean reduction remains uncertain.")+note;
     for (const id of ["effects","accounts","pairs","costs"]) el(id).replaceChildren();
+    if (el("targets")) el("targets").replaceChildren();
     for (const r of rows) {
         const name = r.cps+" · "+names[r.cps], card = add(el("costs"),"article","");
         add(card,"h2",name);
@@ -140,6 +160,10 @@ function update() {
         const flags = {near_zero:"Near-zero reduction",adverse:"Adverse effect",one_block:"Single block. Precision unavailable.",
                        uncertain:"Imprecise reduction. Treat ratios with caution."};
         if (flags[r.ratio_status]) add(card,"p",flags[r.ratio_status]);
+        if (el("targets")) {
+            const share = x => x === null ? "—" : fmt(100*x)+"%";
+            row("targets",[name,fmt(r.target_kg_yr),share(r.target_fraction),share(r.affordable_fraction),share(r.joint_fraction)]);
+        }
         row("effects",[name,fmt(r.mean_avoided_kg_yr),fmt(r.mcse_kg_yr),fmt(r.forgone_kg_yr),fmt(100*r.nonpositive_share)+"%"]);
         row("accounts",[name,fmt(r.mean_acres),usd(r.mean_public_usd),usd(r.mean_gross_usd),usd(r.mean_residual_usd),usd(r.mean_unspent_usd)]);
     }

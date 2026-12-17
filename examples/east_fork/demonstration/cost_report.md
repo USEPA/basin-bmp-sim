@@ -7,7 +7,11 @@ source. Results cover no-till (329), cover crops (340) and nutrient
 management (590). Compare one pollutant at a time. The same spending
 can affect all three pollutants.
 
-## Run from a completed study
+The [framework comparison](../science/economics.md) produces cost
+reports directly with `--all-programs`. Use the [archive check](archive_check.md)
+to verify the original nine TP differences and 864 public ratios.
+
+## Run from a completed saved-offer study
 
 Choose a fresh directory outside the source. From the repository root
 with the package installed, run

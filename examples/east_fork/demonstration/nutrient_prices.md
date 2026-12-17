@@ -10,7 +10,11 @@ The budget programs can enroll different numbers of whole fields.
 Use the [24-program comparison](programs.md) to extend the county rate
 and two selected payments to area and drainage weighting.
 
-## Run the experiment
+For new field orders, use the [framework price experiment](../science/economics.md)
+with `--nutrient-prices`. The commands and results below refer to the
+original saved offers.
+
+## Revisit the saved-offer experiment
 
 For a quick check, run the following from the repository root with a
 fresh output directory. This builds a one-draw statewide reference and

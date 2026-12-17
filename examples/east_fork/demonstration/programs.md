@@ -5,10 +5,10 @@ fields receive offers first. Each alternative has its own $87,990 cap or
 a separate 1,400-acre limit by default. The land and money in different
 alternatives overlap. Compare them side by side and never add them up.
 
-For a new equal-budget comparison using the framework's own field
-selection and stopping rules, run the [standalone study](../equal_budget/readme.md).
-This 24-program workflow keeps its original paired offers for historical
-comparisons. Do not pool runs from the two selection methods.
+For new field orders, run the [framework comparison](../science/economics.md)
+with `--all-programs` or start with the [nine budget programs](../equal_budget/readme.md).
+The commands below retain the original paired offers for historical
+comparisons. Keep results from the two selection methods separate.
 
 ## The 24 alternatives
 

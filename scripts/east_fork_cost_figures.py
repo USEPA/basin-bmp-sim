@@ -195,7 +195,7 @@ def _differences(gaps):
     return ax.figure
 
 
-def write_figures(path, table, gaps, design, n_holdouts):
+def write_figures(path, table, gaps, design, n_holdouts, *, native=False):
     """Write a reproducible three-page vector review of the primary phosphorus comparison.
 
     Parameters
@@ -208,6 +208,8 @@ def write_figures(path, table, gaps, design, n_holdouts):
         Saved public and area constraints.
     n_holdouts : int
         Count of separately scored external records.
+    native : bool, optional
+        Label the fresh framework experiment and its independent block count.
     """
     cap = f"${design['public_budget_usd']:,.2f}"
     evidence = (f"For {n_holdouts} external records, see validation.csv for errors by evidence type and scope."
@@ -223,6 +225,8 @@ def write_figures(path, table, gaps, design, n_holdouts):
     pairs["mcse_kg_yr"] = pairs.mcse_kg_yr.astype(float)
     with rc_context({"font.size": 10.5, "pdf.fonttype": 42}), PdfPages(
             path, metadata={"Title": "Fivemile Creek | Program costs", "CreationDate": None}) as pdf:
-        pdf.savefig(_perspectives(programs, cap, evidence))
-        pdf.savefig(_funding(nutrient, cap))
-        pdf.savefig(_differences(pairs))
+        for page in (_perspectives(programs, cap, evidence), _funding(nutrient, cap), _differences(pairs)):
+            if native:
+                label = f"NEW STUDIES   /   {int(pairs.blocks.iloc[0])} BLOCKS"
+                page.axes[0].text(612, 32, label, ha="center", size=9, color=TEAL, weight="bold")
+            pdf.savefig(page)

@@ -15,6 +15,13 @@ to compare the same three practices on identical land and test how
 excluding prior users changes the reach of a fixed budget. Together
 the three native studies cover 24 program alternatives.
 
+Use the [funding and decision comparison](science/economics.md) to
+run those programs at three nutrient management payments. The installed
+framework selects and evaluates fields. Separate ledgers show the cost
+of keeping county fields and the enrollment each payment can support.
+The [archive check](demonstration/archive_check.md) reconstructs the
+original saved-offer results independently.
+
 Run the [scientific comparisons](science/readme.md) to test independent
 and clustered loads, pathway uncertainty and shallow phosphorus
 susceptibility with paired independent replications. Short waterway
@@ -27,8 +34,8 @@ reuse one 20-placement inventory. The [matched field studies](science/matched/re
 compare three practices on the same ten fields. The [model and transport controls](science/transport/readme.md)
 show how response coefficients, pathways and delivery affect the comparison.
 
-Use the [Fivemile demonstration](demonstration/readme.md) for the broader
-paired experiment. It prepares its own field orders to
+Use the [Fivemile demonstration](demonstration/readme.md) to revisit
+the original paired experiment. It prepares its own field orders to
 compare practices on identical land and under a common public budget.
 The standard study engine evaluates the same plans on several possible
 maps of field loads. The offline report includes separate experiments on
