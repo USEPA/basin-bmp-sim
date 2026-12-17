@@ -82,16 +82,17 @@ def verify_review(folder, required):
     """
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if manifest["inputs"] != check_inputs():
-        # Keep exact fingerprints for the earlier Fivemile studies. Cost 04
-        # changed the broader reference tables, leaving enrollment unchanged.
+        # Preserve exact Fivemile reviews from before the field and structural
+        # benchmark changes. Neither change affects crop enrollment.
         inputs = json.dumps(manifest["inputs"], sort_keys=True, separators=(",", ":"))
         fingerprint = sha256(inputs.encode()).hexdigest()
         statewide = "2b23a6984a249e2eb2694251f14d363e5a439edc20334d957379d7760f5e6938"
         cost_01_to_03 = "8a5acbd5efe97944ff9d8dd0d56f7cc5433e64aa8ed23aed259ac58b72a6b048"
+        cost_04 = "b40551d8c00e26d54f52b217645b01a6df960aeea93cdf50508d872b866e2cc4"
         run = manifest.get("pilot", manifest)
         original = (fingerprint == statewide and "design" in run
                     and "payment_schedule" not in run["design"] and "pricing" not in run)
-        if not original and fingerprint != cost_01_to_03:
+        if not original and fingerprint not in (cost_01_to_03, cost_04):
             raise ValueError("The installed input package differs from the saved run")
     for key in required:
         if key not in manifest["results"]:

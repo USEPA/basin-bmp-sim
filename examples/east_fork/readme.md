@@ -10,6 +10,8 @@ The [decision review](demonstration/decisions.md) compares the practice
 with the largest average reduction against the winner on each draw.
 The [connected wetland experiment](demonstration/wetland.md) traces
 untreated and bypassed loads to three reporting points.
+The [structural cost comparison](practices/structural_costs.md) prices
+the waterway and wetland footprints under seven Ohio designs.
 
 ```bash
 python -m scripts.east_fork_demo outputs/east_fork_demo

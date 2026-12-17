@@ -58,6 +58,15 @@ def test_earlier_cost_review(tmp_path):
     from scripts.east_fork_review import verify_review
 
     inputs = check_inputs()
+    manifest = tmp_path / "manifest.json"
+    for model in ("statistical", "plet_rusle"):
+        inputs[f"{model}/deterministic/bmp_cost.csv"] = "66a63c652b0a572392883a73b3ea1cebd947ce702213ecbc9820abc5adebbdba"
+        inputs[f"{model}/stochastic/bmp_cost.csv"] = "2db809db6337669c3b87d240f76e42b0ef0f57ec03dc4560e38e9cae0532b8d6"
+    inputs["evidence/baseline_files.csv"] = "722bc00253bfd4e02d16944ad0bfe0185218e350c5954c1a0c52ca4a080bfca0"
+    inputs["demonstration/inputs.csv"] = "78c81f2d67e6dbaff63a3a35bd6b8af92d2a6edb0d364895580ebad615d5672a"
+    manifest.write_text(json.dumps(dict(inputs=inputs, results={})))
+    verify_review(tmp_path, [])
+
     for mode in ("deterministic", "stochastic"):
         digest = inputs.pop(f"practices/legacy/{mode}.csv")
         for model in ("statistical", "plet_rusle"):
@@ -65,7 +74,6 @@ def test_earlier_cost_review(tmp_path):
     inputs["evidence/baseline_files.csv"] = "5553e1cf9cbfce9924f66d30b876d76b8ede8c04fc79b7382e5c7e48c5a5f871"
     inputs["evidence/decision_register.csv"] = "ff30d5022ae321fec3afe4670aaddc59bc5ba9609185bd2b99f94b9f216cd94a"
     inputs["demonstration/inputs.csv"] = "c71fb23e5586d76bab25a703588be61dda15360cfa1bd3ee54472813b46626ab"
-    manifest = tmp_path / "manifest.json"
     manifest.write_text(json.dumps(dict(inputs=inputs, results={})))
     verify_review(tmp_path, [])
     inputs["practices/cost_inputs.csv"] = "0" * 64

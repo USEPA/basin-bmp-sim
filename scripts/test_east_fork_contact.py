@@ -29,7 +29,17 @@ def test_waterway_mass_balance_and_persistent_contact(tmp_path):
     assert set(pd.read_csv(out / "contact.csv").landscape_seed) == set(seeds)
     assert rows.source_pid.eq("1553").all() and rows.inventory_sha256.nunique() == 1
     np.testing.assert_allclose(rows.buffer_area_ha, .10668)
-    np.testing.assert_allclose(rows.cost_usd, 746.76)
+    np.testing.assert_allclose(rows.cost_usd, 1039.88)
+    booked = pd.read_csv(out / "installation.csv")
+    assert len(booked) == 1 and booked.scenario.item() == 2
+    assert booked.gross_usd.item() == 1039.88 and booked.county_standard_usd.item() == 848.60
+    np.testing.assert_allclose(booked.linear_length_m * booked.width_m / 10000, booked.quantity_ha)
+    np.testing.assert_allclose(booked.portion_treated, .25)
+    legacy = run_contact(tmp_path / "legacy", land, seeds, scenario=None)
+    assert legacy.cost_usd.eq(746.76).all()
+    assert not legacy.inventory_sha256.equals(rows.inventory_sha256)
+    keep = rows.columns.difference(["cost_usd", "inventory_sha256"])
+    pd.testing.assert_frame_equal(rows[keep], legacy[keep], check_exact=True)
     np.testing.assert_allclose(rows.contributing_area_ha, .25)
     np.testing.assert_allclose(rows.outside_design_kg_yr, 187.5)
     np.testing.assert_allclose(rows.bypassed_kg_yr + rows.exposed_kg_yr, 62.5)

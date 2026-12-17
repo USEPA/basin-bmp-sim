@@ -34,7 +34,9 @@ are USD per treated field acre. Pages refer to the [Ohio scenario book](https://
 The other seven rows document four grassed waterway designs (412) per
 installed acre and three constructed wetland designs (656) per pool acre.
 The crop programs omit these rows. Their units differ from the upstream
-area draining to an installation.
+area draining to an installation. Use the [structural cost comparison](structural_costs.md)
+to price those seven designs on the modeled footprints and check which
+additional project expenses are still unknown.
 
 The scenario descriptions determine which operations the comparison can represent.
 

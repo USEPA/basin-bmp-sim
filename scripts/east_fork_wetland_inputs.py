@@ -1,7 +1,6 @@
 """Prepare two small, replayable annual wetland experiments."""
 
 from contextlib import closing
-import shutil
 import sqlite3
 
 import geopandas as gpd
@@ -16,6 +15,7 @@ from scripts.east_fork_framework_inputs import _stochastic_parcels
 from scripts.east_fork_landscape import CRS, HA
 from scripts.east_fork_practice_study import _geometry
 from scripts.east_fork_source_transfer import STAT
+from scripts.east_fork_structure_prices import write_prices
 
 
 DELIVERY = {"TN": .8, "TP": .8, "TSS": .6}
@@ -89,27 +89,30 @@ def _package(folder, land, host, lower, upper):
     return sites
 
 
-def _strategy(folder):
+def _strategy(folder, *, scenario=2):
     """Specify a single design before loading or contact is sampled.
 
     Parameters
     ----------
     folder : pathlib.Path
         GeoPackage input directory.
+    scenario : int or None
+        FY 2025 pool design, or None to reproduce the original prices.
 
     Returns
     -------
     dict
         Standard physical strategy for a single eligible host.
     """
-    shutil.copyfile(STAT / "bmp_cost.csv", folder / "bmp_cost.csv")
+    write_prices(folder, 656, scenario)
+    # Only the unit price is fixed. The connected design needs the upstream network.
     return dict(schema_version=1, base_seed=1, n_realizations=1, max_placements=1,
                 deterministic_design=False, practices=[dict(cps=656, weight=1)], cost_table="bmp_cost.csv",
                 parcel_source=dict(path="parcels.gpkg", domain_path="domain.gpkg",
                                    downstream_table="parcel_down", eligibility_table="bmp_eligibility"))
 
 
-def build_inputs(folder, network, upper, seeds, *, variable_loads):
+def build_inputs(folder, network, upper, seeds, *, variable_loads, scenario=2):
     """Book one design, then vary only hydraulic contact across studies.
 
     Parameters
@@ -124,6 +127,8 @@ def build_inputs(folder, network, upper, seeds, *, variable_loads):
         Paired landscape identifiers.
     variable_loads : bool
         Use mean-matched aggregate curves and include both stochastic contact cases.
+    scenario : int or None
+        FY 2025 pool design, or None for the archived components.
 
     Returns
     -------
@@ -133,7 +138,7 @@ def build_inputs(folder, network, upper, seeds, *, variable_loads):
     land, host, lower = network
     sites = _package(folder, land, host, lower, upper)
     source, = sites.loc[sites.pid_down == upper, "pid"]
-    (folder / "strategy.yaml").write_text(yaml.safe_dump(_strategy(folder)), encoding="utf-8")
+    (folder / "strategy.yaml").write_text(yaml.safe_dump(_strategy(folder, scenario=scenario)), encoding="utf-8")
     generate_inventories(folder / "strategy.yaml", folder / "inventory")
     if variable_loads:
         _stochastic_parcels(folder)

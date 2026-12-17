@@ -64,24 +64,14 @@ def validate_selection(payment_schedule, nutrient_scenario):
         raise ValueError("The statewide reproduction requires nutrient scenario 370")
 
 
-def resolve_pricing(payment_schedule=DEFAULT_SCHEDULE, nutrient_scenario=370):
-    """Read one versioned cost table and select the three field designs.
-
-    Parameters
-    ----------
-    payment_schedule : str
-        FY2025 EQIP rate column. The historical statewide series covers only
-        the original three designs.
-    nutrient_scenario : int
-        370 for synthetic fertilizer or 369 for a price-only sensitivity.
+def design_table():
+    """Load and validate the shared field and structural design schedule.
 
     Returns
     -------
-    dict
-        JSON-ready rates and source information shared by field selection,
-        inventory publication and the saved run description.
+    tuple
+        Example-relative source path, newline-normalized bytes and checked table.
     """
-    validate_selection(payment_schedule, nutrient_scenario)
     source = "practices/cost_inputs.csv"
     raw = (ROOT / source).read_bytes().replace(b"\r\n", b"\n")
     text_fields = ("design", "quantity", "s46_page", "brown_page", "clermont_page")
@@ -110,7 +100,28 @@ def resolve_pricing(payment_schedule=DEFAULT_SCHEDULE, nutrient_scenario=370):
             or table[list(SCHEDULES)].gt(table.resource_usd_ac, axis=0).any().any()
             or not np.allclose(table.typical_usd / table.typical_ac, table.resource_usd_ac, rtol=0, atol=.005)):
         raise ValueError("Check Ohio scenarios, typical totals and FY2025 rates")
+    return source, raw, table
 
+
+def resolve_pricing(payment_schedule=DEFAULT_SCHEDULE, nutrient_scenario=370):
+    """Read one versioned cost table and select the three field designs.
+
+    Parameters
+    ----------
+    payment_schedule : str
+        FY2025 EQIP rate column. The historical statewide series covers only
+        the original three designs.
+    nutrient_scenario : int
+        370 for synthetic fertilizer or 369 for a price-only sensitivity.
+
+    Returns
+    -------
+    dict
+        JSON-ready rates and source information shared by field selection,
+        inventory publication and the saved run description.
+    """
+    validate_selection(payment_schedule, nutrient_scenario)
+    source, raw, table = design_table()
     rates = {}
     for cps, scenario in ((329, 1), (340, 1), (590, nutrient_scenario)):
         rows = table[(table.cps == cps) & (table.scenario == scenario)]

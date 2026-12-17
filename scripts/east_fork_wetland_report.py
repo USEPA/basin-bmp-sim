@@ -140,7 +140,7 @@ def _comparison(outcomes, contact):
     count = lower.landscape_id.nunique()
     scope = "Results for 1 matched landscape" if count == 1 else f"Means for {count:,} matched landscapes"
     ax = _page(2, "How much of the load reaches the wetland?",
-               f"{scope}. All six cases use the same wetland inventory at a fixed cost of ${lower.cost_usd.iloc[0]:,.2f}.")
+               f"{scope}. All six cases use the same wetland inventory. Gross pool cost is ${lower.cost_usd.iloc[0]:,.2f}.")
     ax.text(36, 132, "Contact assumption", size=12, color=INK, weight="bold")
     ax.text(207, 132, "Nitrogen at 1365", size=12, color=INK, weight="bold")
     ax.text(457, 132, "Avoided at 1374 (kg/yr)", size=12, color=INK, weight="bold")

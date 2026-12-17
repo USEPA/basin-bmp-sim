@@ -19,7 +19,11 @@ the [single-waterway design and conditional efficiency](readme.md#surface-sedime
 One quarter of the unit's surface TSS enters the design. The assumed
 efficiency is 40% of contacting sediment, with no placement failures. Load
 rates follow the pilot's stochastic curve with an expected 250 kg/ha/yr.
-All cases use the same saved installations and prices.
+All cases use the same saved installations and prices. The
+[waterway cost comparison](../practices/structural_costs.md) records
+one row per site in `installation.csv`. Sum these 12 rows once for the
+inventory cost. The same host can also appear in the single-site
+experiment, so keep the two experiments separate.
 
 On each map, assign 12 equally spaced contact fractions from zero to one
 once each. This gives a mean of 0.50 across sites in every case.

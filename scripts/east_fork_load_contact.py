@@ -9,7 +9,7 @@ import pandas as pd
 from basin_bmp_sim.common.random_streams import scoped_rng
 from basin_bmp_sim.execution.study import run_study
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
-from scripts.east_fork_contact import waterway_inputs, waterway_rows, waterway_study
+from scripts.east_fork_contact import installations, waterway_inputs, waterway_rows, waterway_study
 from scripts.east_fork_sources import _close
 
 
@@ -48,7 +48,7 @@ def _assign(case, seed, pids, design):
     return dict(zip(pids, fractions.tolist(), strict=True))
 
 
-def run_load_contact(output, land, landscape_seeds):
+def run_load_contact(output, land, landscape_seeds, *, scenario=2):
     """Compare three contact assignments on the same installations and sediment maps.
 
     Parameters
@@ -59,6 +59,8 @@ def run_load_contact(output, land, landscape_seeds):
         Projected Fivemile crop units with integer parent IDs.
     landscape_seeds : iterable of int
         Distinct seeds, one per persistent map.
+    scenario : int or None
+        Ohio price case or legacy reproduction.
 
     Returns
     -------
@@ -79,7 +81,7 @@ def run_load_contact(output, land, landscape_seeds):
     output.mkdir()
     inputs = output / "inputs"
     inputs.mkdir()
-    formulation = waterway_inputs(inputs, sites, variable_loads=True)
+    formulation = waterway_inputs(inputs, sites, variable_loads=True, scenario=scenario)
     summaries, routes = [], []
     for level, seed in enumerate(seeds, 1):
         design, removal = {}, {}
@@ -115,6 +117,7 @@ def run_load_contact(output, land, landscape_seeds):
     summary = pd.DataFrame(summaries)
     if summary.inventory_sha256.nunique() != 1 or summary.cost_usd.nunique() != 1:
         raise ValueError("Waterway installations or prices changed across comparisons")
+    installations(output, result.inventories[1]["placements"], scenario)
     summary.to_csv(output / "load_contact.csv", index=False)
     pd.DataFrame(routes).to_csv(output / "load_contact_routes.csv", index=False)
     return summary

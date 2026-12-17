@@ -8,18 +8,18 @@ from tempfile import TemporaryDirectory
 
 import pandas as pd
 
-from basin_bmp_sim.common.money import cents_usd, placement_cents
 from basin_bmp_sim.execution.study import run_study
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from scripts.east_fork_contact import CONDITIONAL_REMOVAL
 from scripts.east_fork_pilot_plans import Design
 from scripts.east_fork_sources import _close
+from scripts.east_fork_structure_prices import check_price
 from scripts.east_fork_wetland_inputs import CONTACTS, DELIVERY, FIXED_CASES, benchmark_network, build_inputs
 from scripts.east_fork_wetland_network import east_fork_network
 from scripts.east_fork_wetland_report import write_wetland_report
 
 
-def _check_design(placement, sites):
+def _check_design(placement, sites, *, scenario=2):
     """Check the physical inventory against the complete upstream footprint.
 
     Parameters
@@ -28,6 +28,8 @@ def _check_design(placement, sites):
         The one saved wetland installation.
     sites : pandas.DataFrame
         Projected areas, links and group membership.
+    scenario : int or None
+        Selected FY 2025 pool design, or None for legacy prices.
 
     Returns
     -------
@@ -48,8 +50,8 @@ def _check_design(placement, sites):
     _close([t["fraction"] for t in treated], 1., "complete wetland design coverage")
     _close([area * (1 + meta["catchment_to_wetland_ratio"]), design["cost_quantity_ha"]],
            [total, area], "wetland area and capacity")
-    _close(placement["cost_usd"], cents_usd(placement_cents([(14000, area), (8000, area)])), "booked wetland cost")
-    return dict(wetland_ha=area, contributing_ha=total, cost_usd=placement["cost_usd"])
+    price = check_price(placement, scenario)
+    return dict(host_pid=placement["pid"], contributing_ha=total, **price)
 
 
 def _check_routes(sites, case, record, seed):
@@ -152,7 +154,7 @@ def _balances(sites, record, masses, routes, common):
     return contacts, outcomes
 
 
-def _evaluate(folder, network, upper, seeds, *, variable_loads):
+def _evaluate(folder, network, upper, seeds, *, variable_loads, scenario=2):
     """Run a matched experiment and retain its auditable mass ledgers.
 
     Parameters
@@ -167,12 +169,14 @@ def _evaluate(folder, network, upper, seeds, *, variable_loads):
         Paired landscape seeds.
     variable_loads : bool
         Use the Fivemile distributions instead of the fixed benchmark rates.
+    scenario : int or None
+        Pool rate applied once to the generated wetland footprint.
     """
     if not seeds or len(set(seeds)) != len(seeds):
         raise ValueError("Expected distinct wetland landscape seeds")
     inputs = folder / "inputs"
     inputs.mkdir()
-    sites, cases = build_inputs(inputs, network, upper, seeds, variable_loads=variable_loads)
+    sites, cases = build_inputs(inputs, network, upper, seeds, variable_loads=variable_loads, scenario=scenario)
     sites.to_csv(folder / "sites.csv", index=False)
     contact, outcomes, exposure, sources = [], [], [], []
     reference = {}
@@ -181,7 +185,11 @@ def _evaluate(folder, network, upper, seeds, *, variable_loads):
         run_study(inputs / f"study_{case}.yaml", folder / case)
         results = load_retained_stream_results(folder / case / "runs/wetland")
         placement, = results.inventories[1]["placements"]
-        physical = _check_design(placement, sites)
+        installation = _check_design(placement, sites, scenario=scenario)
+        if case == cases[0]:
+            pd.DataFrame([installation]).to_csv(folder / "installation.csv", index=False)
+        physical = dict(wetland_ha=installation["quantity_ha"], contributing_ha=installation["contributing_ha"],
+                        cost_usd=installation["gross_usd"])
         seen = set()
         for record in results.records:
             index = record["parameter_set_id"]
@@ -209,7 +217,7 @@ def _evaluate(folder, network, upper, seeds, *, variable_loads):
         pd.DataFrame(data).to_csv(folder / f"{name}.csv", index=False)
 
 
-def run(output, design=Design()):
+def run(output, design=Design(), *, scenario=2):
     """Check the hectare benchmark before running the connected Fivemile example.
 
     Parameters
@@ -218,6 +226,8 @@ def run(output, design=Design()):
         Fresh review directory.
     design : Design
         Only landscape count and root seed apply to this experiment.
+    scenario : int or None
+        Choose dense (1), light (2), natural (12) or archived (None) pool pricing.
     """
     output = Path(output).resolve()
     if output.exists():
@@ -227,8 +237,9 @@ def run(output, design=Design()):
         stage = Path(temp) / "wetland"
         benchmark = stage / "benchmark"
         benchmark.mkdir(parents=True)
-        _evaluate(benchmark, benchmark_network(), 102, [design.landscape_seeds[0]], variable_loads=False)
-        _evaluate(stage, east_fork_network(), 1341, design.landscape_seeds, variable_loads=True)
+        _evaluate(benchmark, benchmark_network(), 102, [design.landscape_seeds[0]],
+                  variable_loads=False, scenario=scenario)
+        _evaluate(stage, east_fork_network(), 1341, design.landscape_seeds, variable_loads=True, scenario=scenario)
         write_wetland_report(stage)
         stage.rename(output)
 
@@ -239,8 +250,13 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--landscapes", type=int, default=Design.landscapes)
     parser.add_argument("--seed", type=int, default=Design.seed)
+    rates = parser.add_mutually_exclusive_group()
+    rates.add_argument("--scenario", type=int, choices=(1, 2, 12), default=2,
+                       help="FY 2025 pool price for dense (1), light (2, default) or natural (12) cover")
+    rates.add_argument("--legacy-costs", action="store_true", help="use archived wetland prices")
     args = parser.parse_args()
-    run(args.output, Design(landscapes=args.landscapes, seed=args.seed))
+    run(args.output, Design(landscapes=args.landscapes, seed=args.seed),
+        scenario=None if args.legacy_costs else args.scenario)
     print(f"Open {args.output / 'index.html'}")
 
 

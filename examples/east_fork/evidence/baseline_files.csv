@@ -1,6 +1,6 @@
 path,role,decision_ids,sha256
 plet_rusle/deterministic/animal_operations.gpkg,study input,D14,54c54b38658069acb79213cb2daaff2c34131caee406a1987db70ce3ed550df6
-plet_rusle/deterministic/bmp_cost.csv,study input,D23 D26,66a63c652b0a572392883a73b3ea1cebd947ce702213ecbc9820abc5adebbdba
+plet_rusle/deterministic/bmp_cost.csv,study input,D23 D26,06d91e74a0eefa57c497ea07851b28a022f7f06621477076a15080e713c18525
 plet_rusle/deterministic/bmp_efficiency.csv,study input,D18 D19 D20 D21 D22 D25,6cc49cd84856b7584722546efa719e5f8f62bb87e7917f4c6a063e865b4c3cc0
 plet_rusle/deterministic/domain.gpkg,study input,D05 D06 D15,30955708889902529f45743149f024b55e21cef97c6a6a7975f2dd32259173da
 plet_rusle/deterministic/evaluation.yaml,study input,D01 D04 D22 D26 D27 D29 D30 D31,ce5adc54b09d5f1a78ecc2e59ae205b44c1475eb1008a1b1fd27b9942d9b9714
@@ -16,7 +16,7 @@ plet_rusle/reference/EastFork_plet_inputs.xlsx,rebuild and delivery,D02 D12 D13 
 plet_rusle/reference/afo_concentration.gpkg,reference,D14,370c4b9820e329aa6f3f6aaf4a112f63056be87d325ce7a2406c64647bb52de8
 plet_rusle/reference/grass_buffer_efficiencies.csv,reference,D28,555b55d85fe4d246732e563d3d834f439bb74fe5b2e53b3fa9c48d7976517709
 plet_rusle/stochastic/animal_operations.gpkg,study input,D14,a55723323f784004aac2ba8d1b5233a4218db1ff1e1b8b47f6f24421d2951eed
-plet_rusle/stochastic/bmp_cost.csv,study input,D23 D26,2db809db6337669c3b87d240f76e42b0ef0f57ec03dc4560e38e9cae0532b8d6
+plet_rusle/stochastic/bmp_cost.csv,study input,D23 D26,06d91e74a0eefa57c497ea07851b28a022f7f06621477076a15080e713c18525
 plet_rusle/stochastic/bmp_efficiency.csv,study input,D18 D19 D20 D21 D22 D25,12b47704c37539d7f717401647e5f3b21afb60d4952b1938764a10692dac9eee
 plet_rusle/stochastic/domain.gpkg,study input,D05 D06 D15,30955708889902529f45743149f024b55e21cef97c6a6a7975f2dd32259173da
 plet_rusle/stochastic/evaluation.yaml,study input,D01 D04 D22 D26 D27 D29 D30 D31,92c5423fdc31020a738975bb9fac22ee50ecd56a1241b0e1269ee5b63d133216
@@ -29,7 +29,7 @@ plet_rusle/stochastic/parcels.gpkg,study input,D02 D05 D06 D07 D08 D09 D12 D13 D
 plet_rusle/stochastic/reference/BMP Efficiency References Doc 082023.pdf,reference,D18 D19 D20 D21,35690e7b5a2785a635cc9115fc017783a6a9d6d50f3af16f1fea1f5c99d9c83a
 plet_rusle/stochastic/study.yaml,study input,D01 D04 D08 D21 D23 D24 D26 D27,9ecbe24551b11c195bc9fac3f47f466d0f8cf348030b86715c7d32de69335144
 statistical/deterministic/animal_operations.gpkg,study input,D14,5ac56b4c332fdc450521d2488fb539b5ca8ff621abad042107cc8283a5f578f5
-statistical/deterministic/bmp_cost.csv,study input,D23 D26,66a63c652b0a572392883a73b3ea1cebd947ce702213ecbc9820abc5adebbdba
+statistical/deterministic/bmp_cost.csv,study input,D23 D26,06d91e74a0eefa57c497ea07851b28a022f7f06621477076a15080e713c18525
 statistical/deterministic/bmp_efficiency.csv,study input,D18 D19 D20 D21 D22 D25,bb73463251764862563b07e6117f057a33131599cfcde67aae3dd638ae7af261
 statistical/deterministic/domain.gpkg,study input,D05 D06 D15,30955708889902529f45743149f024b55e21cef97c6a6a7975f2dd32259173da
 statistical/deterministic/evaluation.yaml,study input,D01 D04 D22 D26 D27 D29 D30 D31,9fa2cdf0472fe7385b3d8d160b305742eb2df961e0a1d36a0d25f18ea1610fc8
@@ -43,7 +43,7 @@ statistical/deterministic/strategies/cover_10.yaml,study input,D08 D23 D24 D26,0
 statistical/deterministic/strategies/cover_20.yaml,study input,D08 D23 D24 D26,749bf4762f19c340c071ddf501db3bc809d144873869ef2800871e4d4d938f40
 statistical/deterministic/study.yaml,study input,D01 D04 D08 D21 D23 D24 D26 D27,e76d08b28f671ed023cb54ab31ae33a3bc7306773f746fef80587de7a08427af
 statistical/stochastic/animal_operations.gpkg,study input,D14,69d4aafb17ecf750da9308c61c3448ca4dd7b631157f5a949b15c478a55569bc
-statistical/stochastic/bmp_cost.csv,study input,D23 D26,2db809db6337669c3b87d240f76e42b0ef0f57ec03dc4560e38e9cae0532b8d6
+statistical/stochastic/bmp_cost.csv,study input,D23 D26,06d91e74a0eefa57c497ea07851b28a022f7f06621477076a15080e713c18525
 statistical/stochastic/bmp_efficiency.csv,study input,D18 D19 D20 D21 D22 D25,72cb92ebb395960cb43ce5546c9ad6b45744ded2271e02a33c0278a15aa4de55
 statistical/stochastic/domain.gpkg,study input,D05 D06 D15,30955708889902529f45743149f024b55e21cef97c6a6a7975f2dd32259173da
 statistical/stochastic/evaluation.yaml,study input,D01 D04 D22 D26 D27 D29 D30 D31,6482cb5ac3f2cb60d449bfad448989570c8979322d776d19f0bad4edede6d826

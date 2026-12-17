@@ -36,7 +36,16 @@ def test_paired_waterway_loads(tmp_path):
     assert len(summary) == len(CASES) * len(seeds)
     assert set(pd.read_csv(out / "load_contact.csv").landscape_seed) == set(seeds)
     assert summary.inventory_sha256.nunique() == 1
-    np.testing.assert_allclose(summary.cost_usd, 3 * 746.76)
+    np.testing.assert_allclose(summary.cost_usd, 3 * 1039.88)
+    prices = pd.read_csv(out / "installation.csv")
+    assert len(prices) == 3 and prices.host_pid.is_unique
+    np.testing.assert_allclose(prices.gross_usd.sum(), summary.cost_usd)
+    alternate = run_load_contact(tmp_path / "checks", land, seeds, scenario=10)
+    np.testing.assert_allclose(alternate.cost_usd, 3 * 1981.92)
+    changed = pd.read_csv(tmp_path / "checks/load_contact_routes.csv")
+    original = pd.read_csv(out / "load_contact_routes.csv")
+    keep = original.columns.difference(["cost_usd", "inventory_sha256"])
+    pd.testing.assert_frame_equal(changed[keep], original[keep], check_exact=True)
     np.testing.assert_allclose(summary.mean_contact, .5)
     np.testing.assert_allclose(summary.design_kg_yr, .25 * summary.eligible_kg_yr)
     np.testing.assert_allclose(summary.design_kg_yr, summary.exposed_kg_yr + summary.bypassed_kg_yr)

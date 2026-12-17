@@ -81,10 +81,13 @@ seed 1 gives a 2.399 ha wetland within the 10.044 ha host. We check
 that the area times one plus the saved catchment ratio covers all
 45.85 ha and that each contributing parcel has a design fraction of one.
 This checks area coverage only. Hydraulic capacity requires site data.
-The [control price table](../statistical/deterministic/bmp_cost.csv)
-assigns $14,000/ha for earthwork and $8,000/ha for vegetation. The
-booked $52,778.33 excludes other works, operation and maintenance, and
-land costs. It is unsuitable for a site budget or a payment comparison.
+For pricing, treat the modeled footprint as the pool. The [FY 2025
+light planting scenario](../practices/structural_costs.md) assigns
+$11,715.99 per pool acre, or $69,453.51 once for the connected wetland.
+The estimate excludes other works, operation, maintenance and land.
+Use `--scenario 12` for earthwork alone or `--scenario 1` for dense
+planting. Use `--legacy-costs` to reproduce the earlier $52,778.33.
+All three options retain the same four contributing parcels.
 
 ## Change only contact
 

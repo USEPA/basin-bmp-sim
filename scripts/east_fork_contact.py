@@ -3,7 +3,6 @@
 from contextlib import closing
 from math import fsum
 from pathlib import Path
-import shutil
 import sqlite3
 
 import pandas as pd
@@ -16,6 +15,7 @@ from scripts.east_fork_framework_inputs import _stochastic_parcels
 from scripts.east_fork_practice_study import _geometry
 from scripts.east_fork_source_transfer import STAT
 from scripts.east_fork_sources import _close
+from scripts.east_fork_structure_prices import check_price, write_prices
 
 
 # The last three cases have the same population mean, 0.8 * 0.625 = 0.5.
@@ -28,7 +28,7 @@ CONTACT = {
 CONDITIONAL_REMOVAL = .4
 
 
-def _inputs(folder, land, seeds):
+def _inputs(folder, land, seeds, *, scenario=2):
     """Save one deterministic inventory and vary only its surface TSS contact.
 
     Parameters
@@ -39,15 +39,32 @@ def _inputs(folder, land, seeds):
         Projected crop units with parent IDs.
     seeds : list of int
         Distinct landscape seeds shared by all five contact assumptions.
+    scenario : int or None
+        Ohio price case or legacy reproduction.
     """
-    # Choose the median area without consulting any simulated flow or load.
-    ranked = land.assign(area_m2=land.area).sort_values(["area_m2", "pid"])
-    formulation = waterway_inputs(folder, ranked.iloc[[len(ranked) // 2]])
+    formulation = waterway_inputs(folder, median_site(land), scenario=scenario)
     for case, fraction in CONTACT.items():
         waterway_study(folder, case, seeds, formulation, [dict(fraction=fraction)])
 
 
-def waterway_inputs(folder, sites, *, variable_loads=False):
+def median_site(land):
+    """Select by area before any load or contact draw.
+
+    Parameters
+    ----------
+    land : geopandas.GeoDataFrame
+        Fivemile crop units in projected coordinates.
+
+    Returns
+    -------
+    geopandas.GeoDataFrame
+        Single median-ranked unit with ties ordered by parent ID.
+    """
+    ranked = land.assign(area_m2=land.area).sort_values(["area_m2", "pid"])
+    return ranked.iloc[[len(ranked) // 2]]
+
+
+def waterway_inputs(folder, sites, *, variable_loads=False, scenario=2):
     """Book a single inventory before assigning loads or contact fractions.
 
     Parameters
@@ -58,6 +75,8 @@ def waterway_inputs(folder, sites, *, variable_loads=False):
         One predetermined installation per projected crop unit.
     variable_loads : bool
         Use the pilot's mean-matched TSS quantile curve instead of a fixed rate.
+    scenario : int or None
+        Ohio price case or legacy reproduction.
 
     Returns
     -------
@@ -71,7 +90,7 @@ def waterway_inputs(folder, sites, *, variable_loads=False):
         parcels = "parcels_stochastic.gpkg"
     with closing(sqlite3.connect(folder / parcels)) as db, db:
         db.execute("DELETE FROM input_pollutant_load_rate WHERE pollutant != 'TSS'")
-    shutil.copyfile(STAT / "bmp_cost.csv", folder / "bmp_cost.csv")
+    write_prices(folder, 412, scenario)
     # Keep East Fork's strategy seed 42 and evaluation seed 901 fixed.
     strategy = dict(
         schema_version=1, base_seed=42, n_realizations=1, max_placements=len(sites),
@@ -173,7 +192,28 @@ def waterway_rows(case, record, placements):
     return rows
 
 
-def run_contact(output, land, landscape_seeds):
+def installations(output, placements, scenario):
+    """Publish one cost per waterway, separate from repeated annual measurements.
+
+    Parameters
+    ----------
+    output : pathlib.Path
+        Contact experiment folder.
+    placements : list of dict
+        Saved installations common to the annual study cases.
+    scenario : int or None
+        Selected price case.
+    """
+    rows = []
+    for placement in placements:
+        meta = placement["design"]["metadata"]
+        rows.append(dict(host_pid=placement["pid"], linear_length_m=meta["linear_length_m"],
+                         width_m=meta["width_m"], portion_treated=meta["portion_treated"],
+                         contributing_ha=meta["contributing_area_ha"], **check_price(placement, scenario)))
+    pd.DataFrame(rows).to_csv(output / "installation.csv", index=False)
+
+
+def run_contact(output, land, landscape_seeds, *, scenario=2):
     """Run five matched waterway studies and export the diagnostic mass balance.
 
     Parameters
@@ -184,6 +224,8 @@ def run_contact(output, land, landscape_seeds):
         Projected Fivemile crop footprints with parent parcel IDs.
     landscape_seeds : iterable of int
         One or more landscape seeds, reused to sample hydraulic contact.
+    scenario : int or None
+        Ohio price case or legacy reproduction.
 
     Returns
     -------
@@ -197,7 +239,7 @@ def run_contact(output, land, landscape_seeds):
     output.mkdir()
     inputs = output / "inputs"
     inputs.mkdir()
-    _inputs(inputs, land, seeds)
+    _inputs(inputs, land, seeds, scenario=scenario)
     rows = []
     for case in CONTACT:
         run_study(inputs / f"study_{case}.yaml", output / case)
@@ -209,5 +251,6 @@ def run_contact(output, land, landscape_seeds):
             or data.design_kg_yr.nunique() != 1 or len(data) != len(CONTACT) * len(seeds)
             or any(set(group.landscape_seed) != set(seeds) for _, group in data.groupby("case"))):
         raise ValueError("Waterway design, costs, sediment supply or landscape pairing changed")
+    installations(output, results.inventories[1]["placements"], scenario)
     data.to_csv(output / "contact.csv", index=False)
     return data

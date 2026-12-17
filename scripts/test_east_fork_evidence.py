@@ -12,6 +12,7 @@ import pytest
 import yaml
 
 from scripts.east_fork_practice_costs import resolve_pricing
+from scripts.east_fork_structure_prices import prices
 from scripts.east_fork_studies import STUDIES
 
 
@@ -182,13 +183,15 @@ def test_cover_example():
 
 
 def test_field_cost_references():
-    """Every study uses one complete S45 benchmark per field and keeps structural inputs."""
+    """Check one complete benchmark per field or installation, leaving CPS 313 unpriced."""
     rates = resolve_pricing()["rates"]
+    for cps in (412, 656):
+        design = prices(cps, 2)
+        rates[str(cps)] = dict(design, resource_usd_ha=design["components_usd_ha"]["fy25_s45_scenario_2"])
     for relative, _, _ in STUDIES.values():
         folder = EXAMPLE / relative
         current = _rows(folder / "bmp_cost.csv")
-        legacy = _rows(EXAMPLE / "practices/legacy" / f"{folder.name}.csv")
-        assert [r for r in current if r["cps"] not in rates] == [r for r in legacy if r["cps"] not in rates]
+        assert len(current) == 5 and all(row["cps"] != "313" for row in current)
         for code, rate in rates.items():
             row, = [r for r in current if r["cps"] == code]
             assert row["unit"] == "USD/ha"

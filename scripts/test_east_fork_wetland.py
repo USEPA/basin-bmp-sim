@@ -6,9 +6,11 @@ import pytest
 import yaml
 
 from basin_bmp_sim.execution.study import run_study
+from basin_bmp_sim.outputs.inventories import inventory_source, read_inventory
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from scripts.east_fork_pilot_plans import Design
 from scripts.east_fork_wetland import _balances, _check_design, _check_routes, run
+from scripts.east_fork_wetland_inputs import benchmark_network, build_inputs
 
 
 @pytest.fixture(scope="module")
@@ -39,7 +41,10 @@ def test_hand_calculation(review):
         Generated studies.
     """
     frame = pd.read_csv(review / "benchmark/outcomes.csv")
-    assert len(frame) == 36 and frame.cost_usd.eq(22000.).all()
+    assert len(frame) == 36 and frame.cost_usd.eq(28950.84).all()
+    pool = pd.read_csv(review / "benchmark/installation.csv").iloc[0]
+    assert pool.quantity_ha == 1. and pool.contributing_ha == 3. and pool.scenario == 2
+    assert (pool.gross_usd, pool.county_standard_usd, pool.county_hu_usd) == (28950.84, 22914.53, 27382.24)
     for pol, initial, removed in (("TN", [50, 75, 85], [0, 21, 16.8]),
                                   ("TP", [2.6, 3.9, 4.42], [0, 1.092, .8736]),
                                   ("TSS", [500, 750, 700], [0, 300, 180])):
@@ -64,7 +69,13 @@ def test_fixed_design_paired_inputs_and_bypass(review):
     assert len(points) == 6 * 3 * 3 * 3 and len(routes) == 6 * 3 * 4 * 5
     assert set(routes.landscape_seed) == set(Design(landscapes=3).landscape_seeds)
     assert set(routes.source_pid) == {1322, 1341, 1348, 1365} and routes.host_pid.eq(1365).all()
-    assert routes.cost_usd.eq(52778.33).all() and routes.inventory_sha256.nunique() == 1
+    assert routes.inventory_sha256.nunique() == 1
+    pool, = pd.read_csv(review / "installation.csv").itertuples()
+    assert pool.scenario == 2 and pool.cps == 656 and pool.host_pid == 1365
+    assert pool.gross_usd == 69453.51 and routes.cost_usd.eq(pool.gross_usd).all()
+    assert (pool.county_standard_usd, pool.county_hu_usd) == (54972.30, 65690.41)
+    np.testing.assert_allclose(routes.wetland_ha, pool.quantity_ha)
+    assert pool.quantity_ha < pool.contributing_ha
     assert points[points.location == "upper"].avoided_kg_yr.eq(0).all()
     assert points[points.case == "none"].avoided_kg_yr.eq(0).all()
     coordinates = ["landscape_id", "pollutant", "location"]
@@ -88,8 +99,60 @@ def test_fixed_design_paired_inputs_and_bypass(review):
     np.testing.assert_allclose(downstream, by_case.mul(ratio, axis=0))
     assert (review / "wetland.pdf").read_bytes().startswith(b"%PDF")
     assert "1322" in (review / "index.html").read_text(encoding="utf-8")
+    assert "Gross pool cost" in (review / "index.html").read_text(encoding="utf-8")
     with pytest.raises(FileExistsError):
         run(review)
+
+
+def test_legacy_prices_preserve_routing(review, tmp_path):
+    """Match both native experiments through contact, bypass and downstream export.
+
+    Parameters
+    ----------
+    review : pathlib.Path
+        Reference light planting review.
+    tmp_path : pathlib.Path
+        Directory for the archived-price rerun.
+    """
+    old = tmp_path / "legacy"
+    run(old, Design(landscapes=3), scenario=None)
+    for folder, cost in (("benchmark", 22000.), (".", 52778.33)):
+        previous, current = old / folder, review / folder
+        legacy, = pd.read_csv(previous / "installation.csv").itertuples()
+        assert legacy.gross_usd == cost and pd.isna(legacy.county_standard_usd) and pd.isna(legacy.county_hu_usd)
+        for name in ("sites", "background_pathways", "routes", "contact", "outcomes"):
+            left, right = [pd.read_csv(root / f"{name}.csv") for root in (previous, current)]
+            if "cost_usd" in left:
+                assert left.cost_usd.eq(cost).all() and not right.cost_usd.eq(cost).any()
+                assert left.inventory_sha256.iloc[0] != right.inventory_sha256.iloc[0]
+                left, right = [t.drop(columns=["cost_usd", "inventory_sha256"]) for t in (left, right)]
+            pd.testing.assert_frame_equal(left, right, check_exact=True)
+
+
+@pytest.mark.parametrize("scenario,amount", [(1, 37199.37), (12, 16383.95)])
+def test_other_pool_designs(tmp_path, scenario, amount):
+    """Retain all upstream sources and reject a cost from another design.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Empty input directory.
+    scenario : int
+        FY 2025 planting alternative.
+    amount : float
+        Gross one-hectare cost in USD.
+    """
+    sites, _ = build_inputs(tmp_path, benchmark_network(), 102, [1], variable_loads=False, scenario=scenario)
+    strategy = yaml.safe_load((tmp_path / "strategy.yaml").read_text(encoding="utf-8"))
+    assert strategy["deterministic_design"] is False and (tmp_path / "pricing.json").exists()
+    root = tmp_path / "inventory"
+    _, hashes, _ = inventory_source(root)
+    inv, _ = read_inventory(root, 1, hashes)
+    item, = inv["placements"]
+    assert _check_design(item, sites, scenario=scenario)["gross_usd"] == amount
+    assert {p["pid"] for p in item["design"]["treated"]} == {"101", "102", "103"}
+    with pytest.raises(ValueError):
+        _check_design(item, sites, scenario=2)
 
 
 def test_portable_study(review, tmp_path):

@@ -283,8 +283,9 @@ its simulated response. Its actual suitability and flow paths are unknown.
 
 Use the [deterministic design](../../../docs/standalone_generation.md#selection-designs-and-stopping)
 with a width of 35 ft and length equal to one quarter of the unit perimeter.
-Price the installed footprint using the [illustrative costs](../statistical/deterministic/bmp_cost.csv)
-of $6,000/ha for grading and $1,000/ha for vegetation. Separately, assign
+Multiply length by average top width and charge the [FY 2025 waterway
+price](../practices/structural_costs.md) of $3,944.73 per installed acre
+without checks. The 0.9171 ac footprint costs $3,617.62. Separately, assign
 one quarter of the unit's surface TSS mass to the design using a fixed
 rate of 250 kg/ha/yr. Assume 40% removal of **contacting mass** as an
 arithmetic check. Full contact then removes 10% of the unit's TSS.
