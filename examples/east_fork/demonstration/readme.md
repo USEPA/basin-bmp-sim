@@ -30,6 +30,8 @@ access. The four [East Fork studies](../readme.md) use separate
 analysis budgets and FY 2025 gross field prices.
 Use the [24-program cost comparison](programs.md) to check how offer
 order and prior use affect spending and reductions at three 590 prices.
+Then open the [cost-effectiveness report](cost_report.md) to compare
+public payments and gross resource costs per kilogram avoided.
 
 The [runner](../../../scripts/east_fork_demo.py) checks 55 reference
 files and 15 supplementary inputs before use. Its manifest records

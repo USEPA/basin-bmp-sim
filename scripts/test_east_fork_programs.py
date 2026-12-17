@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from scripts import east_fork_cost_comparison as costs
+from scripts import east_fork_cost_report as report
 from scripts.east_fork_decisions import run
 from scripts.east_fork_pilot_plans import Design, RULES
 from scripts.east_fork_programs import program_blocks, program_cases, program_summary
@@ -94,6 +95,29 @@ def test_six_to_twenty_four(tmp_path, fields):
     annual = pd.read_csv(output / "annual.csv.gz", dtype=dict.fromkeys(costs.SEEDS, str))
     with pytest.raises(ValueError, match="Incomplete|balanced|Missing"):
         program_blocks(accounts, annual.iloc[1:], design, 1)
+    # A reused annual result must still use the new program's booked payment.
+    published = tmp_path / "published"
+    report.run(published, output)
+    report.verify(published)
+    results = pd.read_csv(published / "cost_effectiveness.csv")
+    assert len(results) == 864 and results.mcse_kg_yr.isna().all()
+    assert results.mean_net_farm_usd.isna().all() and results.net_farm_usd_kg.isna().all()
+    pair = results.query("cps == 590 and price_case != 'county_standard' and rule == 'uniform' "
+                         "and case == 'susceptible' and pollutant == 'TP' and limit == 'budget'")
+    assert pair.mean_public_usd.nunique() == 2 and pair.mean_avoided_kg_yr.nunique() == 1
+    assert pair.mean_gross_usd.nunique() == 1 and pair.mean_fixed_overrun_usd.gt(0).all()
+    assert pd.read_csv(published / "validation.csv").empty
+    assert (published / "report.pdf").read_bytes().startswith(b"%PDF")
+    assert "practice_gaps.csv" in (published / "index.html").read_text(encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        report.run(published, output)
+    with pytest.raises(ValueError, match="outside"):
+        report.run(output / "nested", output)
+    with pytest.raises(ValueError, match="annual results"):
+        report.run(tmp_path / "invalid", plans)
+    (published / "cost_effectiveness.csv").write_bytes(b"edited")
+    with pytest.raises(ValueError, match="changed"):
+        report.verify(published)
     meta["blocks"] = 2
     (output / "manifest.json").write_text(json.dumps(meta), encoding="utf-8")
     with pytest.raises(ValueError, match="24-program"):

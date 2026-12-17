@@ -6,6 +6,9 @@ one payment schedule? How much does a change in payment move that gap?
 The second question can have a more precise answer because the same
 draws occur on both sides of the price change.
 
+Use the same program review for the [cost-effectiveness report](cost_report.md)
+to see paired errors for public and gross costs per kilogram.
+
 ## Run from saved results
 
 From the repository root, supply a completed `--all-programs` review and
