@@ -16,7 +16,7 @@ to gross cost would count the same dollars twice.
 The [East Fork FY 2025 list](https://www.nrcs.usda.gov/sites/default/files/2024-12/fy25-eqip-nwqi.pdf#page=1)
 (S06) includes all five practices for Gladys, Solomon and Five Mile. We
 choose FY 2025 to match both that list and the scenarios cited in the
-[existing cost components](../statistical/deterministic/bmp_cost.csv).
+[field cost table](../statistical/deterministic/bmp_cost.csv).
 Version 2 of the [input table](cost_inputs.csv) matches 11 Ohio designs to Environmental
 Quality Incentives Program (EQIP) payments. The Fivemile crop programs
 use the following four rows, with one nutrient scenario per run. Amounts
@@ -62,6 +62,19 @@ enrollment before projecting spending.
 (S22) reviews rates annually. For historical replication use the transcribed
 FY 2025 rows of `fy25-oh-eqip.pdf` even if the live selector has changed.
 
+## Reference prices and service uncertainty
+
+The statistical and PLET/RUSLE examples each use the same gross FY 2025
+rates in their deterministic and stochastic field studies. For 329, 340
+and 590 they book a single per-hectare rate for the entire design. The
+three benchmarks describe scoped designs. The available evidence does
+not supply a distribution of complete local packages. Total costs can
+still vary with enrolled acreage and the selected practices.
+
+Use the [2026 itemized calculation](field_costs.md) to test service
+price uncertainty on selected fields. Keep those charges separate from
+the complete benchmarks and from the public rates used for enrollment.
+
 ## Reprice the same treatment
 
 The [calculation](../../../scripts/east_fork_practice_costs.py) checks each
@@ -75,18 +88,17 @@ responses fixed. Replanning under a binding budget is a different experiment.
 The historical ten-unit study uses `statewide_standard` and scenario 370.
 Per-hectare values below are rounded independently.
 
-| Nominal USD/ha | Fixed control | Stochastic expectation | FY 2025 gross | Statewide payment | Benchmark residual |
+| Nominal USD/ha | Legacy fixed | Legacy mean | FY 2025 gross | Statewide payment | Benchmark residual |
 |---|---:|---:|---:|---:|---:|
 | No-till | 33 | 64.275 | 57.01 | 42.77 | 14.23 |
 | Cover crop | 95 | 163.300 | 207.07 | 155.31 | 51.77 |
 | Nutrient management | 38 | 86.525 | 79.25 | 59.43 | 19.82 |
 
-- `control_fixed` sums the shipped fixed components, each at its stochastic
-  fifth percentile. `control_mean` integrates the [piecewise linear quantile
-  curves](../statistical/stochastic/bmp_cost.csv) and adds their expectations,
-  matching the [paired inventories](../../../scripts/east_fork_matched.py).
-  Their resource column holds the illustrative price only. The price year
-  and payer split are unresolved, so payment and residual stay empty.
+- `legacy_fixed` sums the [original components](legacy/deterministic.csv),
+  each at its stochastic fifth percentile. `legacy_mean` integrates the
+  [archived curves](legacy/stochastic.csv) and adds their expectations.
+  Both support [reproduction](../verification.md#reproduce-the-earlier-cost-tables).
+  Their price year and payer split are unresolved, so payment and residual stay empty.
 - `fy25_unassisted` sets the public payment to zero.
   `fy25_eqip` assigns the scheduled payment to the program.
 - `fy25_cost_up` adds ten percent to every gross price while holding the

@@ -19,8 +19,8 @@ STATEWIDE = "statewide_standard"
 STRESS_FACTOR = 1.10
 
 
-def _control_rates(mode):
-    """Recover the current per-hectare price or expectation from its components.
+def _legacy_rates(mode):
+    """Recover the original per-hectare price or expectation for reproduction.
 
     Parameters
     ----------
@@ -33,7 +33,7 @@ def _control_rates(mode):
         Nominal USD per hectare by practice code.
     """
     amounts = {str(code): {} for code in CODES}
-    path = ROOT / "statistical" / mode / "bmp_cost.csv"
+    path = ROOT / "practices/legacy" / f"{mode}.csv"
     with path.open(encoding="utf-8-sig", newline="") as stream:
         for row in csv.DictReader(stream):
             if row["cps"] not in amounts:
@@ -132,7 +132,7 @@ def resolve_pricing(payment_schedule=DEFAULT_SCHEDULE, nutrient_scenario=370):
 
 
 def costs(pricing=None):
-    """Compare the fixed and expected controls with one matched FY2025 schedule.
+    """Compare legacy fixed and expected prices with one matched FY2025 schedule.
 
     Parameters
     ----------
@@ -147,15 +147,15 @@ def costs(pricing=None):
     """
     if pricing is None:
         pricing = resolve_pricing(STATEWIDE)
-    fixed = _control_rates("deterministic")
-    expected = _control_rates("stochastic")
+    fixed = _legacy_rates("deterministic")
+    expected = _legacy_rates("stochastic")
     rows = []
     for code, rate in pricing["rates"].items():
         gross = rate["resource_usd_ha"]
         payment = rate["public_usd_ha"]
         for case, resource, public in (
-            ("control_fixed", fixed[code], np.nan),
-            ("control_mean", expected[code], np.nan),
+            ("legacy_fixed", fixed[code], np.nan),
+            ("legacy_mean", expected[code], np.nan),
             ("fy25_unassisted", gross, 0.),
             ("fy25_eqip", gross, payment),
             ("fy25_cost_up", gross * pricing["stress_factor"], payment),

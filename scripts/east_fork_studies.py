@@ -109,7 +109,7 @@ def extract(directory, study):
     return rows
 
 
-def run_study(root, name, workers):
+def run_study(root, name, workers, *, legacy_costs=False):
     """Stage a self-contained copy and run the published simulation and analysis.
 
     Parameters
@@ -120,10 +120,15 @@ def run_study(root, name, workers):
         Example key in STUDIES.
     workers : int
         Worker count for the large study.
+    legacy_costs : bool, optional
+        Stage the archived fixed or stochastic component table for reproduction.
     """
     source = Path("examples/east_fork") / STUDIES[name][0]
     folder = root / ("copy_" + name)
     shutil.copytree(source, folder)
+    if legacy_costs:
+        archive = Path(__file__).resolve().parents[1] / "examples/east_fork/practices/legacy"
+        shutil.copyfile(archive / f"{source.name}.csv", folder / "bmp_cost.csv")
     path = folder / "study.yaml"
     study = yaml.safe_load(path.read_text(encoding="utf-8"))
     execution = study["execution"]
@@ -141,14 +146,16 @@ def main():
     parser.add_argument("root", type=Path)
     parser.add_argument("--workers", type=int, default=5)
     parser.add_argument("--study", choices=STUDIES, action="append")
-    parser.add_argument("--collect-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--collect-only", action="store_true")
+    mode.add_argument("--legacy-costs", action="store_true", help="Reproduce original component prices.")
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("--workers must be positive")
     args.root.mkdir(parents=True, exist_ok=True)
     for name in args.study or STUDIES:
         if not args.collect_only:
-            run_study(args.root, name, args.workers)
+            run_study(args.root, name, args.workers, legacy_costs=args.legacy_costs)
         rows = []
         for strategy in STUDIES[name][2]:
             rows.extend(extract(args.root / name / "runs" / strategy, name))

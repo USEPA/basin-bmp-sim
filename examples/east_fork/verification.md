@@ -77,6 +77,27 @@ An eligibility change can select different fields from the same seed.
 Differences in these runs combine changes in the physical inventories and
 the scientific calculations. Compare ranks within each row of this table.
 
+## Reproduce the earlier cost tables
+
+The [original fixed prices](practices/legacy/deterministic.csv) and
+[component distributions](practices/legacy/stochastic.csv) are archived
+for regression checks. Use new destinations. The first command stages
+the appropriate archived table as `bmp_cost.csv` in each study copy.
+The second prices all matched inventories at the archived expectations.
+Neither command edits the distributed inputs.
+
+```bash
+python -m scripts.east_fork_studies ../legacy --legacy-costs --study statistical_deterministic --study plet_rusle_stochastic
+python -m scripts.east_fork_matched ../legacy/matched --legacy-costs
+```
+
+Omit both `--study` options to reproduce all four designs. In the original
+tables, field component values in deterministic studies match individual
+stochastic fifth percentiles. Aggregate means differ, so comparing those
+studies cannot isolate the effect of price variability. Retain each
+reproduction directory separately from current runs. An inventory replay
+always keeps the recorded prices.
+
 ## Matched field experiment
 
 The [matched runner](../../scripts/east_fork_matched.py) uses physical base
@@ -87,16 +108,16 @@ alternatives are mutually exclusive treatments of the same draw. Eligibility
 reflects the example's dominant-cropland rule excluding the two animal
 operation hosts. Actual field suitability requires local confirmation.
 
-The following fixed rates are expectations of the example's stochastic
-price components. Integrate each piecewise linear quantile curve using
+The default rates are [FY 2025 gross benchmarks](practices/costs.md).
+The legacy rates integrate each piecewise linear quantile curve using
 trapezoids weighted by percentile width and add the component means.
-Book each placement in cents once, then reuse its cost on both revisions.
+Book each placement in cents once and reuse its cost on both revisions.
 
-| Practice | CPS | USD/ha |
-|---|---:|---:|
-| No-till | 329 | 64.275 |
-| Cover crop | 340 | 163.300 |
-| Nutrient management | 590 | 86.525 |
+| Practice | CPS | FY 2025 USD/ha, rounded | Legacy mean USD/ha |
+|---|---:|---:|---:|
+| No-till | 329 | 57.01 | 64.275 |
+| Cover crop | 340 | 207.07 | 163.300 |
+| Nutrient management | 590 | 79.25 | 86.525 |
 
 Every alternative uses the same 100 kg/yr TN threshold and $20,000 budget.
 The experiment fixes the failure rate at zero, with one scientific seed

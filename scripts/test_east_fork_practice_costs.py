@@ -5,19 +5,20 @@ import pandas as pd
 import pytest
 
 from scripts import east_fork_practice_costs as pricing
+from scripts.east_fork_matched import paired_inventories
 from scripts.east_fork_pilot_plans import candidate_table
 
 
-def test_control_payers_and_quantile_expectations():
+def test_legacy_payers_and_quantile_expectations():
     """A fixed component total differs from the mean and neither identifies the payer."""
     rates = pricing.costs()
     assert rates.net_farm_usd_ha.isna().all()
     assert len(rates) == 15 and not rates.duplicated(["cps", "case"]).any()
-    control = rates.loc[rates.case.str.startswith("control_")]
+    control = rates.loc[rates.case.str.startswith("legacy_")]
     assert control[["public_usd_ha", "benchmark_residual_usd_ha"]].isna().all().all()
     prices = control.pivot(index="cps", columns="case", values="resource_usd_ha")
-    np.testing.assert_allclose(prices.control_fixed, [33., 95., 38.])
-    np.testing.assert_allclose(prices.control_mean, [64.275, 163.30, 86.525])
+    np.testing.assert_allclose(prices.legacy_fixed, [33., 95., 38.])
+    np.testing.assert_allclose(prices.legacy_mean, [64.275, 163.30, 86.525])
 
 
 def test_statewide_prices_and_payer_split():
@@ -35,6 +36,20 @@ def test_statewide_prices_and_payer_split():
     np.testing.assert_allclose(high.public_usd_ha, paid.public_usd_ha)
     for case in (paid, own, high):
         np.testing.assert_allclose(case.benchmark_residual_usd_ha + case.public_usd_ha, case.resource_usd_ha)
+
+
+def test_matched_reference_and_legacy_costs():
+    """The same ten fields receive the gross benchmark or the original expected price."""
+    plans = paired_inventories(1)
+    original = paired_inventories(1, legacy_costs=True)
+    rates = pricing.costs().set_index(["case", "cps"]).resource_usd_ha
+    assert len(plans) == len(original) == 3
+    for new, old in zip(plans, original):
+        assert [p["pid"] for p in new["placements"]] == [p["pid"] for p in old["placements"]]
+        for plan, case in ((new, "fy25_eqip"), (old, "legacy_mean")):
+            for p in plan["placements"]:
+                price = rates.at[case, str(p["cps"])]
+                assert p["cost_usd"] == pytest.approx(price * p["design"]["cost_quantity_ha"], abs=.005)
 
 
 def test_wrong_units_and_duplicate_cost_scenario(tmp_path, monkeypatch):

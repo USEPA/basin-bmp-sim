@@ -26,11 +26,11 @@ demo in a fresh directory with `--payment-schedule statewide_standard`.
 Open `outputs/east_fork_demo/index.html`. The review embeds the vector
 figures and comparison tables. Follow the links to the PDF, source
 register, input YAML and results. External sources require internet
-access. The four original [East Fork studies](../readme.md) remain
-separate and keep their published inputs.
+access. The four [East Fork studies](../readme.md) use separate
+analysis budgets and FY 2025 gross field prices.
 
-The [runner](../../../scripts/east_fork_demo.py) checks 55 original
-files and 13 supplementary inputs before use. Its manifest records
+The [runner](../../../scripts/east_fork_demo.py) checks 55 reference
+files and 15 supplementary inputs before use. Its manifest records
 input and result digests, script fingerprints, package versions and
 experimental dimensions. Verification compares installed inputs and all
 recorded output files. It cannot authenticate a replaced manifest or

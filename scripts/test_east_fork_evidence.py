@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 import pytest
 import yaml
 
-from scripts.east_fork_matched import quantile_mean
+from scripts.east_fork_practice_costs import resolve_pricing
 from scripts.east_fork_studies import STUDIES
 
 
@@ -165,7 +165,7 @@ def test_land_cover_evidence():
 
 
 def test_cover_example():
-    """Reconstruct the one-hectare phosphorus and price examples from shipped rows."""
+    """Reconstruct the one-hectare phosphorus example from shipped rows."""
     folder = EXAMPLE / "statistical/deterministic"
     cfg = yaml.safe_load((folder / "formulation.yaml").read_text(encoding="utf-8"))
     with closing(sqlite3.connect((folder / cfg["parcels"]).as_uri() + "?mode=ro", uri=True)) as db:
@@ -180,11 +180,19 @@ def test_cover_example():
     assert sum(shares.values()) == pytest.approx(1)
     assert rate * sum(shares[p] * effects[p] for p in shares) == pytest.approx(0.2275)
 
-    fixed = _rows(folder / "bmp_cost.csv")
-    drawn = _rows(folder.parent / "stochastic/bmp_cost.csv")
-    codes = {"329", "340", "590"}
-    prices = {(r["cps"], r["cost_component"]): float(r["value"]) for r in fixed if r["cps"] in codes}
-    assert prices == {(r["cps"], r["cost_component"]): float(r["p05"]) for r in drawn if r["cps"] in codes}
-    assert all(r["unit"] == "USD/ha" for r in fixed + drawn if r["cps"] in codes)
-    assert sum(v for (code, _), v in prices.items() if code == "340") == 95
-    assert sum(quantile_mean(r) for r in drawn if r["cps"] == "340") == pytest.approx(163.30)
+
+def test_field_cost_references():
+    """Every study uses one complete S45 benchmark per field and keeps structural inputs."""
+    rates = resolve_pricing()["rates"]
+    for relative, _, _ in STUDIES.values():
+        folder = EXAMPLE / relative
+        current = _rows(folder / "bmp_cost.csv")
+        legacy = _rows(EXAMPLE / "practices/legacy" / f"{folder.name}.csv")
+        assert [r for r in current if r["cps"] not in rates] == [r for r in legacy if r["cps"] not in rates]
+        for code, rate in rates.items():
+            row, = [r for r in current if r["cps"] == code]
+            assert row["unit"] == "USD/ha"
+            assert row["cost_component"] == f"fy25_s45_scenario_{rate['scenario']}"
+            assert row["citations"].endswith(f"fy25-oh-scenarios.pdf#page={rate['s45_page']}")
+            assert float(row["value"]) == rate["resource_usd_ha"]
+            assert not any(row[k] for k in ("mean", "sd", "min", "p05", "p50", "p95", "max"))

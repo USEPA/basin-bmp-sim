@@ -52,13 +52,15 @@ def quantile_mean(row):
     return fsum((v - u) * (a + b) / 2 for (u, a), (v, b) in zip(points, points[1:]))
 
 
-def paired_inventories(count):
+def paired_inventories(count, *, legacy_costs=False):
     """Generate the three practice alternatives with exactly the same host draws.
 
     Parameters
     ----------
     count : int
         Number of independent ten-site draws per alternative.
+    legacy_costs : bool, optional
+        Use expectations of the archived stochastic components for reproduction.
 
     Returns
     -------
@@ -70,15 +72,15 @@ def paired_inventories(count):
     # Use the actual three-practice eligibility table, then restrict to one CPS.
     study = read_config(folder / "study.yaml")
     strategy["parcel_source"] = study["strategy_defaults"]["parcel_source"]
-    strategy["cost_table"] = "bmp_cost.csv"
+    strategy["cost_table"] = "../../practices/legacy/stochastic.csv" if legacy_costs else "bmp_cost.csv"
     strategy["practices"] = [{"cps": code, "weight": 1} for code in CODES]
     strategy["n_realizations"] = count
     resolved = resolve_strategy(strategy, folder)
     rows = []
     hosts = {}
     for practice in resolved["practices"]:
-        price = fsum(quantile_mean(c["statistics"]) for c in practice["cost_components"]
-                     if c["unit"] == "usd/ha")
+        rates = [c["statistics"] for c in practice["cost_components"]]
+        price = fsum(quantile_mean(row) if legacy_costs else row["value"] for row in rates)
         if price <= 0 or any(c["unit"] != "usd/ha" for c in practice["cost_components"]):
             raise ValueError("Expected positive area-based practice costs")
         spec = dict(practice, cost_components=[dict(unit="usd/ha", statistics={"value": price})])
@@ -205,12 +207,15 @@ def main():
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--pairs", type=int, default=24)
     source.add_argument("--replay", type=Path, help="Use saved inventories from the corrected checkout.")
+    parser.add_argument("--legacy-costs", action="store_true", help="Reproduce original component means.")
     args = parser.parse_args()
+    if args.replay and args.legacy_costs:
+        parser.error("--replay uses the saved inventory prices")
     if args.pairs < 1:
         parser.error("--pairs must be positive")
     output = args.output
     inventories = (json.loads(args.replay.read_text(encoding="utf-8")) if args.replay
-                   else paired_inventories(args.pairs))
+                   else paired_inventories(args.pairs, legacy_costs=args.legacy_costs))
     output.mkdir(parents=True, exist_ok=False)
     (output / "inventories.json").write_text(json.dumps(inventories, indent=2), encoding="utf-8")
     for model in CASES:

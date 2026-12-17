@@ -16,7 +16,7 @@ def test_input_and_output_integrity(tmp_path):
     tmp_path : pathlib.Path
         Temporary copies and intentionally incomplete output.
     """
-    assert len(check_inputs()) == 69
+    assert len(check_inputs()) == 71
     demo = tmp_path / "demonstration"
     demo.mkdir()
     index = demo / "inputs.csv"
@@ -45,6 +45,33 @@ def test_input_and_output_integrity(tmp_path):
     (folder / "models.csv").unlink()
     with pytest.raises(ValueError, match="models.csv"):
         verify(folder)
+
+
+def test_earlier_cost_review(tmp_path):
+    """Accept the exact earlier input set and reject even one changed fingerprint.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Temporary manifest with original reference table and index digests.
+    """
+    from scripts.east_fork_review import verify_review
+
+    inputs = check_inputs()
+    for mode in ("deterministic", "stochastic"):
+        digest = inputs.pop(f"practices/legacy/{mode}.csv")
+        for model in ("statistical", "plet_rusle"):
+            inputs[f"{model}/{mode}/bmp_cost.csv"] = digest
+    inputs["evidence/baseline_files.csv"] = "5553e1cf9cbfce9924f66d30b876d76b8ede8c04fc79b7382e5c7e48c5a5f871"
+    inputs["evidence/decision_register.csv"] = "ff30d5022ae321fec3afe4670aaddc59bc5ba9609185bd2b99f94b9f216cd94a"
+    inputs["demonstration/inputs.csv"] = "c71fb23e5586d76bab25a703588be61dda15360cfa1bd3ee54472813b46626ab"
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps(dict(inputs=inputs, results={})))
+    verify_review(tmp_path, [])
+    inputs["practices/cost_inputs.csv"] = "0" * 64
+    manifest.write_text(json.dumps(dict(inputs=inputs, results={})))
+    with pytest.raises(ValueError, match="differs"):
+        verify_review(tmp_path, [])
 
 
 def test_evidence_covers_all_design_decisions():

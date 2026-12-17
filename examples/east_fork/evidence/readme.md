@@ -111,7 +111,7 @@ reliability or farm participation.
 
 | Control | Placement limit | TN benefit ≥ 100 kg/yr | Also cost ≤ $20,000 |
 |---|---:|---:|---:|
-| Statistical, deterministic | 10 | 3/3 | 2/3 |
+| Statistical, deterministic | 10 | 3/3 | 0/3 |
 | Statistical, deterministic | 20 | 3/3 | 0/3 |
 | PLET/RUSLE, deterministic | 20 | 3/3 | 0/3 |
 | PLET/RUSLE, stochastic | 20 | 12/12 | 0/12 |
@@ -185,12 +185,12 @@ project and the one-hectare calculation may have different contributing
 areas, starting loads and transport assumptions. Check those differences
 and the original SWAT endpoint before deriving any local removal fraction.
 
-Likewise, the three [fixed cost components](../statistical/deterministic/bmp_cost.csv)
-sum to $95/ha. They match the individual fifth percentiles in the
-[stochastic table](../statistical/stochastic/bmp_cost.csv). Integrating each
-piecewise linear quantile curve and adding its mean gives $163.30/ha.
-Changing packages therefore changes expected cost as well as variability.
-The payer, price year and recurrence remain open.
+For the same hectare, both [fixed](../statistical/deterministic/bmp_cost.csv)
+and [stochastic](../statistical/stochastic/bmp_cost.csv) studies use
+$83.80/ac divided by 0.40468564224 ha/ac, or about $207.07/ha. The
+[archived components](../verification.md#reproduce-the-earlier-cost-tables)
+gave $95/ha in the fixed case and $163.30/ha in expectation. That comparison
+changed the center of the cost distribution as well as its spread.
 
 ## D10–D15 · Annual source accounting
 
@@ -217,8 +217,8 @@ budget on the affordable area. Use the [field contrasts](../practices/field_evid
 to distinguish tile nitrate from total nitrogen and the
 [performance cases](../practices/stacks.md) to check overlap and
 establishment. The [Ohio payment comparison](../practices/costs.md)
-sets an explicit year and payer for this experiment. The original
-control prices retain their unresolved purpose.
+sets an explicit year and payer for this experiment. The FY 2025 gross
+benchmark is common to both scientific parameterizations.
 
 ## D24–D27 · How much can we learn from a paired pilot?
 
@@ -288,9 +288,9 @@ python -m pytest scripts/test_east_fork_evidence.py
 The offline checks cover record links, the four control designs, the worked
 example and the [file inventory](baseline_files.csv). Paths in that inventory
 start at `examples/east_fork`. SHA-256 covers the four distributed input
-packages and their reference files at revision
-`35642db6768065ebd0bc35f604e37df48c0d4dc3`. Convert CRLF to LF for CSV and
-YAML only. Hash all other bytes as supplied. A difference calls for comparing
+packages and their reference files. The [supplementary index](../demonstration/inputs.csv)
+also records the archived price tables. Convert CRLF to LF for CSV and
+YAML in the baseline inventory. Hash all other bytes as supplied. A difference calls for comparing
 the affected inputs with their decisions. Even an equivalent GeoPackage
 rebuild can change file bytes. Keep experimental alternatives outside these
 control directories. The check runs offline and cannot establish the quality
