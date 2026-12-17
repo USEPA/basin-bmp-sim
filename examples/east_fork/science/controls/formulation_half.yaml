@@ -1,0 +1,37 @@
+# Half of shallow TP is susceptible to CPS 590.
+domain: ../../equal_budget/domain.gpkg
+parcels: ../../equal_budget/parcels.gpkg
+outlets: ../../equal_budget/outlets.gpkg
+bmp_efficiency: efficiency_fixed.csv
+pollutants:
+- TN
+- TP
+- TSS
+cps:
+- 329
+- 340
+- 590
+load_generation:
+  mode: statistical
+pollutant_load_rate_pathway_fractions:
+  TN:
+    surface: 0.3
+    shallow subsurface: 0.4
+    deep subsurface: 0.3
+  TP:
+    surface: 0.3
+    shallow subsurface: 0.4
+    deep subsurface: 0.3
+  TSS:
+    surface: 1.0
+    shallow subsurface: 0.0
+    deep subsurface: 0.0
+bmp_fail_rate: 0.0
+bmp_fail_reduction: 0.0
+bmp_exposure:
+- cps: 590
+  pollutant: TP
+  pathway: shallow subsurface
+  efficiency_basis: conditional_on_susceptible_mass
+  fraction: 0.5
+load_group_probability: 0.0

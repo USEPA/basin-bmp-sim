@@ -1,0 +1,87 @@
+domain: domain.gpkg
+parcels: parcels.gpkg
+outlets: outlets.gpkg
+bmp_efficiency: conditional.csv
+pollutants:
+- TN
+- TP
+- TSS
+cps:
+- 656
+bmp_fail_rate: 0.0
+bmp_exposure:
+- cps: 656
+  pollutant: TN
+  pathway: surface
+  efficiency_basis: conditional_on_contact
+  fraction: 1.0
+- cps: 656
+  pollutant: TN
+  pathway: shallow subsurface
+  efficiency_basis: conditional_on_contact
+  fraction: 1.0
+- cps: 656
+  pollutant: TP
+  pathway: surface
+  efficiency_basis: conditional_on_contact
+  fraction: 1.0
+- cps: 656
+  pollutant: TP
+  pathway: shallow subsurface
+  efficiency_basis: conditional_on_contact
+  fraction: 1.0
+- cps: 656
+  pollutant: TSS
+  pathway: surface
+  efficiency_basis: conditional_on_contact
+  fraction: 1.0
+- cps: 656
+  pollutant: TN
+  pathway: surface
+  efficiency_basis: conditional_on_contact
+  fraction: 0.0
+  source_pid: '101'
+  host_pid: '103'
+- cps: 656
+  pollutant: TN
+  pathway: shallow subsurface
+  efficiency_basis: conditional_on_contact
+  fraction: 0.0
+  source_pid: '101'
+  host_pid: '103'
+- cps: 656
+  pollutant: TP
+  pathway: surface
+  efficiency_basis: conditional_on_contact
+  fraction: 0.0
+  source_pid: '101'
+  host_pid: '103'
+- cps: 656
+  pollutant: TP
+  pathway: shallow subsurface
+  efficiency_basis: conditional_on_contact
+  fraction: 0.0
+  source_pid: '101'
+  host_pid: '103'
+- cps: 656
+  pollutant: TSS
+  pathway: surface
+  efficiency_basis: conditional_on_contact
+  fraction: 0.0
+  source_pid: '101'
+  host_pid: '103'
+load_generation:
+  mode: statistical
+pollutant_load_rate_pathway_fractions:
+  TN:
+    surface: 0.3
+    shallow subsurface: 0.4
+    deep subsurface: 0.3
+  TP:
+    surface: 0.3
+    shallow subsurface: 0.4
+    deep subsurface: 0.3
+  TSS:
+    surface: 1.0
+    shallow subsurface: 0.0
+    deep subsurface: 0.0

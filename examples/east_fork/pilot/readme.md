@@ -1,5 +1,10 @@
 # How much does the choice of fields change the result?
 
+For a direct run with framework-generated inventories, use the
+[nine equal-budget programs](../equal_budget/readme.md). The pilot below
+prepares paired offers for its broader set of 24 alternatives. Its
+selected fields will differ even at the same seed.
+
 Compare additional no-till (329), cover crops (340) and nutrient management
 (590) in Fivemile Creek. Start with the same cropped units to isolate
 practice choice. Then allow each practice to reach as many whole units

@@ -1,0 +1,16 @@
+# First uniform matched inventory. Recompute field counts before changing physical seeds or inventory IDs.
+schema_version: 1
+evaluation: evaluation_variable.yaml
+strategies:
+- name: uniform_matched_590
+  strategy: ../strategies/uniform_matched_590_1.yaml
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+plots:
+  metric: TP_export
+  kinds:
+  - distribution

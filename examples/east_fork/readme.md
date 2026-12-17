@@ -1,6 +1,28 @@
 # East Fork watershed studies
 
-**Start with the [Fivemile demonstration](demonstration/readme.md)** to
+**Start with the [equal-budget study](equal_budget/readme.md)** to run
+nine Fivemile programs directly with the installed framework. It generates
+new inventories on 309 crop units and applies a separate $87,990 public
+limit to each program.
+
+```bash
+basin-bmp-run examples/east_fork/equal_budget/study.yaml outputs/fivemile_budget
+basin-bmp-report outputs/fivemile_budget
+```
+
+Run the [matched-area and prior-use studies](equal_budget/enrollment.md)
+to compare the same three practices on identical land and test how
+excluding prior users changes the reach of a fixed budget. Together
+the three native studies cover 24 program alternatives.
+
+Run the [scientific comparisons](science/readme.md) to test independent
+and clustered loads, pathway uncertainty and shallow phosphorus
+susceptibility with paired independent replications. Short waterway
+and wetland studies trace contacted and bypassed mass through the
+packaged annual model.
+
+Use the [Fivemile demonstration](demonstration/readme.md) for the broader
+paired experiment. It prepares its own field orders to
 compare practices on identical land and under a common public budget.
 The standard study engine evaluates the same plans on several possible
 maps of field loads. The offline report includes separate experiments on

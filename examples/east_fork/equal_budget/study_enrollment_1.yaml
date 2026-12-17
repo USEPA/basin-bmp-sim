@@ -1,0 +1,139 @@
+# Inventory 1. Matched counts use 1400 acres. Only prior-use programs have a dollar cap.
+schema_version: 1
+evaluation: evaluation_enrollment_1.yaml
+strategy_defaults:
+  schema_version: 1
+  base_seed: 12701
+  n_realizations: 2
+  deterministic_design: true
+  max_placements: 309
+  cost_table: payments.csv
+strategies:
+- name: uniform_matched_329
+  practices:
+  - 329
+  parcel_source: &id001
+    path: parcels.gpkg
+    domain_path: domain.gpkg
+    downstream_table: parcel_down
+    default_eligible_cps: selected_practices
+  max_placements: 46
+- name: uniform_matched_340
+  practices:
+  - 340
+  parcel_source: *id001
+  max_placements: 46
+- name: uniform_matched_590
+  practices:
+  - 590
+  parcel_source: *id001
+  max_placements: 46
+- name: area_matched_329
+  practices:
+  - 329
+  parcel_source: &id002
+    path: parcels.gpkg
+    domain_path: domain.gpkg
+    downstream_table: parcel_down
+    default_eligible_cps: selected_practices
+    weight_table: weight_area
+  max_placements: 29
+- name: area_matched_340
+  practices:
+  - 340
+  parcel_source: *id002
+  max_placements: 29
+- name: area_matched_590
+  practices:
+  - 590
+  parcel_source: *id002
+  max_placements: 29
+- name: drainage_matched_329
+  practices:
+  - 329
+  parcel_source: &id003
+    path: parcels.gpkg
+    domain_path: domain.gpkg
+    downstream_table: parcel_down
+    default_eligible_cps: selected_practices
+    weight_table: weight_drainage
+  max_placements: 28
+- name: drainage_matched_340
+  practices:
+  - 340
+  parcel_source: *id003
+  max_placements: 28
+- name: drainage_matched_590
+  practices:
+  - 590
+  parcel_source: *id003
+  max_placements: 28
+- name: uniform_prior_329
+  practices:
+  - 329
+  parcel_source:
+    path: parcels.gpkg
+    domain_path: domain.gpkg
+    downstream_table: parcel_down
+    eligibility_table: eligible_329_1
+  budget_usd: 87990
+- name: uniform_prior_340
+  practices:
+  - 340
+  parcel_source:
+    path: parcels.gpkg
+    domain_path: domain.gpkg
+    downstream_table: parcel_down
+    eligibility_table: eligible_340_1
+  budget_usd: 87990
+- name: area_prior_329
+  practices:
+  - 329
+  parcel_source:
+    path: parcels.gpkg
+    domain_path: domain.gpkg
+    downstream_table: parcel_down
+    weight_table: weight_area
+    eligibility_table: eligible_329_1
+  budget_usd: 87990
+- name: area_prior_340
+  practices:
+  - 340
+  parcel_source:
+    path: parcels.gpkg
+    domain_path: domain.gpkg
+    downstream_table: parcel_down
+    weight_table: weight_area
+    eligibility_table: eligible_340_1
+  budget_usd: 87990
+- name: drainage_prior_329
+  practices:
+  - 329
+  parcel_source:
+    path: parcels.gpkg
+    domain_path: domain.gpkg
+    downstream_table: parcel_down
+    weight_table: weight_drainage
+    eligibility_table: eligible_329_1
+  budget_usd: 87990
+- name: drainage_prior_340
+  practices:
+  - 340
+  parcel_source:
+    path: parcels.gpkg
+    domain_path: domain.gpkg
+    downstream_table: parcel_down
+    weight_table: weight_drainage
+    eligibility_table: eligible_340_1
+  budget_usd: 87990
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+plots:
+  metric: TP_export
+  kinds:
+  - distribution
+  - variance

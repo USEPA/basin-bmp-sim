@@ -1,0 +1,18 @@
+schema_version: 1
+factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
+evaluation_base_seed: 901
+input_files:
+  model_config: formulation_low_bypass.yaml
+diagnostics: true
+metrics:
+  - name: TSS_export
+    unit: kg/yr
+    spatial_support: outlet
+    location_ids: ['1']
+    temporal_support: annual
+    paired_baseline: true
+parameters:
+  landscape_seed: 8931848996226405986
+experiment:
+  parameter_sets: 1
+  replicates: 1

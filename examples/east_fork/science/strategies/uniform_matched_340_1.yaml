@@ -1,0 +1,16 @@
+# Inventory ID 1 only. These 46 whole fields are the uniform 1,400-acre prefix for seed 12701.
+schema_version: 1
+base_seed: 12701
+n_realizations: 2
+deterministic_design: true
+max_placements: 46
+cost_table: ../../equal_budget/payments.csv
+practices:
+- cps: 340
+  weight: 1
+parcel_source:
+  path: ../../equal_budget/parcels.gpkg
+  domain_path: ../../equal_budget/domain.gpkg
+  downstream_table: parcel_down
+  default_eligible_cps:
+  - 340

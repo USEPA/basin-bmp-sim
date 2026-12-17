@@ -1,0 +1,67 @@
+schema_version: 1
+evaluation: evaluation.yaml
+strategy_defaults:
+  schema_version: 1
+  base_seed: 12701
+  n_realizations: 2
+  deterministic_design: true
+  max_placements: 309
+  # Each alternative spends its own copy of the cap during generation.
+  budget_usd: 87990
+  cost_table: payments.csv
+
+strategies:
+  - name: uniform_budget_329
+    practices: [329]
+    parcel_source: &uniform_fields
+      path: parcels.gpkg
+      domain_path: domain.gpkg
+      downstream_table: parcel_down
+      default_eligible_cps: selected_practices
+  - name: uniform_budget_340
+    practices: [340]
+    parcel_source: *uniform_fields
+  - name: uniform_budget_590
+    practices: [590]
+    parcel_source: *uniform_fields
+
+  - name: area_budget_329
+    practices: [329]
+    parcel_source: &area_fields
+      path: parcels.gpkg
+      domain_path: domain.gpkg
+      downstream_table: parcel_down
+      default_eligible_cps: selected_practices
+      weight_table: weight_area
+  - name: area_budget_340
+    practices: [340]
+    parcel_source: *area_fields
+  - name: area_budget_590
+    practices: [590]
+    parcel_source: *area_fields
+
+  - name: drainage_budget_329
+    practices: [329]
+    parcel_source: &drainage_fields
+      path: parcels.gpkg
+      domain_path: domain.gpkg
+      downstream_table: parcel_down
+      default_eligible_cps: selected_practices
+      weight_table: weight_drainage
+  - name: drainage_budget_340
+    practices: [340]
+    parcel_source: *drainage_fields
+  - name: drainage_budget_590
+    practices: [590]
+    parcel_source: *drainage_fields
+
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+# Keep the example plots focused on phosphorus. All metrics remain in the report.
+plots:
+  metric: TP_export
+  kinds: [distribution, variance]
