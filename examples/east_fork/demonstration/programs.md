@@ -112,6 +112,7 @@ checks on changes outside the intended comparison.
   590 budget acreages against actual enrollment. These calculations
   provide no additional independent simulations.
 
-The example addresses purchasing power and annual reductions. Check
-[Monte Carlo precision](../pilot/precision.md) before interpreting a
-ranking. Field-level paired checks are in the [diagnostic test](../../../scripts/test_east_fork_price_pairing.py).
+Use the saved annual results to [check ranking uncertainty and plan
+a fresh run](cost_precision.md). The analysis separates the gap between
+practices from the effect of changing a payment.
+Field-level paired checks are in the [diagnostic test](../../../scripts/test_east_fork_price_pairing.py).

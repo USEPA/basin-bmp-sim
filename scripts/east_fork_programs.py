@@ -88,6 +88,41 @@ def program_summary(ledger, cases, blocks, inventories):
     return table
 
 
+def program_draws(ledger, annual, design, blocks):
+    """Recover the balanced physical outcomes behind each payment schedule.
+
+    Parameters
+    ----------
+    ledger, annual : pandas.DataFrame
+        Checked accounts and native annual observations.
+    design : Design
+        Original inventory and scientific grid dimensions.
+    blocks : int
+        Number of independent decision blocks.
+
+    Returns
+    -------
+    dict
+        One verified annual grid per schedule. The evaluated inventory's price
+        may differ from the current payment, which remains in the ledger.
+    """
+    # Costs on reused records belong to the study that evaluated them. Use
+    # the physical hash to join, then check that the recorded study agrees.
+    keys = [*PLAN, "physical_sha256", "evaluation_source"]
+    selected = ledger.loc[ledger.experiment.eq("reenroll"), [*keys, "price_case", "evaluated_inventory_sha256"]]
+    observations = annual.rename(columns={"inventory_sha256": "evaluated_inventory_sha256"})
+    sizes = [blocks, design.inventories, design.landscapes, design.parameters, design.replicates]
+    frames = {}
+    for name, plans in selected.groupby("price_case", sort=False):
+        data = plans.merge(observations, on=[*keys, "evaluated_inventory_sha256"], how="left",
+                           validate="one_to_many").rename(columns={"evaluated_inventory_sha256": "inventory_sha256"})
+        if data.isna().any().any() or list(data[CELL].nunique()) != sizes:
+            raise ValueError("Missing paired annual records for the expanded comparison")
+        _check_grid(data)
+        frames[name] = data
+    return frames
+
+
 def program_blocks(ledger, annual, design, blocks):
     """Pair each booked plan with its own native outcome or an identical treatment.
 
@@ -106,20 +141,9 @@ def program_blocks(ledger, annual, design, blocks):
         Block means and paired differences from the county program within each
         rule, limit, practice, scientific case and pollutant.
     """
-    # Costs on reused records belong to the study that evaluated them. Use
-    # the physical hash to join, then check that the recorded study agrees.
-    keys = [*PLAN, "physical_sha256", "evaluation_source"]
-    selected = ledger.loc[ledger.experiment.eq("reenroll"), [*keys, "price_case", "evaluated_inventory_sha256"]]
-    observations = annual.rename(columns={"inventory_sha256": "evaluated_inventory_sha256"})
     by = ["block", *OPTION, "case", "pollutant"]
-    sizes = [blocks, design.inventories, design.landscapes, design.parameters, design.replicates]
     records = []
-    for name, plans in selected.groupby("price_case", sort=False):
-        data = plans.merge(observations, on=[*keys, "evaluated_inventory_sha256"], how="left",
-                           validate="one_to_many").rename(columns={"evaluated_inventory_sha256": "inventory_sha256"})
-        if data.isna().any().any() or list(data[CELL].nunique()) != sizes:
-            raise ValueError("Missing paired annual records for the expanded comparison")
-        _check_grid(data)
+    for name, data in program_draws(ledger, annual, design, blocks).items():
         block = data.groupby(by, sort=False).avoided_kg_yr.agg(draws="size", mean_avoided_kg_yr="mean")
         records.append(block.reset_index().assign(price_case=name))
     result = pd.concat(records, ignore_index=True)
@@ -158,6 +182,57 @@ def write_programs(stage, source, design, blocks, cases, orders, ledger, annual,
         program_blocks(ledger, annual, design, blocks).to_csv(stage / "program_blocks.csv", index=False)
 
 
+def read_program_tables(folder):
+    """Load the booking and annual records without rounding unsigned seeds.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Folder containing the exported 24-program tables.
+
+    Returns
+    -------
+    tuple
+        Account table and distinct annual records.
+    """
+    ledger = pd.read_csv(folder / "accounting.csv", float_precision="round_trip")
+    seeds = dict.fromkeys(["landscape_seed", "response_seed", "evaluation_seed"], str)
+    annual = pd.read_csv(folder / "annual.csv.gz", dtype=seeds, float_precision="round_trip")
+    return ledger, annual
+
+
+def check_program_tables(folder, ledger, annual, design, blocks, cases, *, plans_only=False):
+    """Recompute program coverage and block means from the exported records.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Directory with the cost tables.
+    ledger, annual : pandas.DataFrame
+        Bookings and retained annual observations.
+    design : Design
+        Scientific grid dimensions.
+    blocks : int
+        Independent complete repeats.
+    cases : dict
+        Verified pricing schedules.
+    plans_only : bool
+        Check an enrollment-only run without outcomes.
+    """
+    expected = {"programs.csv": program_summary(ledger, cases, blocks, design.inventories)}
+    if plans_only:
+        if not annual.empty or ledger.evaluation_source.notna().any():
+            raise ValueError("Enrollment-only review cannot claim annual results")
+    else:
+        expected["program_blocks.csv"] = program_blocks(ledger, annual, design, blocks)
+    for name, table in expected.items():
+        try:
+            pd.testing.assert_frame_equal(pd.read_csv(folder / name), table, check_dtype=False,
+                                          rtol=1e-12, atol=1e-10)
+        except AssertionError as exc:
+            raise ValueError(f"Unexpected program results in {name}") from exc
+
+
 def verify_programs(folder, meta):
     """Recheck each program's coverage and means against the exported records.
 
@@ -167,23 +242,16 @@ def verify_programs(folder, meta):
         Cost review with verified file digests.
     meta : dict
         Saved grid, funding case and original decision settings.
+
+    Returns
+    -------
+    tuple
+        Verified plan accounts and retained annual observations.
     """
     design = Design(**meta["design"])
     original = Design(**meta["source_design"])
     if design != replace(original, payment_schedule=DEFAULT_SCHEDULE, nutrient_scenario=370):
         raise ValueError("The county reference must keep the original limits and simulation grid")
-    ledger = pd.read_csv(folder / "accounting.csv", float_precision="round_trip")
-    expected = {"programs.csv": program_summary(ledger, meta["cases"], meta["blocks"], design.inventories)}
-    seeds = dict.fromkeys(["landscape_seed", "response_seed", "evaluation_seed"], str)
-    annual = pd.read_csv(folder / "annual.csv.gz", dtype=seeds, float_precision="round_trip")
-    if meta["plans_only"]:
-        if not annual.empty or ledger.evaluation_source.notna().any():
-            raise ValueError("Enrollment-only review cannot claim annual results")
-    else:
-        expected["program_blocks.csv"] = program_blocks(ledger, annual, design, meta["blocks"])
-    for name, table in expected.items():
-        try:
-            pd.testing.assert_frame_equal(pd.read_csv(folder / name), table, check_dtype=False,
-                                          rtol=1e-12, atol=1e-10)
-        except AssertionError as exc:
-            raise ValueError(f"Unexpected program results in {name}") from exc
+    ledger, annual = read_program_tables(folder)
+    check_program_tables(folder, ledger, annual, design, meta["blocks"], meta["cases"], plans_only=meta["plans_only"])
+    return ledger, annual

@@ -432,6 +432,12 @@ def verify(folder):
     ----------
     folder : pathlib.Path
         Completed comparison directory.
+
+    Returns
+    -------
+    tuple or None
+        Verified accounts and annual observations for a 24-program price review.
+        Earlier review formats only check the recorded artifacts.
     """
     folder = Path(folder)
     meta = _read(folder / "manifest.json")
@@ -462,7 +468,7 @@ def verify(folder):
         raise ValueError("Unexpected cost comparison format or price settings")
     verify_review(folder, required)
     if meta["cost_format"] == 3:
-        verify_programs(folder, meta)
+        return verify_programs(folder, meta)
 
 
 def run(output, *, source=None, plans_only=False, study_workers=1, nutrient_prices=False, all_programs=False):
