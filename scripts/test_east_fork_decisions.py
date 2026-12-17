@@ -156,6 +156,14 @@ def test_pilot_reference_full_cohort(tmp_path, fields):
     prior = accounts.query("limit == 'prior' and experiment == 'reenroll'")
     assert set(prior.rule) == {"uniform", "area", "drainage"} and set(prior.cps) == {329, 340}
     assert prior.overrun_usd.eq(0).all()
+    screen = tmp_path / "screen"
+    costs.run(screen, source=out, plans_only=True, nutrient_prices=True)
+    costs.verify(screen)
+    accounts = pd.read_csv(screen / "accounting.csv")
+    assert len(accounts) == 6 * 6 * 2 and set(accounts.rule) == {"uniform"}
+    assert set(accounts.limit) == {"matched", "budget"}
+    assert set(pd.read_csv(screen / "crossings.csv").rule) == {"uniform", "area", "drainage"}
+    assert not (screen / "tp_contrasts.csv").exists() and not list(screen.rglob("study_manifest.json"))
     assert len(pd.read_csv(out / "scores.csv")) == 24 * 3 * 4
     assert len(pd.read_csv(out / "variance.csv")) == 24 * 3 * 4 * 4
     enrollment = pd.read_csv(out / "enrollment.csv")

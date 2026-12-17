@@ -65,6 +65,8 @@ original pilot still runs all 24 programs.
 Use the [funding comparison](funding.md) to price the saved treatments,
 inspect overruns, then re-enroll from the same offers and run the annual
 model on changed plans. The existing decision review remains intact.
+The [590 payment comparison](nutrient_prices.md) reports nutrient management
+minus no-till and the change in that gap relative to county standard.
 
 ## Reuse saved evaluations
 
