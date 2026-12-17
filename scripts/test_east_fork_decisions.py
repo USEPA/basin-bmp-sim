@@ -141,6 +141,15 @@ def test_pilot_reference_full_cohort(tmp_path, fields):
     pilot = tmp_path / "pilot"
     pilot.mkdir()
     _prepare(pilot, spec)
+    # A historical reference cannot supply one block of a new native ensemble.
+    design = pilot / "design.json"
+    original = design.read_bytes()
+    historical = json.loads(original)
+    del historical["selector"]
+    design.write_text(json.dumps(historical))
+    with pytest.raises(ValueError, match="BMPStrategy pilot"):
+        run(tmp_path / "mixed", spec, blocks=2, all_strategies=True, pilot=pilot)
+    design.write_bytes(original)
     _run_case(pilot, "stochastic")
     out = tmp_path / "comparison"
     run(out, spec, blocks=1, all_strategies=True, pilot=pilot)

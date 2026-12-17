@@ -1,17 +1,22 @@
 # How precise are the program comparisons?
 
-Use the annual results of the [24-program comparison](programs.md) to
+Use the [framework comparison](../science/economics.md) to
 answer two questions separately. Which practice avoids more mass under
 one payment schedule? How much does a change in payment move that gap?
 The second question can have a more precise answer because the same
 draws occur on both sides of the price change.
 
-Use the same program review for the [cost-effectiveness report](cost_report.md)
-to see paired errors for public and gross costs per kilogram.
+For a new `east_fork_economics --all-programs` run, inspect
+`report/primary_tp.csv` and `report/practice_gaps.csv`. Use
+`--plan TP 10` on that run to project fresh paired blocks for an
+illustrative Monte Carlo standard error (MCSE) of 10 kg TP/yr.
+For the [24-program review](programs.md), the separate analysis
+below also computes the workload for a shared simulation design.
 
 ## Run from saved results
 
-From the repository root, supply a completed `--all-programs` review and
+From the repository root, supply a complete review from
+`east_fork_cost_comparison --all-programs` and
 choose a fresh output directory outside it. The analysis reads retained
 outcomes and runs no annual models. A plans-only preview lacks outcomes.
 
@@ -20,8 +25,8 @@ python -m scripts.east_fork_cost_precision outputs/precision --from-review outpu
 python -m scripts.east_fork_cost_precision outputs/precision --verify
 ```
 
-The example requests a Monte Carlo standard error (MCSE) of 10 kg of
-total phosphorus (TP) per year. Choose an error small enough for the
+The example requests an MCSE of 10 kg of total phosphorus (TP) per
+year. Choose an error small enough for the
 decision at hand before collecting a new sample. Omit the target for a
 descriptive review. Set `--tn-mcse` and `--tss-mcse` separately in kg/yr
 for nitrogen and suspended solids. With at least one target,
@@ -34,6 +39,10 @@ Keep the original files intact. This route checks the listed digests,
 price schedules, plan coverage, draw identities and block summaries.
 Only the full review includes the native study files and records how
 the root seed was chosen. The compact route leaves that provenance blank.
+Historical estimates describe the original offers. Fresh enrollment
+uses `BMPStrategy`, which can select different fields at the same seed.
+Keep the two sets of estimates separate. The same completed review
+supports the [cost-effectiveness report](cost_report.md).
 
 ## Interpret the gap and the ranking
 
@@ -102,9 +111,10 @@ one block contains 16 draws per program and scientific case.
 |---|---:|
 | One pair, one case, one payment and one rule, for planning only | 32 |
 | All 24 county programs across four cases | 1,536 |
-| Complete program comparison including both price changes | Up to 1,920 |
+| `east_fork_cost_comparison` with verified reuse of unchanged plans | Up to 1,920 |
+| `east_fork_economics` running all three schedules independently | 4,608 |
 
-The installed program command runs the complete comparison. Only three
+The `plan.json` workload applies to `east_fork_cost_comparison`. Only three
 budget-limited 590 programs per alternative schedule can require additional
 annual evaluations. Identical physical treatments reuse outcomes. A call
 returns all three pollutants together. The counts exclude any separate

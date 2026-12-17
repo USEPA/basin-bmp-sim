@@ -1,7 +1,8 @@
-"""Compare 2026 hired-service quotes on the same Fivemile county-standard fields."""
+"""Compare 2026 hired-service quotes on generated or previously enrolled Fivemile fields."""
 
 import argparse
 from collections import defaultdict
+from hashlib import sha256
 import json
 from math import fsum, isclose, sqrt
 from pathlib import Path
@@ -9,61 +10,166 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
+import yaml
 
-from scripts.east_fork_cost_accounting import PLAN
-from scripts.east_fork_cost_comparison import _cohort, _reference
-from scripts.east_fork_decision_inputs import saved_block_design
+from basin_bmp_sim.bmp_generation.strategy import BMPStrategy
+from basin_bmp_sim.common.json_io import artifact_json_bytes
+from basin_bmp_sim.config.strategy import resolve_strategy
+from basin_bmp_sim.config.study import prepare_study
+from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
+from scripts.east_fork_cost_accounting import PLAN, account, read_bookings
 from scripts.east_fork_field_budget import TEMPLATE, budgets, load_farm
+from scripts.east_fork_framework_plans import SELECTION
 from scripts.east_fork_landscape import ACRE_HA
-from scripts.east_fork_pilot_land import pilot_land
-from scripts.east_fork_pilot_plans import Design, candidate_table, plans
-from scripts.east_fork_practice_costs import resolve_pricing
+from scripts.east_fork_pilot_plans import DEFAULT_AREA_ACRES, DEFAULT_BUDGET_USD
+from scripts.east_fork_practice_costs import DEFAULT_SCHEDULE, STATEWIDE, resolve_pricing
+from scripts.east_fork_price_results import _booking
 from scripts.east_fork_review import _digest, _files, check_inputs, verify_review
 from scripts.east_fork_service_quotes import SERVICE_PATH, load_rates, quotes
+from scripts.prepare_east_fork_enrollment import SOURCE
 
 
 TABLES = ["plans.csv", "fields.csv", "jobs.csv", "components.csv", "summary.csv"]
 SERVICES = {329: ("chisel",), 340: ("drill_cover", "spray_self_propelled"), 590: ("variable_rate",)}
 
 
+def _preview(pricing):
+    """Generate the first county inventory under each distributed uniform strategy.
+
+    Parameters
+    ----------
+    pricing : dict
+        County rates for checking the framework's placement charges.
+
+    Returns
+    -------
+    dict
+        Verified bookings for the three matched and three budget alternatives.
+    """
+    bookings = {}
+    for filename in ("study.yaml", "study_enrollment_1.yaml"):
+        _, _, plan, _, _ = prepare_study(SOURCE / filename, SOURCE.parent / "preflight")
+        for row in plan["strategies"]:
+            rule, limit, code = row["name"].split("_")
+            if rule != "uniform" or limit not in ("matched", "budget"):
+                continue
+            cfg = resolve_strategy(yaml.safe_load(row["inline_strategy"]), SOURCE)
+            if cfg.get("budget_usd") != (DEFAULT_BUDGET_USD if limit == "budget" else None):
+                raise ValueError("Unexpected county program budget")
+            strategy = BMPStrategy(cfg)
+            inv = strategy.generate(1, strategy.worker_seed(1))
+            digest = sha256(artifact_json_bytes(inv)).hexdigest()
+            rate = pricing["rates"][code]["public_usd_ha"]
+            bookings[1, rule, limit, int(code), 1] = _booking(inv, int(code), rate, digest)
+    return bookings
+
+
+def _retained(source, pricing):
+    """Read county investments from one scientific case of the completed price studies.
+
+    Parameters
+    ----------
+    source : pathlib.Path
+        Directory containing inputs, completed studies and their combined report.
+    pricing : dict
+        County prices checked against individual placements.
+
+    Returns
+    -------
+    dict
+        All county uniform bookings, once per independent block and inventory.
+    """
+    from scripts.east_fork_economics import verify as verify_prices
+
+    verify_prices(source)
+    report = source / "report"
+    ledger = pd.read_csv(report / "reenrollment.csv", dtype={"ordered_pids": str}, keep_default_na=False)
+    county = ledger.query("price_case == @DEFAULT_SCHEDULE and rule == 'uniform' and limit != 'prior'")
+    keys = [*PLAN, "run", "inventory_sha256"]
+    annual = pd.read_csv(report / "annual.csv.gz", usecols=[*keys, "price_case", "case"])
+    retained = annual.query("price_case == @DEFAULT_SCHEDULE and case == 'susceptible'")[keys].drop_duplicates()
+    plans = county.merge(retained, on=[*PLAN, "inventory_sha256"], how="left", validate="one_to_one")
+    if plans.run.isna().any():
+        raise ValueError("Missing county inventory in the annual results")
+    bookings = {}
+    for directory, rows in plans.groupby("run"):
+        data = load_retained_stream_results(source / "runs" / directory)
+        hashes = {r["realization_id"]: r["inventory_sha256"] for r in data.records}
+        for row in rows.itertuples():
+            inv = data.inventories[row.inventory]
+            if (hashes[row.inventory] != row.inventory_sha256
+                    or " ".join(p["pid"] for p in inv["placements"]) != row.ordered_pids
+                    or inv["total_cost_usd"] != row.public_usd):
+                raise ValueError("County ledger differs from the retained inventory")
+            rate = pricing["rates"][str(row.cps)]["public_usd_ha"]
+            key = row.block, row.rule, row.limit, row.cps, row.inventory
+            bookings[key] = _booking(inv, row.cps, rate, row.inventory_sha256)
+    return bookings
+
+
 def _selection(source):
-    """Replay the six uniform programs at county prices before drawing any service costs.
+    """Freeze the six uniform programs before drawing service costs.
 
     Parameters
     ----------
     source : pathlib.Path or None
-        Verified decision review, or use the first preview queue.
+        Native price study, complete decision review or fresh preview.
 
     Returns
     -------
     tuple
-        County selections and their selected field acres by block and parcel.
+        Plans, field areas, enrollment prices, provenance and optional source digest.
     """
+    pricing = resolve_pricing()
+    budget, limit = DEFAULT_BUDGET_USD, DEFAULT_AREA_ACRES
+    marker = digest = None
     if source is None:
-        meta = {"blocks": 1}
-        design = Design(seed=12701, inventories=1)
+        origin = "generated"
+        bookings = _preview(pricing)
+    elif (source / "report/manifest.json").is_file():
+        origin = "retained"
+        marker = source / "report/manifest.json"
+        digest = _digest(marker)
+        bookings = _retained(source, pricing)
     else:
-        meta, design, annual = _reference(source)
-    selected, areas = [], []
-    for block in range(1, meta["blocks"] + 1):
-        if source is None:
-            spec, land, offers = design, pilot_land(), None
-        else:
-            spec = saved_block_design(design, block, meta)
-            land, offers, _, _, _ = _cohort(source / f"block_{block}", spec, block, annual.loc[annual.block == block])
-        fields, cap = candidate_table(land, public_budget_usd=spec.public_budget_usd)
-        details, _, _ = plans(spec, 1, fields, cap, offers=offers)
-        keep = details.rule.eq("uniform") & details.limit.isin(["matched", "budget"])
-        subset = details.loc[keep, [*PLAN, "ordered_pids", "count", "crop_ha", "public_usd", "gross_usd"]].copy()
-        subset["block"] = block
-        subset["acres"] = subset.crop_ha / ACRE_HA
-        subset["budget_usd"] = np.where(subset.limit.eq("budget"), spec.public_budget_usd, np.nan)
-        subset["area_limit_acres"] = np.where(subset.limit.eq("matched"), spec.area_limit_acres, np.nan)
-        selected.append(subset)
-        used = {pid for order in subset.ordered_pids for pid in order.split()}
-        areas.extend(dict(block=block, pid=str(r.pid), acres=r.crop_ha / ACRE_HA)
-                     for r in fields.itertuples() if str(r.pid) in used)
-    return pd.concat(selected, ignore_index=True), pd.DataFrame(areas, columns=["block", "pid", "acres"])
+        from scripts.east_fork_decisions import verify as verify_decisions
+
+        marker = source / "manifest.json"
+        digest = _digest(marker)
+        verify_decisions(source)
+        meta = json.loads(marker.read_bytes())
+        if "summary_of" in meta:
+            raise ValueError("A complete decision review with booked inventories is required")
+        spec = meta["design"]
+        pricing = resolve_pricing(spec.get("payment_schedule", STATEWIDE), spec.get("nutrient_scenario", 370))
+        budget, limit = spec.get("public_budget_usd", budget), spec.get("area_limit_acres", limit)
+        bookings = {}
+        selectors = set()
+        for block in range(1, meta["blocks"] + 1):
+            folder = source / f"block_{block}"
+            selectors.add(json.loads((folder / "design.json").read_bytes()).get("selector", "historical"))
+            plans = pd.read_csv(folder / "plans.csv.gz", dtype={"ordered_pids": str}, keep_default_na=False)
+            uniform = plans.query("rule == 'uniform' and limit != 'prior'")
+            if not uniform.block.eq(block).all() or len(uniform) != 6 * spec["inventories"]:
+                raise ValueError("Missing uniform programs in the decision review")
+            bookings.update(read_bookings(folder, uniform, pricing))
+        if selectors not in ({SELECTION}, {"historical"}):
+            raise ValueError("Mixed or unknown field selection methods")
+        origin = "decision_review" if SELECTION in selectors else "historical"
+    if marker is not None and _digest(marker) != digest:
+        raise ValueError("Source review changed during selection")
+    settings = dict(pricing=pricing, budget_usd=budget, gross_factor=1.)
+    ledger = account(bookings, bookings, pricing["payment_schedule"], settings, "reenroll", limit)
+    columns = [*PLAN, "ordered_pids", "count", "crop_ha", "public_usd", "gross_usd", "acres",
+               "budget_usd", "area_limit_acres", "inventory_sha256"]
+    selected = ledger[columns].sort_values(PLAN, ignore_index=True)
+    matched = selected.loc[selected.limit == "matched"]
+    if (not selected.groupby(["block", "inventory"]).size().eq(6).all()
+            or not matched.groupby(["block", "inventory"]).ordered_pids.nunique().eq(1).all()):
+        raise ValueError("Incomplete uniform programs or mismatched land")
+    fields = {(block, p["pid"], p["design"]["cost_quantity_ha"] / ACRE_HA)
+              for (block, *_), (inv, _, _) in bookings.items() for p in inv["placements"]}
+    return selected, pd.DataFrame(sorted(fields), columns=["block", "pid", "acres"]), pricing, origin, digest
 
 
 def assignments(selected, path=None):
@@ -198,7 +304,9 @@ def compare(selected, fields, groups, farm, rates, seed, draws):
     if type(seed) is not int or seed < 0 or type(draws) is not int or draws < 2:
         raise ValueError("Use a nonnegative service seed and at least two draws")
     cases = budgets(farm, rates)
-    area = fields.set_index(["block", "pid"], verify_integrity=True).acres.to_dict()
+    if fields.duplicated(["block", "pid"]).any():
+        raise ValueError("One field has conflicting treated areas")
+    area = fields.set_index(["block", "pid"]).acres.to_dict()
     components, rows = [], []
     for code, alternatives in cases.items():
         for case, (items, services) in alternatives.items():
@@ -238,10 +346,14 @@ def verify(folder):
     folder = Path(folder)
     verify_review(folder, [*TABLES, "farm.json", "settings.json"])
     settings = json.loads((folder / "settings.json").read_text(encoding="utf-8"))
+    pricing = resolve_pricing()
+    if settings.get("origin") in ("historical", "decision_review"):
+        recorded = settings["enrollment"]
+        pricing = resolve_pricing(recorded["payment_schedule"], recorded["rates"]["590"]["scenario"])
     if (settings["format"] != 1 or settings["rates"] != load_rates()
             or settings["service_sha256"] != _digest(SERVICE_PATH, True)
-            or settings["enrollment"] != resolve_pricing()):
-        raise ValueError("Changed service survey or county enrollment schedule")
+            or settings["enrollment"] != pricing):
+        raise ValueError("Changed service survey or enrollment schedule")
     load_farm(folder / "farm.json")
 
 
@@ -253,7 +365,7 @@ def run(output, *, source=None, farm_path=TEMPLATE, jobs=None, seed=901, draws=4
     output : pathlib.Path
         Fresh result directory.
     source : pathlib.Path, optional
-        Decision review with the original offers.
+        Complete native price studies or a saved decision review.
     farm_path : pathlib.Path
         Nominal 2026 farm scenario.
     jobs : pathlib.Path, optional
@@ -270,16 +382,13 @@ def run(output, *, source=None, farm_path=TEMPLATE, jobs=None, seed=901, draws=4
             raise ValueError("Choose a directory outside the source review")
     inputs = check_inputs()
     rates, farm = load_rates(), load_farm(farm_path)
-    digest = None if source is None else _digest(source / "manifest.json")
-    selected, fields = _selection(source)
-    if source is not None and _digest(source / "manifest.json") != digest:
-        raise ValueError("Source review changed during selection")
+    selected, fields, pricing, origin, digest = _selection(source)
     groups = assignments(selected, jobs)
     items, summary = compare(selected, fields, groups, farm, rates, seed, draws)
     mapping = [(g, s, p, j) for g, records in groups.items() for (s, p), j in sorted(records.items())]
     job_table = pd.DataFrame(mapping, columns=["grouping", "service", "pid", "job_id"])
     settings = dict(format=1, seed=seed, draws=draws, rates=rates, service_sha256=_digest(SERVICE_PATH, True),
-                    source_manifest_sha256=digest, enrollment=resolve_pricing(),
+                    source_manifest_sha256=digest, enrollment=pricing, origin=origin,
                     grouping=list(groups), numpy_version=np.__version__)
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
@@ -300,7 +409,7 @@ def main():
     """Run a preview, reuse a decision review or verify an itemized cost experiment."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--from-review", type=Path, help="reuse a complete Fivemile decision review")
+    parser.add_argument("--from-review", type=Path, help="reuse a native price study or saved decision review")
     parser.add_argument("--farm", type=Path, help="farm assumptions in the farm_2026.json format")
     parser.add_argument("--jobs", type=Path, help="CSV with service,pid,job_id for the selected fields")
     parser.add_argument("--seed", type=int, help="seed for quotes only (default 901)")

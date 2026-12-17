@@ -1,4 +1,4 @@
-"""Draw paired, ordered whole-unit plans from Fivemile's repeated crop area."""
+"""Prepare Fivemile prices, weights and prior-use scenarios for the framework."""
 
 from dataclasses import dataclass
 from math import isfinite
@@ -8,7 +8,7 @@ import pandas as pd
 
 from basin_bmp_sim.common.money import placement_cents, usd_cents
 from basin_bmp_sim.common.random_streams import scoped_seed
-from scripts.east_fork_landscape import ACRE_HA, adoption_sensitivity
+from scripts.east_fork_landscape import adoption_sensitivity
 from scripts.east_fork_matched import CODES
 from scripts.east_fork_practice_costs import DEFAULT_SCHEDULE, resolve_pricing, validate_selection
 
@@ -136,116 +136,25 @@ def candidate_table(land, pricing=None, *, public_budget_usd=DEFAULT_BUDGET_USD)
     return fields, usd_cents(public_budget_usd)
 
 
-def prefix(order, costs, cap, available=None):
-    """Stop before the first unaffordable eligible unit, without substituting a smaller one.
-
-    Parameters
-    ----------
-    order : numpy.ndarray
-        One permutation of field positions per inventory.
-    costs : numpy.ndarray
-        Cost in cents or area in hectares by field.
-    cap : float
-        Maximum in the same units as costs.
-    available : numpy.ndarray, optional
-        Inventory by field mask after excluding existing practices.
-
-    Returns
-    -------
-    numpy.ndarray
-        Boolean inventory by field membership in original field order.
-    """
-    allowed = np.ones_like(order, dtype=bool) if available is None else np.take_along_axis(available, order, 1)
-    taken = allowed & (np.cumsum(costs[order] * allowed, axis=1) <= cap)
-    mask = np.zeros_like(order, dtype=bool)
-    np.put_along_axis(mask, order, taken, axis=1)
-    return mask
-
-
-def draw_offers(design, block, fields):
-    """Draw queues and prior-use masks once, independently of all payments.
+def eligibility(design, fields):
+    """Draw conditional availability scenarios independently of field selection.
 
     Parameters
     ----------
     design : Design
-        Inventory count and physical seed.
-    block : int
-        Within-pilot stream index. Each independent decision block uses one.
+        Physical seed and inventory count for this independent block.
     fields : pandas.DataFrame
-        Persistent candidate order and proposal weights.
+        Candidate crop fields in persistent numerical order.
 
     Returns
     -------
-    tuple
-        Field position permutations by offer rule and availability by practice.
+    dict
+        Eligible field IDs by practice and original inventory ID.
     """
     size = (design.inventories, len(fields))
-    clocks = stream(design, block, 1).exponential(size=size)
-    area = fields.crop_ha.to_numpy()
-    proxies = adoption_sensitivity(area.sum()).query("proxy_geography == 'six_counties'").set_index("practice")
-    eligibility = {code: stream(design, block, 2, code).random(size) >= proxies.at[label, "proxy_fraction"]
-                   for code, label in ((329, "no_till"), (340, "cover_crop"))}
-    queues = {rule: np.argsort(clocks / fields[rule].to_numpy(), axis=1, kind="stable") for rule in RULES}
-    return queues, eligibility
-
-
-def plans(design, block, fields, budget, *, offers=None):
-    """Hold underlying draws fixed across enrollment rules, practice choices and caps.
-
-    Parameters
-    ----------
-    design : Design
-        Pilot design.
-    block : int
-        Independent repeat number.
-    fields : pandas.DataFrame
-        Priced units with initial proposal probabilities.
-    budget : int
-        Common spending cap in cents.
-    offers : tuple, optional
-        Original queues and availability masks for this exact candidate order.
-
-    Returns
-    -------
-    tuple
-        Physical plan details, ranked candidate lists and inclusion counts.
-    """
-    queues, eligibility = draw_offers(design, block, fields) if offers is None else offers
-    area, tile = fields.crop_ha.to_numpy(), fields.tile_crop_ha.to_numpy()
-    pid = fields.pid.to_numpy()
-    details, ranks, frequencies = [], [], []
-    for rule in RULES:
-        order = queues[rule]
-        for i, ranking in enumerate(order, 1):
-            ranks.append(dict(block=block, inventory=i, rule=rule, ordered_pids=" ".join(map(str, pid[ranking]))))
-        fixed = prefix(order, area, design.area_limit_acres * ACRE_HA)
-        for code in CODES:
-            price = fields[f"public_{code}_cents"].to_numpy()
-            gross = fields[f"gross_{code}_cents"].to_numpy()
-            stress = fields[f"stress_{code}_cents"].to_numpy()
-            cases = {"matched": fixed, "budget": prefix(order, price, budget)}
-            if code in eligibility:
-                cases["prior"] = prefix(order, price, budget, eligibility[code])
-            for limit, mask in cases.items():
-                cost = mask @ price
-                if limit != "matched" and (cost > budget).any():
-                    raise ValueError("Spending exceeds the public limit")
-                base = dict(block=block, rule=rule, limit=limit, cps=code)
-                for j, n in enumerate(mask.sum(axis=0)):
-                    frequencies.append(dict(**base, pid=pid[j], included=n))
-                for i, flags in enumerate(mask):
-                    # The prior-use alternative can skip existing participants.
-                    chosen = pid[order[i][flags[order[i]]]]
-                    eligible = eligibility[code][i].sum() if limit == "prior" else len(fields)
-                    reason = "placement_limit" if limit == "matched" else "budget_limit"
-                    if len(chosen) == eligible:
-                        reason = "eligibility_exhausted"
-                    details.append(dict(**base, inventory=i + 1, stop_reason=reason,
-                                        count=len(chosen), crop_ha=area[flags].sum(),
-                                        tile_ha=tile[flags].sum(), public_usd=cost[i] / 100,
-                                        gross_usd=gross[flags].sum() / 100,
-                                        benchmark_residual_usd=(gross[flags].sum() - cost[i]) / 100,
-                                        stress_benchmark_residual_usd=(stress[flags].sum() - cost[i]) / 100,
-                                        net_farm_usd=np.nan,
-                                        ordered_pids=" ".join(map(str, chosen))))
-    return pd.DataFrame(details), pd.DataFrame(ranks), pd.DataFrame(frequencies)
+    proxies = adoption_sensitivity(fields.crop_ha.sum()).query("proxy_geography == 'six_counties'").set_index("practice")
+    result = {}
+    for code, label in ((329, "no_till"), (340, "cover_crop")):
+        available = stream(design, 1, 2, code).random(size) >= proxies.at[label, "proxy_fraction"]
+        result[code] = {i: set(fields.pid[mask].astype(str)) for i, mask in enumerate(available, 1)}
+    return result

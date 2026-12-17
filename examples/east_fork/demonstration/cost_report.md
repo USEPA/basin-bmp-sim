@@ -1,17 +1,20 @@
 # What does a kilogram of avoided export cost?
 
-Use the [24-program comparison](programs.md) to ask how much public
+Use the [framework comparison](../science/economics.md) with
+`--all-programs` to ask how much public
 funding each practice uses, how much the work would cost at FY 2025
 gross benchmark rates and how much annual mass it avoids at the crop
 source. Results cover no-till (329), cover crops (340) and nutrient
 management (590). Compare one pollutant at a time. The same spending
 can affect all three pollutants.
 
-The [framework comparison](../science/economics.md) produces cost
-reports directly with `--all-programs`. Use the [archive check](archive_check.md)
-to verify the original nine TP differences and 864 public ratios.
+Open `report/index.html` or `report/report.pdf` in the new experiment.
+That workflow produces the report directly. Its `fixed_treatment.csv`
+and `reenrollment.csv` keep the two accounts separate.
+Use the [archive check](archive_check.md) to verify the original
+nine TP differences and 864 public ratios.
 
-## Run from a completed saved-offer study
+## Reanalyze a completed program review
 
 Choose a fresh directory outside the source. From the repository root
 with the package installed, run
@@ -21,11 +24,14 @@ python -m scripts.east_fork_cost_report outputs/costs --from-review outputs/prog
 python -m scripts.east_fork_cost_report outputs/costs --verify
 ```
 
-Supply a completed `--all-programs` review or the extracted Cost 06a
+Supply a completed [program review](programs.md) from
+`east_fork_cost_comparison --all-programs` or the extracted Cost 06a
 tables folder containing `rates.json`, `SHA256SUMS.txt` and `review/`.
 For the Cost 06b results archive use its `source/` subdirectory.
-The command reads the existing annual evaluations. A plans-only run
-or precision summary by itself lacks the required outcomes.
+This command reads existing annual evaluations and keeps the source's
+field selection. Historical offer orders can produce different rankings
+from fresh framework draws. A plans-only run or precision summary by
+itself lacks the required outcomes.
 
 Open **index.html** to select the pollutant, scientific case, offer rule,
 constraint and nutrient payment. The interactive view runs locally with
@@ -131,7 +137,7 @@ Review small groups and scope labels for confidentiality before sharing.
 
 ## Audit trail
 
-**schedules.json** retains the selected rates and sources.
+For the reanalysis command, **schedules.json** retains the selected rates and sources.
 **plan_accounts.csv** includes ordered fields, payment, residual, stopping
 reason and physical hashes for both experiments. The source workflow
 rounds charges to cents per placement. The report checks account identities

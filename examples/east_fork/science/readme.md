@@ -6,6 +6,9 @@ The installed framework generates the inventories, evaluates them with
 the packaged statistical annual model and reports the results. Each
 study has one evaluation definition. A case can be run on its own.
 
+The [reproduction guide](verification.md) connects the experiment
+matrix to the study commands, enrollment inputs and retained results.
+
 Use the [funding and decision comparison](economics.md) for the complete
 price experiment, [price preparation](price_inputs.md) to run selected
 studies directly, or [decision metrics](decision_metrics.md) to summarize

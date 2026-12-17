@@ -76,8 +76,10 @@ def test_six_to_twenty_four(tmp_path, fields):
         assert set(p.loc[p.limit == "prior", "cps"]) == {329, 340}
         for prior in p[p.limit == "prior"].itertuples():
             allowed = set(offers.at[rule, f"available_{prior.cps}_pids"].split())
-            queue = [k for k in offers.at[rule, "ordered_pids"].split() if k in allowed]
-            assert prior.ordered_pids.split() == queue[:prior.count]
+            # Prior-use eligibility is set before selection. It can change the draw order.
+            ids = prior.ordered_pids.split()
+            assert set(ids) <= allowed and len(set(ids)) == prior.count
+            assert prior.count == min(len(allowed), 2 if prior.cps == 329 else 0)
         assert p.loc[p.limit == "matched", "ordered_pids"].nunique() == 1
         # Both higher rates fit one field. The second can reuse its evaluation.
         nutrient = p[(p.limit == "budget") & (p.cps == 590)]

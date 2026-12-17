@@ -1,9 +1,10 @@
 # How much does the choice of fields change the result?
 
-For a direct run with framework-generated inventories, use the
-[nine equal-budget programs](../equal_budget/readme.md). The pilot below
-prepares paired offers for its broader set of 24 alternatives. Its
-selected fields will differ even at the same seed.
+Start with the [nine equal-budget programs](../equal_budget/readme.md)
+to run a study directly. The [funding comparison](../science/economics.md)
+extends the design to 24 alternatives and three payment schedules.
+Use the pilot below to replay the same framework-generated inventories
+across eight scientific studies.
 
 Compare additional no-till (329), cover crops (340) and nutrient management
 (590) in Fivemile Creek. Start with the same cropped units to isolate
@@ -68,12 +69,18 @@ basin-bmp-run outputs/east_fork_pilot/inputs/study_stochastic.yaml outputs/fivem
 
 Keep the whole `inputs/` tree together. Each strategy uses an
 [`inventory_source`](../../../docs/study_execution.md#reuse-identical-inventories)
-with a completed manifest and one JSON file per plan. The saved strategy
-recipe generated a catalogue of every eligible field design and payment
-for that practice. The pilot selects from that catalogue in the paired
-offer order below. Generating the catalogue alone would enroll all fields.
-Use the inventory sources to preserve selection, order and booked costs.
+with a completed manifest and one JSON file per plan. In
+`inputs/inventories/<program>/run_manifest.json`, inspect `enrollment`
+for the rule, prices and hashes of the `generation/<id>.yaml` settings.
+Counts and prior-use eligibility can vary by inventory ID.
+Replay the entire source to preserve all of the
+original field IDs, placement order and payments. For a new physical
+draw, rerun the pilot with a fresh seed and output directory.
 The waterway test has its own inventory under `contact/inputs/inventory/`.
+
+To regenerate each physical draw in memory, compare it to the saved
+record and index the completed studies, follow the
+[reproduction guide](../science/verification.md#trace-an-annual-result).
 
 To isolate a response assumption, copy the input tree, edit only the
 corresponding efficiency CSV and run its study again. To investigate a
@@ -96,10 +103,11 @@ The [Fivemile plan](../evidence/readme.md#d03--which-acreage-belongs-in-the-comp
 area of about 1,363 acres. We borrow the modeled area as a scale. This
 experiment neither identifies its priority polygons nor reproduces SWAT.
 
-- **Matched** uses the longest ordered prefix within the area limit,
-  by default 1,400 acres (566.56 ha). Each practice gets identical land
-  within a draw and rule.
-  Different rules can stop at slightly different areas.
+- **Matched** starts with the framework's full field order for the draw
+  and rule. Count the whole fields up to the first one that would exceed
+  1,400 acres (566.56 ha) by default. The generator runs again with that
+  placement limit for all three practices. Check identical ordered IDs
+  within each draw and rule. There is no dollar cap on matched land.
 - **Budget** keeps the historical hypothetical $87,990 cap by default.
   Its original basis was 1,400 acres × $62.85/ac for statewide basic cover.
   To test 1,400 acres × $65.91/ac at the county standard rate, set
@@ -108,8 +116,9 @@ experiment neither identifies its priority polygons nor reproduces SWAT.
   Stop before the first unaffordable unit. Smaller units later
   in the order cannot jump the queue. The resulting unspent balance
   explains why actual spending varies.
-- **Prior** first excludes units with simulated prior use. Apply the
-  budget rule to the remaining order. Divide cover crop or no-till acres
+- **Prior** restricts eligibility before sampling. The framework draws
+  among eligible units under the same dollar cap. The excluded fields
+  remain in the scientific baseline. Divide cover crop or no-till acres
   by the sum of reported tillage acres across six counties (S15, 2022
   Census, [county inputs](../landscape/county_practices.csv)). Give
   each unit an independent exclusion probability of 7.00% or 59.81%,
@@ -137,13 +146,18 @@ share of total crop area and its share of total mapped tile overlap.
 An equal blend provides a midpoint between two screens while keeping
 units with no mapped tile eligible. It has no fitted participation meaning.
 
-For each unit draw an independent exponential time with mean one, divide
-by its weight and sort smallest first. The probability a unit comes
-first equals its weight divided by the total weight. The memoryless
-property gives the same rule among units still in the queue. Reuse the
-underlying times across rules and costs. The [plan generator](../../../scripts/east_fork_pilot_plans.py)
-keeps the orders and actual inclusion frequencies. A proposal weight
-alone cannot predict final enrollment under a cap.
+The framework's [BMPStrategy](../../../docs/standalone_generation.md#selection-designs-and-stopping)
+samples without replacement, renormalizing weights over the remaining
+eligible fields. Each practice uses the same physical seed for a given
+rule and inventory ID. Verify the order when comparing plans. Changing
+eligibility can change the order even with the same seed. Inspect
+`orders.csv.gz` for unrestricted orders and `plans.csv.gz` for actual
+placements. A proposal weight alone cannot predict inclusion under a cap.
+
+The [archived comparison](../demonstration/archive_check.md) used common
+field priorities across rules and skipped prior users in an existing
+order. New field sets and rankings can differ. Use the original saved
+inventories for exact historical replay and keep the estimates separate.
 
 ## D25 and D30 · Which quantities vary together?
 
@@ -340,7 +354,7 @@ differences or uncommon outcomes.
 | `design.json`, `inputs/` | Design dimensions, seed, limits, inputs and saved physical plans |
 | `fixed/`, `loads/`, `stochastic/` | Standard completed studies with detailed inventory and scalar results |
 | `fields.gpkg`, `fields.csv`, `prior_use.csv` | Screened crop units, drainage overlap, payment components and prior-use proxies |
-| `plans.csv.gz`, `orders.csv.gz`, `inclusion.csv` | Booked plans, proposal order and inclusion frequency by program |
+| `plans.csv.gz`, `orders.csv.gz`, `inclusion.csv` | Booked plans, unrestricted orders with eligible IDs, and inclusion frequency by program |
 | `evaluations.csv` | Baseline, scenario, avoided mass, seeds and physical inventory digest for each draw and pollutant |
 | `summary.csv` | 576 strategy summaries, including the mean, percentiles, attainment and frequency of increased export |
 | `paired.csv` | 1,008 matched comparisons. Subtract right from left for each draw before summarizing. Win and tie use a tolerance of 1e-9 kg/yr. |

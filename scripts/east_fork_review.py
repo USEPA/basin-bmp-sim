@@ -1,9 +1,14 @@
 """Shared input and result integrity checks for the East Fork reviews."""
 
+import argparse
 import csv
 from hashlib import sha256
 import json
+from pathlib import Path
+import sys
 
+from basin_bmp_sim.outputs.streaming import load_streaming_summary
+from basin_bmp_sim.outputs.studies import load_completed_study
 from scripts.east_fork_landscape import ROOT
 
 
@@ -82,17 +87,18 @@ def verify_review(folder, required):
     """
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if manifest["inputs"] != check_inputs():
-        # Preserve exact Fivemile reviews from before the field and structural
-        # benchmark changes. Neither change affects crop enrollment.
+        # Allow only complete historical manifests. The evidence update changed
+        # the register, experiment matrix and their index, leaving prices intact.
         inputs = json.dumps(manifest["inputs"], sort_keys=True, separators=(",", ":"))
         fingerprint = sha256(inputs.encode()).hexdigest()
         statewide = "2b23a6984a249e2eb2694251f14d363e5a439edc20334d957379d7760f5e6938"
         cost_01_to_03 = "8a5acbd5efe97944ff9d8dd0d56f7cc5433e64aa8ed23aed259ac58b72a6b048"
         cost_04 = "b40551d8c00e26d54f52b217645b01a6df960aeea93cdf50508d872b866e2cc4"
+        before_evidence_update = "109a5e48de4573f4c4a2b2620de08f6ef40879cb6757b8c70a0e65d5fc4a8757"
         run = manifest.get("pilot", manifest)
         original = (fingerprint == statewide and "design" in run
                     and "payment_schedule" not in run["design"] and "pricing" not in run)
-        if not original and fingerprint not in (cost_01_to_03, cost_04):
+        if not original and fingerprint not in (cost_01_to_03, cost_04, before_evidence_update):
             raise ValueError("The installed input package differs from the saved run")
     for key in required:
         if key not in manifest["results"]:
@@ -101,3 +107,59 @@ def verify_review(folder, required):
         file = folder / key
         if not file.resolve().is_relative_to(folder.resolve()) or not file.is_file() or _digest(file) != digest:
             raise ValueError(f"Missing or changed demonstration result {key}")
+
+
+def study_index(folder):
+    """Link each strategy's verified annual output to its completed study.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        A study or collection of studies, including independent replications.
+
+    Returns
+    -------
+    list of dict
+        One row per strategy run. Replication parents are verified but not counted twice.
+    """
+    roots = sorted({p.parent for key in ("study_plan.json", "study_manifest.json") for p in folder.rglob(key)})
+    rows = []
+    for root in roots:
+        plan, manifest = load_completed_study(root)
+        if "independent_replications" in plan:
+            continue
+        study_hash = _digest(root / "study_manifest.json")
+        for entry in plan["strategies"]:
+            run = root / entry["directory"]
+            recorded, summary, digest = load_streaming_summary(run)
+            if digest != manifest["runs"][f"{entry['directory']}/run_manifest.json"]:
+                raise ValueError(f"Run changed during verification at {run}")
+            rows.append(dict(study=root.relative_to(folder).as_posix(), strategy=entry["name"],
+                             run=run.relative_to(folder).as_posix(),
+                             inventory="saved" if "inventory_source" in entry else "generated",
+                             inventories=summary["n_inventories"], evaluations=summary["n_evaluations"],
+                             retention=recorded["retention"], study_manifest_sha256=study_hash,
+                             run_manifest_sha256=digest))
+    if not rows:
+        raise ValueError(f"No completed strategy runs in {folder}")
+    return rows
+
+
+def main():
+    """Write a portable study index to standard output after all checks pass."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path, help="completed study or directory of studies")
+    parser.add_argument("--replay-plans", action="store_true", help="also regenerate all plans of a Fivemile pilot")
+    args = parser.parse_args()
+    if args.replay_plans:
+        from scripts.east_fork_framework_plans import verify_generation
+
+        verify_generation(args.folder)
+    rows = study_index(args.folder)
+    writer = csv.DictWriter(sys.stdout, fieldnames=list(rows[0]), lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+
+
+if __name__ == "__main__":
+    main()

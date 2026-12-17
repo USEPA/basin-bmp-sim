@@ -14,10 +14,10 @@ import yaml
 from scripts import east_fork_decisions as decisions
 from scripts.east_fork_cost_accounting import PLAN, STRESS, account, price_cases, read_bookings
 from scripts.east_fork_decision_inputs import CASES, saved_block_design
-from scripts.east_fork_framework_plans import publish_plans
+from scripts.east_fork_framework_plans import SELECTION, generate_plans
 from scripts.east_fork_framework_results import OPTION, read_cases
 from scripts.east_fork_nutrient_prices import nutrient_cases, write_sensitivity
-from scripts.east_fork_pilot_plans import Design, candidate_table, draw_offers, plans
+from scripts.east_fork_pilot_plans import Design, candidate_table
 from scripts.east_fork_practice_costs import DEFAULT_SCHEDULE, STATEWIDE, resolve_pricing
 from scripts.east_fork_programs import PROGRAM_NAMES, program_cases, verify_programs, write_programs
 from scripts.east_fork_review import _digest, _files, check_inputs, verify_review
@@ -91,7 +91,7 @@ def _cohort(source, spec, block, reference):
     Returns
     -------
     tuple
-        Candidate units, reusable offers, audit table, verified bookings and program names.
+        Candidate units, verified field orders, bookings and program names.
     """
     saved = _read(source / "design.json")
     if (saved["block"] != block or Design(**{"payment_schedule": STATEWIDE, **saved["design"]}) != spec
@@ -100,20 +100,17 @@ def _cohort(source, spec, block, reference):
         raise ValueError("Wrong saved design or physical seed for this block")
     land = pd.read_csv(source / "fields.csv", float_precision="round_trip")
     pricing = resolve_pricing(spec.payment_schedule, spec.nutrient_scenario)
-    fields, cap = candidate_table(land, pricing, public_budget_usd=spec.public_budget_usd)
-    # Each decision block has a new root and uses physical stream one.
-    offers = draw_offers(spec, 1, fields)
-    details, order, _ = plans(spec, 1, fields, cap, offers=offers)
-    order["block"] = block
-    recorded = pd.read_csv(source / "orders.csv.gz", dtype={"ordered_pids": str})
-    if not order.equals(recorded):
-        raise ValueError("Reconstructed offers differ from the saved queues")
-    for code, available in offers[1].items():
-        allowed = {i: " ".join(map(str, fields.pid[mask])) for i, mask in enumerate(available, 1)}
-        order[f"available_{code}_pids"] = order.inventory.map(allowed)
+    fields, _ = candidate_table(land, pricing, public_budget_usd=spec.public_budget_usd)
+    if saved.get("selector") != SELECTION:
+        raise ValueError("Re-enrollment requires a new BMPStrategy decision review. "
+                         "Use --verify or archive_check for historical results.")
     names = saved["strategies"]
-    selected = details[OPTION].astype(str).agg("_".join, axis=1).isin(names)
-    expected = details.loc[selected].assign(block=block).set_index(PLAN).sort_index()
+    _, details, order, _ = generate_plans(source / "inputs", spec, fields, pricing, include=names, publish=False)
+    order["block"] = block
+    recorded = pd.read_csv(source / "orders.csv.gz", dtype=str, keep_default_na=False)
+    if not order.astype(str).equals(recorded):
+        raise ValueError("Reconstructed orders or eligibility differ from the saved review")
+    expected = details.assign(block=block).set_index(PLAN).sort_index()
     actual = pd.read_csv(source / "plans.csv.gz", keep_default_na=False, dtype={"ordered_pids": str},
                          float_precision="round_trip")
     cols = ["ordered_pids", "count", "public_usd", "stop_reason"]
@@ -125,7 +122,7 @@ def _cohort(source, spec, block, reference):
             or reference.landscape_seed.nunique() != spec.landscapes
             or set(reference.landscape_seed) != set(map(str, spec.landscape_seeds))):
         raise ValueError("Saved physical or landscape grid differs from the annual studies")
-    return land, offers, order, bookings, names
+    return land, order, bookings, names
 
 
 def _rebuild(folder, source, spec, block, land, offers, names, settings):
@@ -141,8 +138,8 @@ def _rebuild(folder, source, spec, block, land, offers, names, settings):
         Independent repeat identifier.
     land : pandas.DataFrame
         Saved units in original order.
-    offers : tuple
-        Common queues and prior-use masks.
+    offers : pandas.DataFrame
+        Verified native orders and prior-use scenarios.
     names : list of str
         Programs in the original decision review.
     settings : dict
@@ -159,10 +156,12 @@ def _rebuild(folder, source, spec, block, land, offers, names, settings):
         shutil.copyfile(source / "inputs" / file, inputs / file)
     pricing = settings["pricing"]
     budget = settings["budget_usd"]
-    fields, cap = candidate_table(land, pricing, public_budget_usd=budget)
-    details, _, _ = plans(spec, 1, fields, cap, offers=offers)
-    entries = publish_plans(inputs, fields, details, spec.seed, pricing, include=names)
-    details = details.loc[details[OPTION].astype(str).agg("_".join, axis=1).isin(names)].assign(block=block)
+    fields, _ = candidate_table(land, pricing, public_budget_usd=budget)
+    funded = replace(spec, public_budget_usd=budget)
+    entries, details, order, _ = generate_plans(inputs, funded, fields, pricing, include=names)
+    if not order.assign(block=block).equals(offers):
+        raise ValueError("Payment change altered field order or prior-use scenarios")
+    details = details.assign(block=block)
     design = dict(asdict(spec), payment_schedule=pricing["payment_schedule"], public_budget_usd=budget,
                   nutrient_scenario=pricing["rates"]["590"]["scenario"])
     info = dict(design=design, landscape_seeds=spec.landscape_seeds, block=block, **settings)
@@ -293,7 +292,7 @@ def _block(stage, source, spec, block, reference, cases, plans_only, workers, *,
     tuple
         Plan accounts, unique annual results and ordered offers.
     """
-    land, offers, order, original, names = _cohort(source, spec, block, reference)
+    land, order, original, names = _cohort(source, spec, block, reference)
     if uniform_only:
         names = [name for name in names if name.startswith(("uniform_matched_", "uniform_budget_"))]
         original = {k: v for k, v in original.items() if k[1] == "uniform" and k[2] in ("matched", "budget")}
@@ -309,7 +308,7 @@ def _block(stage, source, spec, block, reference, cases, plans_only, workers, *,
         if set(names) != set(PROGRAM_NAMES) or baseline != county:
             names = PROGRAM_NAMES
             folder = stage / DEFAULT_SCHEDULE / f"block_{block}"
-            original, entries, details = _rebuild(folder, source, spec, block, land, offers, names, county)
+            original, entries, details = _rebuild(folder, source, spec, block, land, order, names, county)
             baseline = county
             booked = account(original, original, DEFAULT_SCHEDULE, county, "reenroll", spec.area_limit_acres)
             if not plans_only:
@@ -331,7 +330,7 @@ def _block(stage, source, spec, block, reference, cases, plans_only, workers, *,
             inventories = reused[name]
         else:
             folder = stage / name / f"block_{block}"
-            inventories, entries, details = _rebuild(folder, source, spec, block, land, offers, names, settings)
+            inventories, entries, details = _rebuild(folder, source, spec, block, land, order, names, settings)
         if name == DEFAULT_SCHEDULE:
             # Gross stress always shares the complete county booking, including cents.
             reused[STRESS] = inventories
@@ -551,7 +550,7 @@ def main():
     """Run the Fivemile funding comparison or verify a completed result."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--from-review", type=Path, help="use a complete saved decision review as the reference")
+    parser.add_argument("--from-review", type=Path, help="use a complete BMPStrategy decision review as the reference")
     parser.add_argument("--plans-only", action="store_true", help="skip new annual studies, requires --from-review")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--nutrient-prices", action="store_true",

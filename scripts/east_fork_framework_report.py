@@ -598,7 +598,8 @@ pathway records</a> or compare <a href="wetland/outcomes.csv">paired exports</a>
 Budget plans spend up to ${design.public_budget_usd:,.2f} using {escape(design.pricing_label)} (S01, S45–S46).
 The <a href="pilot/design.json">recorded rates</a> apply independently of the acreage limit.
 Enrollment stops before the next whole unit would exceed the limit.</p>
-<p>Offers give every unit an equal initial chance, favor crop area, or equally weight crop and mapped drainage
+<p>The packaged generator selects whole fields. Offers give every unit an equal initial chance,
+favor crop area, or equally weight crop and mapped drainage
 area shares. The drainage screen influences selection only (S42). Separate prior-use scenarios exclude
 simulated existing participants using county proxies for no-till and cover crops (S15).</p>
 <figure><img alt="Mean hectares enrolled under the three offer rules and constraints" src="{images['area']}"></figure>
@@ -610,6 +611,8 @@ source calculation. Interpreting the size of each step depends on this order.</p
 <h2 id="sources">Evidence and reproducibility</h2>
 <p>Open the <a href="pilot/summary.csv">strategy summaries</a>, <a href="pilot/paired.csv">paired comparisons</a>,
 <a href="pilot/evaluations.csv">individual evaluations</a> or <a href="models.csv">whole-host results</a>.
+Use the <a href="pilot/plans.csv.gz">booked plans</a> to check the ordered fields and payments.
+The run manifest hash in each pilot evaluation identifies its verified annual model run.
 The generated <a href="pilot/inputs/study_fixed.yaml">fixed</a>,
 <a href="pilot/inputs/study_loads.yaml">field load</a> and
 <a href="pilot/inputs/study_stochastic.yaml">stochastic</a> studies record the reference designs. Replay the separate

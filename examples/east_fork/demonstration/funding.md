@@ -4,16 +4,13 @@ The Fivemile example separates the price of keeping an existing treatment
 from the amount of land a program can enroll. The two questions have
 different answers even when the program has the same $87,990 to spend.
 
-To vary just the nutrient management payment and check the phosphorus
-ranking against no-till, use the [590 price experiment](nutrient_prices.md).
-To compare all three offer rules and the prior-use exclusions at selected
-590 payments, use the [24-program comparison](programs.md).
-
-For new studies, run the [framework funding comparison](../science/economics.md)
+Start with the [framework funding comparison](../science/economics.md)
 with no experiment flag. It uses county fields as the fixed reference.
-The saved-offer workflow below also supports a statewide reference.
+For nutrient management alone, use the [590 price experiment](nutrient_prices.md).
+For three targeting rules and prior-use exclusions, use the
+[24-program comparison](programs.md).
 
-## Revisit the saved-offer comparison
+## Check a one-draw statewide reference
 
 From the repository root, choose a new output directory.
 
@@ -31,39 +28,36 @@ a ranking or quantify Monte Carlo precision.
 
 ## Use a complete decision review
 
-Use the original decision folder, including its manifest, block folders,
-saved inventories and annual records. A compact summary lacks the physical
-inventory files. For an integrated demonstration use its `decisions/`
-directory. Keep the source intact and write outside it.
+Use a full [decision review](decisions.md) generated with `BMPStrategy`,
+including its manifest, block folders, saved inventories and annual records.
+For the integrated demonstration use its `decisions/` directory. A compact
+summary lacks the physical inventory files. Keep the source intact and
+write outside it. Create the source first if needed.
+
+```bash
+python -m scripts.east_fork_decisions outputs/fivemile_choices --payment-schedule statewide_standard --seed 12701 --blocks 8 --inventories 2 --landscapes 2 --parameters 2 --replicates 2 --study-workers 2
+```
+
+Use `--all-strategies` on that command to include all 24 programs.
+The source determines the reference schedule, cap, acreage limit, block
+seeds and scientific grid. To compare prices on that grid, run
 
 ```bash
 python -m scripts.east_fork_cost_comparison outputs/funding_check --from-review outputs/fivemile_choices --plans-only
 python -m scripts.east_fork_cost_comparison outputs/funding_full --from-review outputs/fivemile_choices --study-workers 2
 ```
 
-The first command checks the offers, rebuilds plans and prices both
+The first command checks the original plans and prices both
 experiments without running any annual studies. A blank evaluation source
 means the new plan has no annual result yet. The second command runs the
 packaged annual evaluator for programs with new treatments. Each command
 starts from the original review. Both verify it before and after use.
 
-The review determines the reference schedule, cap, acreage limit, block
-seeds and scientific grid. A standard Patch 1 review starts from county
-standard. The original Patch 06 review starts from statewide standard.
-To create a new reference with the same dimensions and prices, run the
-following command **before** the two commands above, in a fresh destination.
-New runs use framework replication seeds after block one. Use the original
-review with `--from-review` to recover its exact offers and results.
-
-```bash
-python -m scripts.east_fork_decisions outputs/fivemile_choices --payment-schedule statewide_standard --seed 12701 --blocks 8 --inventories 2 --landscapes 2 --parameters 2 --replicates 2 --study-workers 2
-```
-
-Use `--all-strategies` on the decision command to include all 24 programs,
-including prior-use exclusions. Each block recovers its original candidate
-order and eligibility masks from its own seed. The comparison checks the
-ranked IDs against the saved offers and reproduces the original selections
-and payments before reusing those queues and masks across prices.
+For each block the comparison checks field orders, eligibility, placements
+and payments. It preserves the rule, inventory ID, physical seed and
+eligible pool when regenerating at a new price. Older reviews that used
+custom field priorities cannot supply new enrollment. Use their saved
+inventories for replay or [reanalyze the original outcomes](decisions.md#reuse-saved-evaluations).
 
 ## Read the results
 
@@ -75,8 +69,8 @@ For example, select `uniform`, `budget`, `340` and compare the rows for
   placements, design quantities, connections and annual results. The
   reported overrun is the extra funding needed for that exact plan.
   The source inventory keeps its original booked amount and stop reason.
-- **Re-enroll** (`reenroll`) takes whole eligible fields in the same offer
-  order until the next one would exceed the cap. Unspent dollars remain
+- **Re-enroll** (`reenroll`) uses the framework to draw whole eligible
+  fields until the next one would exceed the cap. Unspent dollars remain
   in that program. No later field can jump ahead. Under `matched`, the
   independent area limit still applies. Budget balances are blank for
   these area-constrained rows.
@@ -102,8 +96,9 @@ benchmark too. Net farm expense remains unknown in this comparison.
 
 ### Archive check
 
-These means use the 16 uniform offer sequences per practice in the
-archived eight-block statewide review. Each original plan exceeded
+The historical means below come from the 16 uniform offer sequences per
+practice in the archived eight-block statewide review. Fresh draws can
+give different field sets even at the same seed. Each original plan exceeded
 $87,990 when repriced at county standard. Re-enrollment kept all 48 plans
 within the cap. These are modeled offers and hypothetical public budgets.
 
@@ -120,8 +115,9 @@ within the cap. These are modeled offers and hypothetical public budgets.
   `public_usd` applies the selected rate. Both the public and gross
   calculations round each placement to cents before summing. Subtract
   public payment from gross cost to obtain the benchmark residual.
-- `offers.csv.gz` lists each complete queue and the IDs available under
-  each prior-use mask. The eligibility columns are sets in candidate order.
+- `offers.csv.gz` lists each unrestricted order and the IDs available
+  under each prior-use mask. The eligibility columns are sets in candidate
+  order. Read `accounting.csv` for the order selected from each eligible pool.
 - `reductions.csv` reports mean annual crop-source mass avoided and its
   change in kg/yr. Positive changes indicate additional removal. Use
   `change_from_source_kg_yr` to measure the effect of re-enrollment and

@@ -9,42 +9,54 @@ and farm records are still needed to price the full change.
 
 ## Run the comparison
 
-Use a fresh directory for each run. The first command uses one inventory
-and the Fivemile pilot map. The second checks the input schedule and
-hashes of the saved tables.
+Use a fresh directory for each run. The first command runs the framework
+inventory generator for the three uniform [budget programs](../equal_budget/study.yaml)
+and the three uniform [matched programs](../equal_budget/study_enrollment_1.yaml).
+It uses inventory 1, the FY 2025 county standard payments, $87,990 per
+budget program and 1,400 acres per matched program. The second command
+checks the input schedule and hashes of the saved tables.
 
 ```bash
 python -m scripts.east_fork_field_costs outputs/services --draws 8192
 python -m scripts.east_fork_field_costs outputs/services --verify
 ```
 
-To reuse an existing full [decision review](../demonstration/decisions.md),
-supply the folder containing the source manifest and block directories.
+To price the six uniform alternatives in every block and inventory of
+a completed [funding comparison](../science/economics.md), supply the
+directory containing `inputs/`, `runs/` and `report/`.
 
 ```bash
-python -m scripts.east_fork_field_costs outputs/service_review --from-review outputs/choices --draws 8192
+python -m scripts.east_fork_field_costs outputs/service_review --from-review outputs/fivemile_prices --draws 8192
 ```
 
-The [runner](../../../scripts/east_fork_field_costs.py) checks the saved
-offers, eligibility and selections. It replays the same six uniform
-programs at **county standard** prices, including when the source used
-another schedule. It keeps the source budget and area limit. As in the
-[funding comparison](../demonstration/funding.md), the default limits are
-$87,990 for budget programs and 1,400 acres for matched programs.
-`plans.csv` records FY 2025 public and gross dollars, treated acres and
-ordered field IDs. All 2026 alternatives use these same plans. No service
-draw enters an inventory or changes a pollutant calculation.
+The [runner](../../../scripts/east_fork_field_costs.py) verifies the
+completed studies and joins the county enrollment ledger to the actual
+inventories. It reads a single scientific case because each plan is
+identical across the four cases. Each inventory counts once.
+
+For a [saved decision review](../demonstration/decisions.md), give
+`--from-review` the directory with the original manifest and block
+directories. The example keeps the exact booked fields and prices, even
+when the historical payment schedule was statewide. No offers are redrawn.
+To compare new county enrollments, use the funding comparison above.
+
+`plans.csv` records the inventory hash, FY 2025 public and gross dollars,
+treated acres and ordered field IDs. All 2026 alternatives use these
+same plans. No service draw changes enrollment or pollutant response.
+`settings.json` records the original payment schedule. It distinguishes
+the fresh preview (`generated`), a price comparison (`retained`), a
+framework decision run (`decision_review`) and earlier offers (`historical`).
 
 ### Example for the first budget inventory
 
-With pilot seed 12701, the first cover crop program selects 40 fields
-covering 1,303.29 acres. For `dedicated_spray`, the lognormal service
+With the distributed seed 12701, the first cover crop program selects
+46 fields covering 1,329.49 acres. For `dedicated_spray`, the lognormal service
 subtotal per enrolled acre has the following distribution using quote
 seed 901 and 8,192 draws. These are conditional price percentiles.
 
 | Quoting arrangement | Expected USD/ac | Analytical SD | Simulated P05 | Simulated P95 |
 |---|---:|---:|---:|---:|
-| Separate quote per field for each service | 32.20 | 1.54 | 29.78 | 34.83 |
+| Separate quote per field for each service | 32.20 | 1.47 | 29.89 | 34.64 |
 | One quote per service across all fields | 32.20 | 7.88 | 21.32 | 46.27 |
 
 Filter `summary.csv` to block 1, inventory 1, budget, 340, dedicated

@@ -1,6 +1,7 @@
 """Check actual annual field draws as prices shorten nutrient-management queues."""
 
 import geopandas as gpd
+import pandas as pd
 from shapely.geometry import box
 import yaml
 
@@ -9,7 +10,7 @@ from scripts.east_fork_cost_comparison import _evaluate, _rebuild
 from scripts.east_fork_decision_inputs import CASES, prepare_cases
 from scripts.east_fork_nutrient_prices import nutrient_cases
 from scripts.east_fork_pilot import _prepare
-from scripts.east_fork_pilot_plans import RULES, Design, candidate_table, draw_offers
+from scripts.east_fork_pilot_plans import RULES, Design
 
 
 def test_common_590_field_draws(tmp_path, monkeypatch):
@@ -29,10 +30,11 @@ def test_common_590_field_draws(tmp_path, monkeypatch):
                                crs=32617, geometry=[box(x, 4335522, x + 100 * area, 4335622)
                                                     for x, area in zip((232085, 232225, 232355), areas)])
     monkeypatch.setattr("scripts.east_fork_pilot.pilot_land", lambda: parcels)
-    spec = Design(seed=12701, public_budget_usd=200., inventories=1, landscapes=2, parameters=2, replicates=2)
+    spec = Design(seed=6, public_budget_usd=200., inventories=1, landscapes=2, parameters=2, replicates=2)
     _, _, land = _prepare(tmp_path, spec)
-    offers = draw_offers(spec, 1, candidate_table(land)[0])
-    queues = {f"{rule}_budget_590": list(map(str, land.pid.iloc[offers[0][rule][0]])) for rule in RULES}
+    offers = pd.read_csv(tmp_path / "orders.csv.gz", keep_default_na=False,
+                         dtype={"ordered_pids": str, "available_329_pids": str, "available_340_pids": str})
+    queues = {f"{rule}_budget_590": offers.set_index("rule").at[rule, "ordered_pids"].split() for rule in RULES}
     assert len({tuple(ids) for ids in queues.values()}) == 3
     source = tmp_path / "source"
     source.mkdir()

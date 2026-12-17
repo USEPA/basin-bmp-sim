@@ -10,6 +10,10 @@ basin-bmp-run examples/east_fork/equal_budget/study.yaml outputs/fivemile_budget
 basin-bmp-report outputs/fivemile_budget
 ```
 
+Use the [reproduction guide](science/verification.md) to verify the
+installed package, check saved and newly generated plans, and trace a
+reported export to its study and annual model run.
+
 Run the [matched-area and prior-use studies](equal_budget/enrollment.md)
 to compare the same three practices on identical land and test how
 excluding prior users changes the reach of a fixed budget. Together
@@ -35,8 +39,9 @@ compare three practices on the same ten fields. The [model and transport control
 show how response coefficients, pathways and delivery affect the comparison.
 
 Use the [Fivemile demonstration](demonstration/readme.md) to revisit
-the original paired experiment. It prepares its own field orders to
-compare practices on identical land and under a common public budget.
+the paired experiment. The packaged generator selects fields under a
+common public budget or on matched land. The example prepares the
+acreage counts and prior-use eligibility inputs for each draw.
 The standard study engine evaluates the same plans on several possible
 maps of field loads. The offline report includes separate experiments on
 phosphorus susceptibility and hydraulic bypass, vector figures and a

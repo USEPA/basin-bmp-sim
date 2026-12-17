@@ -12,12 +12,12 @@ import yaml
 from basin_bmp_sim.execution.study import run_study
 from scripts.east_fork_contact import CONTACT, run_contact
 from scripts.east_fork_framework_inputs import SENSITIVITIES, STOCHASTIC, SUSCEPTIBILITY, build_inputs
-from scripts.east_fork_framework_plans import publish_plans
+from scripts.east_fork_framework_plans import SELECTION, generate_plans
 from scripts.east_fork_framework_results import enrolled_loads, summarize
 from scripts.east_fork_landscape import ACRE_HA, adoption_sensitivity
 from scripts.east_fork_load_contact import CASES as LOAD_CONTACT, run_load_contact
 from scripts.east_fork_pilot_land import pilot_land
-from scripts.east_fork_pilot_plans import TARGETS, Design, candidate_table, plans
+from scripts.east_fork_pilot_plans import TARGETS, Design, candidate_table
 from scripts.east_fork_practice_costs import SCHEDULES, resolve_pricing
 from scripts.east_fork_sensitivities import summarize_sensitivities
 from scripts.east_fork_source_transfer import STAT
@@ -105,10 +105,9 @@ def _prepare(out, design):
     fields, budget = candidate_table(land, pricing, public_budget_usd=design.public_budget_usd)
     inputs = out / "inputs"
     build_inputs(inputs, land[["pid", "geometry"]])
-    details, order, inclusion = plans(design, 1, fields, budget)
-    strategies = publish_plans(inputs, fields, details, design.seed, pricing)
+    strategies, details, order, inclusion = generate_plans(inputs, design, fields, pricing)
     _definitions(inputs, strategies, design)
-    manifest = dict(design=asdict(design), candidate_units=len(fields), pricing=pricing,
+    manifest = dict(design=asdict(design), candidate_units=len(fields), pricing=pricing, selector=SELECTION,
                     area_limit_ha=design.area_limit_acres * ACRE_HA,
                     public_limit_usd=budget / 100, reference="crop source, unit delivery",
                     thresholds_kg_yr=TARGETS, strategies=len(strategies), studies=list(CASES),

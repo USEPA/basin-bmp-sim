@@ -1,160 +1,275 @@
-"""Publish paired Fivemile enrollment lists as reusable framework inventories."""
+"""Generate Fivemile plans with BMPStrategy and publish unmodified inventories for replay."""
 
+from decimal import Decimal
+import json
 from math import fsum, isclose
 from pathlib import Path
 
 import pandas as pd
 import yaml
 
-from basin_bmp_sim.bmp_generation.strategy import BMPStrategy
-from basin_bmp_sim.common.money import inventory_cost_usd, usd_cents
+from basin_bmp_sim.bmp_generation.strategy import BMPStrategy, SEED_POLICY
+from basin_bmp_sim.common.money import usd_cents
 from basin_bmp_sim.common.provenance import scientific_software_manifest, source_file_sha256
 from basin_bmp_sim.config.strategy import resolve_strategy
-from basin_bmp_sim.domain.inventory import validate_inventory
 from basin_bmp_sim.outputs.inventories import publish_inventory_ensemble, stage_inventory_ensemble
+from basin_bmp_sim.outputs.inventory_sources import load_inventory_source
+from basin_bmp_sim.outputs.studies import load_completed_study
 from scripts.east_fork_matched import CODES
-from scripts.east_fork_pilot_plans import PROGRAMS
+from scripts.east_fork_pilot_plans import PROGRAMS, RULES, eligibility
+from scripts.prepare_east_fork_enrollment import field_count
 
 
-def _catalogue(folder, fields, code, rate, seed):
-    """Generate one deterministic full-field design and public payment per candidate.
+SELECTION = "BMPStrategy"
+
+
+def _base(folder, design, fields, code, rate):
+    """Resolve complete physical dimensions and an unrounded payment from the study assets.
 
     Parameters
     ----------
     folder : pathlib.Path
-        Directory containing the cropped parcels and domain.
+        Portable study inputs with cropped parcels and domain.
+    design : Design
+        Physical root and inventory count.
     fields : pandas.DataFrame
-        Candidate areas and cent payments indexed by textual parcel ID.
+        Prices and targeting weights indexed by textual field ID.
     code : int
-        One in-field practice code.
+        Single allowed practice.
     rate : float
         Public payment per hectare.
-    seed : int
-        Root seed for the physical strategy.
 
     Returns
     -------
-    tuple
-        Configuration, resolved strategy, landscape digest and placements by ID.
+    dict
+        Complete strategy with geometry supplied by the package resolver.
     """
     config = dict(
-        schema_version=1, base_seed=seed, n_realizations=1, max_placements=len(fields),
-        deterministic_design=True,
+        schema_version=1, base_seed=design.seed, n_realizations=design.inventories,
+        max_placements=len(fields), deterministic_design=True,
         practices=[dict(cps=code, weight=1, cost_components=[
             dict(unit="usd/ha", statistics=dict(value=float(rate)))])],
         parcel_source=dict(path="parcels.gpkg", domain_path="domain.gpkg",
                            downstream_table="parcel_down", default_eligible_cps=[code]),
     )
     resolved = resolve_strategy(config, folder)
-    strategy = BMPStrategy(resolved)
-    full = strategy.generate(1, strategy.worker_seed(1))
-    by_pid = {p["pid"]: p for p in full["placements"]}
-    if set(by_pid) != set(fields.index):
-        raise ValueError("Framework catalogue and Fivemile candidates differ")
-    for pid, placement in by_pid.items():
-        if (usd_cents(placement["cost_usd"]) != fields.at[pid, f"public_{code}_cents"]
-                or not isclose(placement["design"]["cost_quantity_ha"], fields.at[pid, "crop_ha"],
-                               rel_tol=1e-8, abs_tol=1e-9)):
-            raise ValueError(f"Fivemile area or public payment changed for {pid}, CPS {code}")
-    return config, resolved, strategy.landscape_sha256, by_pid
+    if {p["pid"] for p in resolved["parcels"]} != set(fields.index):
+        raise ValueError("Physical strategy and Fivemile candidates differ")
+    for p in resolved["parcels"]:
+        if not isclose(p["area_ha"], fields.at[p["pid"], "crop_ha"], rel_tol=1e-8, abs_tol=1e-9):
+            raise ValueError("Candidate and physical parcel areas differ")
+    return resolved
 
 
-def _inventory(plan, catalogue, landscape, seed):
-    """Keep the externally paired offer order and check every booked plan total.
+def _generate(config, rid):
+    """Run the package selector with the original inventory ID and native worker seed.
 
     Parameters
     ----------
-    plan : namedtuple
-        Enrollment record with ordered field IDs and booked totals.
-    catalogue : dict
-        Framework placements indexed by parcel ID for this practice.
-    landscape : str
-        Fingerprint of the complete cropped landscape.
-    seed : int
-        Common root of the paired offer and prior-use streams.
+    config : dict
+        Fully resolved strategy for this draw.
+    rid : int
+        One-based inventory identifier.
 
     Returns
     -------
     dict
-        Validated physical inventory ready for the framework's saved-source reader.
+        Original inventory, including the framework's stopping reason.
     """
-    placements = [dict(catalogue[pid], placement_id=i)
-                  for i, pid in enumerate(plan.ordered_pids.split(), 1)]
-    result = dict(schema_version=1, kind="bmp_inventory", realization_id=plan.inventory,
-                  seed=seed, landscape_sha256=landscape, stop_reason=plan.stop_reason,
-                  bmp_count=plan.count, placements=placements, total_cost_usd=plan.public_usd)
-    validate_inventory(result)
-    area = fsum(p["design"]["cost_quantity_ha"] for p in placements)
-    if (not isclose(area, plan.crop_ha, rel_tol=1e-8, abs_tol=1e-9)
-            or inventory_cost_usd(result) != plan.public_usd):
-        raise ValueError("Framework placements changed Fivemile enrollment or cost")
-    return result
+    strategy = BMPStrategy(config)
+    return strategy.generate(rid, strategy.worker_seed(rid))
 
 
-def publish_plans(folder: Path, fields: pd.DataFrame, details: pd.DataFrame, seed: int,
-                  pricing: dict, *, include=None) -> list[dict]:
-    """Build a study entry for each rule, constraint and practice in the paired cohort.
+def verify_generation(pilot):
+    """Regenerate every physical draw consumed by the pilot's fixed study in memory.
 
-    The physical strategy prices every eligible unit once. Only the Fivemile
-    enrollment experiment selects and orders units. Reuse the published sources
-    for all scientific cases so a new draw cannot change those decisions.
+    Parameters
+    ----------
+    pilot : pathlib.Path
+        Completed pilot with its original inventory sources and generation inputs.
+    """
+    plan, _ = load_completed_study(pilot / "fixed")
+    names = {f"{rule}_{limit}_{code}" for rule, limit, code in PROGRAMS}
+    if {s["name"] for s in plan["strategies"]} != names:
+        raise ValueError("Expected the complete set of Fivemile pilot programs")
+    for entry in plan["strategies"]:
+        directory = pilot / "inputs/inventories" / entry["name"]
+        source = load_inventory_source(directory)
+        if source.identity != entry.get("inventory_source_identity") or list(source.ids) != entry["inventory_ids"]:
+            raise ValueError("Pilot inventory source differs from the completed study")
+        info = json.loads((directory / "run_manifest.json").read_bytes())["enrollment"]
+        recipes = info["generation_sha256"]
+        if info["selector"] != SELECTION or set(recipes) != {f"generation/{rid}.yaml" for rid in source.ids}:
+            raise ValueError("Missing or unexpected pilot generation inputs")
+        for rid in source.ids:
+            key = f"generation/{rid}.yaml"
+            path = directory / key
+            if source_file_sha256(path) != recipes[key]:
+                raise ValueError(f"Changed pilot strategy {entry['name']}/{key}")
+            if _generate(json.loads(path.read_bytes()), rid) != source.read_inventory(rid)[0]:
+                raise ValueError(f"Pilot inventory did not reproduce for {entry['name']}/{rid}")
+
+
+def _publish(folder, name, common, configs, records, pricing, sources, software):
+    """Freeze generated records and each exact per-draw strategy for later verification.
 
     Parameters
     ----------
     folder : pathlib.Path
-        Portable study input directory with the cropped parcel package.
-    fields : pandas.DataFrame
-        Candidate units with distinct integer IDs and expected cent payments.
-    details : pandas.DataFrame
-        Block one plan records from the paired enrollment experiment.
-    seed : int
-        Physical root seed shared across the alternatives.
-    pricing : dict
-        The same resolved payment rows used to price the candidate table.
-    include : collection of str, optional
-        Publish only these strategies from a validated complete cohort.
+        Study input directory.
+    name : str
+        Program name.
+    common : dict
+        Shared landscape and practice for the saved-inventory reader.
+    configs, records : list
+        Settings and untouched native result for each realization.
+    pricing, sources, software : dict
+        Price definitions, source identities and installed software versions.
 
     Returns
     -------
-    list of dict
-        Study strategies referencing completed inventory directories relative to the inputs.
+    dict
+        Relative inventory source for the annual studies.
     """
-    groups = details.groupby(["rule", "limit", "cps"], sort=False)
-    count = details.inventory.nunique()
-    if (set(groups.groups) != set(PROGRAMS) or not details.block.eq(1).all()
-            or any(sorted(rows.inventory) != list(range(1, count + 1)) for _, rows in groups)):
-        raise ValueError("Expected one complete block of paired Fivemile plans")
+    source = Path("inventories") / name
+    root = folder / source
+    rule, limit, code = name.split("_")
+    # The ensemble reader checks all draws against one complete landscape.
+    # Acreage counts and prior-use masks can differ by realization.
+    header = ("# Shared physical domain. Replay the completed inventory_source.\n"
+              "# generation/<id>.yaml contains the actual strategy for that inventory.\n")
+    staged = stage_inventory_ensemble(
+        root, records, strategy_bytes=(header + yaml.safe_dump(common, sort_keys=False)).encode(),
+        resolved_strategy=common, base_seed=common["base_seed"], seed_policy=SEED_POLICY,
+        requested=len(records), landscape_sha256=records[0]["landscape_sha256"],
+        software=software, sources=sources, gis_tables=False,
+    )
+    (root / "generation").mkdir()
+    recipes = {}
+    for rid, config in enumerate(configs, 1):
+        path = root / "generation" / f"{rid}.yaml"
+        # JSON is a YAML subset and preserves unrounded numeric input values.
+        path.write_text(json.dumps(config, allow_nan=False) + "\n", encoding="utf-8")
+        recipes[path.relative_to(root).as_posix()] = source_file_sha256(path)
+    staged["enrollment"] = dict(selector=SELECTION, rule=rule, limit=limit, cps=int(code),
+                                pricing=pricing, generation_sha256=recipes)
+    publish_inventory_ensemble(root, staged)
+    return dict(name=name, inventory_source=source.as_posix())
+
+
+def _describe(inv, fields, rule, limit, code):
+    """Account once for the placements the framework actually selected.
+
+    Parameters
+    ----------
+    inv : dict
+        Generated physical inventory.
+    fields : pandas.DataFrame
+        Candidate areas and per-field price checks indexed by field ID.
+    rule, limit : str
+        Targeting and constraint labels.
+    code : int
+        Practice code.
+
+    Returns
+    -------
+    dict
+        Per-inventory area, price and ordered field records.
+    """
+    ids = [p["pid"] for p in inv["placements"]]
+    if len(ids) != len(set(ids)) or any(
+            p["cps"] != code or usd_cents(p["cost_usd"]) != fields.at[p["pid"], f"public_{code}_cents"]
+            for p in inv["placements"]):
+        raise ValueError("Unexpected field, practice or public payment")
+    chosen = fields.loc[ids]
+    gross = int(chosen[f"gross_{code}_cents"].sum())
+    stress = int(chosen[f"stress_{code}_cents"].sum())
+    public = usd_cents(inv["total_cost_usd"])
+    return dict(block=1, rule=rule, limit=limit, cps=code, inventory=inv["realization_id"],
+                stop_reason=inv["stop_reason"], count=inv["bmp_count"],
+                crop_ha=fsum(p["design"]["cost_quantity_ha"] for p in inv["placements"]),
+                tile_ha=fsum(chosen.tile_crop_ha), public_usd=inv["total_cost_usd"],
+                gross_usd=gross / 100, benchmark_residual_usd=(gross - public) / 100,
+                stress_benchmark_residual_usd=(stress - public) / 100, net_farm_usd=float("nan"),
+                ordered_pids=" ".join(ids))
+
+
+def generate_plans(folder, design, fields, pricing, *, include=None, publish=True):
+    """Generate each funded inventory independently, including eligible-pool selection.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Input directory containing the physical landscape.
+    design : Design
+        Paired physical seed, number of realizations and constraints.
+    fields : pandas.DataFrame
+        Persistent crop units with targeting weights and price checks.
+    pricing : dict
+        Per-practice unrounded payments used to prepare the price checks.
+    include : collection of str, optional
+        Subset of programs required by this evaluation.
+    publish : bool, optional
+        Write reusable inventory sources. Disable to check an existing cohort.
+
+    Returns
+    -------
+    tuple
+        Saved sources, program accounts, uncapped orders and inclusion frequencies.
+    """
     candidates = fields.set_index(fields.pid.astype(str), verify_integrity=True)
-    sources = {
-        f"{kind}_source": dict(path=f"../../{name}", sha256=source_file_sha256(folder / name))
-        for kind, name in (("domain", "domain.gpkg"), ("parcel", "parcels.gpkg"))
-    }
-    software = scientific_software_manifest()
-    catalogues = {code: _catalogue(folder, candidates, code, pricing["rates"][str(code)]["public_usd_ha"], seed)
-                  for code in CODES}
-    entries = []
-    for (rule, limit, cps), rows in groups:
-        name = f"{rule}_{limit}_{cps}"
-        if include is not None and name not in include:
-            continue
-        config, resolved, landscape, catalogue = catalogues[cps]
-        source = Path("inventories") / name
-        records = (_inventory(plan, catalogue, landscape, seed)
-                   for plan in rows.sort_values("inventory").itertuples(index=False))
-        # Preserve the catalogue recipe as a valid strategy relative to this source.
-        recipe = dict(config, parcel_source=dict(config["parcel_source"],
-                      path="../../parcels.gpkg", domain_path="../../domain.gpkg"))
-        header = (f"# Candidate catalogue for {name}. The paired Fivemile plans select its placements.\n"
-                  "# Reuse this directory as inventory_source to retain the selected fields and order.\n")
-        staged = stage_inventory_ensemble(
-            folder / source, records, strategy_bytes=(header + yaml.safe_dump(recipe, sort_keys=False)).encode(),
-            resolved_strategy=resolved, base_seed=seed, seed_policy="fivemile-paired-prefix-v1",
-            requested=count, landscape_sha256=landscape, software=software, sources=sources, gis_tables=False,
-        )
-        staged.update(rng_streams="pcg64-seedsequence-block-axis-cps-v1",
-                      enrollment=dict(block=1, rule=rule, limit=limit, cps=int(cps), pricing=pricing))
-        publish_inventory_ensemble(folder / source, staged)
-        entries.append(dict(name=name, inventory_source=source.as_posix()))
-    if include is not None and {entry["name"] for entry in entries} != set(include):
-        raise ValueError("Unknown Fivemile strategy in cost comparison")
-    return entries
+    allowed = eligibility(design, fields)
+    base = {c: _base(folder, design, candidates, c, pricing["rates"][str(c)]["public_usd_ha"]) for c in CODES}
+    sources = {f"{kind}_source": dict(path=f"../../{name}", sha256=source_file_sha256(folder / name))
+               for kind, name in (("domain", "domain.gpkg"), ("parcel", "parcels.gpkg"))}
+    software = scientific_software_manifest() if publish else None
+    entries, plans, orders, inclusion = [], [], [], []
+    for rule in RULES:
+        weighted = {c: dict(cfg, parcels=[dict(p, weight=1. if rule == "uniform" else
+                                               float(candidates.at[p["pid"], rule])) for p in cfg["parcels"]])
+                    for c, cfg in base.items()}
+        counts, queues = {}, {}
+        for rid in range(1, design.inventories + 1):
+            full = _generate(weighted[329], rid)["placements"]
+            queues[rid] = [p["pid"] for p in full]
+            if len(full) != len(fields) or set(queues[rid]) != set(candidates.index):
+                raise ValueError("Incomplete native whole-field order")
+            counts[rid] = field_count(full, Decimal(str(design.area_limit_acres)))
+            available = {f"available_{c}_pids": " ".join(pid for pid in candidates.index if pid in masks[rid])
+                         for c, masks in allowed.items()}
+            orders.append(dict(block=1, inventory=rid, rule=rule, ordered_pids=" ".join(queues[rid]), **available))
+        for target, limit, code in PROGRAMS:
+            name = f"{rule}_{limit}_{code}"
+            if target != rule or (include is not None and name not in include):
+                continue
+            common = weighted[code]
+            if limit != "matched":
+                common = dict(common, budget_usd=design.public_budget_usd, max_placements=len(fields) + 1)
+            configs, records = [], []
+            frequencies = dict.fromkeys(candidates.index, 0)
+            for rid, order in queues.items():
+                cfg = common
+                if limit == "matched":
+                    cfg = dict(common, max_placements=counts[rid])
+                elif limit == "prior":
+                    cfg = dict(common, parcels=[p if p["pid"] in allowed[code][rid] else dict(p, eligible_cps=[])
+                                                for p in common["parcels"]])
+                inv = _generate(cfg, rid)
+                chosen = [p["pid"] for p in inv["placements"]]
+                if limit == "prior":
+                    if not set(chosen) <= allowed[code][rid]:
+                        raise ValueError("Native prior-use plan included an excluded field")
+                elif chosen != order[:counts[rid] if limit == "matched" else len(chosen)]:
+                    raise ValueError("Native enrollment order changed across practices")
+                for pid in chosen:
+                    frequencies[pid] += 1
+                plans.append(_describe(inv, candidates, rule, limit, code))
+                configs.append(cfg)
+                records.append(inv)
+            inclusion.extend(dict(block=1, rule=rule, limit=limit, cps=code, pid=int(pid), included=n)
+                             for pid, n in frequencies.items())
+            if publish:
+                entries.append(_publish(folder, name, common, configs, records, pricing, sources, software))
+    if include is not None and len(plans) != len(set(include)) * design.inventories:
+        raise ValueError("Unknown Fivemile program")
+    return entries, pd.DataFrame(plans), pd.DataFrame(orders), pd.DataFrame(inclusion)

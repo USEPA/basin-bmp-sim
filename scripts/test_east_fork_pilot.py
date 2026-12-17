@@ -15,18 +15,32 @@ from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_resu
 from basin_bmp_sim.outputs.studies import load_completed_study
 from scripts.east_fork_framework_results import _paired, enrolled_loads
 from scripts.east_fork_pilot import CASES, run
-from scripts.east_fork_pilot_plans import Design, candidate_table, plans, prefix
+from scripts.east_fork_pilot_plans import Design, candidate_table
+from scripts.east_fork_framework_plans import generate_plans, verify_generation
+from scripts.east_fork_review import study_index
+from scripts.east_fork_practice_study import _geometry
 from scripts.east_fork_practice_costs import resolve_pricing
 
 
-def test_stop_at_unaffordable_and_skip_only_preexisting():
-    """Preserve order, including exact affordability and existing-practice exclusions."""
-    order = np.array([[1, 0, 2], [2, 1, 0]])
-    cost = np.array([5, 4, 1])
-    np.testing.assert_array_equal(prefix(order, cost, 5), [[False, True, False], [False, True, True]])
-    allowed = np.array([[False, True, True], [True, False, True]])
-    np.testing.assert_array_equal(prefix(order, cost, 5, allowed), [[False, True, True], [False, False, True]])
-    assert not prefix(order, cost, 0).any()
+def test_eligibility_is_applied_before_sampling(tmp_path):
+    """Check native exclusion on every prior-use plan against the saved eligible set.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Temporary physical input directory.
+    """
+    ids = list(range(1, 11))
+    land = pd.DataFrame(dict(pid=ids, crop_ha=1., tile_crop_ha=np.arange(10) / 10))
+    _geometry(tmp_path, gpd.GeoDataFrame(dict(pid=ids), crs=32617,
+              geometry=[box(x, 4335522, x + 100, 4335622) for x in range(232085, 233285, 120)]))
+    fields, _ = candidate_table(land)
+    _, choices, orders, _ = generate_plans(tmp_path, Design(inventories=2), fields, resolve_pricing(), publish=False)
+    prior = choices.query("limit == 'prior'").merge(orders, on=["inventory", "rule"], suffixes=("", "_all"))
+    assert len(prior) == 12 and prior["count"].min() < len(ids)
+    for row in prior.itertuples():
+        available = getattr(row, f"available_{row.cps}_pids").split()
+        assert set(row.ordered_pids.split()) == set(available)
 
 
 def test_admissible_land_and_design():
@@ -50,14 +64,24 @@ def test_admissible_land_and_design():
     np.testing.assert_allclose(fields[["uniform", "area", "drainage"]].sum(), 1.)
 
 
-def test_same_plan_cohort_after_extending_scientific_axes():
-    """Check random order, costs and eligibility with a binding cap."""
+def test_same_plan_cohort_after_extending_scientific_axes(tmp_path):
+    """Check random order, costs and eligibility with a binding cap.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Synthetic ten-unit example.
+    """
     assert Design().landscape_seeds == Design(landscapes=7, parameters=3, inventories=2).landscape_seeds[:4]
     assert set(Design().landscape_seeds).isdisjoint(Design(seed=902).landscape_seeds)
-    fields, cap = candidate_table(pd.DataFrame(dict(pid=list(range(10)), crop_ha=[300.] * 10,
+    fields, cap = candidate_table(pd.DataFrame(dict(pid=list(range(1, 11)), crop_ha=[300.] * 10,
                                                     tile_crop_ha=np.arange(10) * 10.)))
-    detailed, _, inclusion = plans(Design(inventories=6, parameters=2), 1, fields, cap)
-    extended, _, _ = plans(Design(inventories=7, parameters=5, replicates=6), 1, fields, cap)
+    _geometry(tmp_path, gpd.GeoDataFrame(dict(pid=fields.pid), crs=32617,
+              geometry=[box(x, 4335000, x + 1000, 4338000) for x in range(230000, 240000, 1000)]))
+    _, detailed, _, inclusion = generate_plans(tmp_path, Design(inventories=6), fields, resolve_pricing(),
+                                               publish=False)
+    larger = Design(inventories=7, parameters=5, replicates=6)
+    _, extended, _, _ = generate_plans(tmp_path, larger, fields, resolve_pricing(), publish=False)
     pd.testing.assert_frame_equal(detailed, extended[extended.inventory <= 6].reset_index(drop=True))
     matched = detailed.query("limit == 'matched'")
     assert matched["count"].eq(1).all()
@@ -109,6 +133,14 @@ def test_small_pilot(tmp_path, monkeypatch):
     assert recorded["public_limit_usd"] == 87990
     assert saved.net_farm_usd.isna().all()
     assert len(saved) == 2 * 24
+    assert recorded["selector"] == "BMPStrategy"
+    verify_generation(dest)
+    recipe = dest / "inputs/inventories/area_prior_329/generation/2.yaml"
+    original = recipe.read_bytes()
+    recipe.write_bytes(original + b" ")
+    with pytest.raises(ValueError, match="Changed pilot strategy"):
+        verify_generation(dest)
+    recipe.write_bytes(original)
     matched = saved[saved.limit == "matched"]
     assert matched.groupby(["inventory", "rule"]).ordered_pids.nunique().eq(1).all()
     assert saved.loc[saved.limit != "matched", "public_usd"].max() <= 87990
@@ -118,6 +150,9 @@ def test_small_pilot(tmp_path, monkeypatch):
     np.testing.assert_allclose(inc.frequency, inc.included / 2)
 
     records = pd.read_csv(dest / "evaluations.csv", dtype={"landscape_seed": str, "response_seed": str})
+    index = pd.DataFrame(study_index(dest)).query("study in @CASES")
+    assert len(index) == 24 * len(CASES) and index.inventory.eq("saved").all()
+    assert set(index.run_manifest_sha256) == set(records.run_manifest_sha256)
     assert len(records) == 24 * 2 * (1 + 6 * 2 + 2 * 2 * 2) * 3
     assert records.groupby(["case", "landscape_id", "pollutant"]).baseline_kg_yr.nunique().eq(1).all()
     stochastic = records[records.case == "stochastic"]
@@ -137,6 +172,8 @@ def test_small_pilot(tmp_path, monkeypatch):
         plan, _ = load_completed_study(dest / case)
         assert len(plan["strategies"]) == 24
         result = load_retained_stream_results(dest / case / "runs/uniform_matched_340")
+        assert set(records.query("case == @case and rule == 'uniform' and limit == 'matched' and cps == 340")
+                   .run_manifest_sha256) == {result.manifest_sha256}
         assert result.configuration["factory"] == "basin_bmp_sim.science.annual.evaluator:create_evaluator"
         assert set(result.inventories) == {1, 2}
         expected = [-r["values"]["TN_export"]["1"]["change"] for r in result.records]
@@ -203,16 +240,30 @@ def test_small_pilot(tmp_path, monkeypatch):
     rerun = load_retained_stream_results(tmp_path / "rerun/runs/uniform_matched_340")
     assert all(r["values"]["TN_export"]["1"]["change"] == 0 for r in rerun.records)
     assert rerun.inventories == result.inventories
+    (dest / "fixed/study.yaml").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="study artifacts differ"):
+        study_index(dest / "fixed")
+    with pytest.raises(ValueError, match="No completed strategy"):
+        study_index(dest / "inputs")
 
 
-def test_area_and_funding_limits_are_independent():
-    """Changing one limit leaves the other enrollment constraint and prices intact."""
+def test_area_and_funding_limits_are_independent(tmp_path):
+    """Changing one limit leaves the other enrollment constraint and prices intact.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Three one-acre fields with a binding cap.
+    """
     land = pd.DataFrame(dict(pid=[1, 2, 3], crop_ha=[.40468564224] * 3, tile_crop_ha=[0., 0., .1]))
+    _geometry(tmp_path, gpd.GeoDataFrame(dict(pid=land.pid), crs=32617,
+              geometry=[box(x, 4335522, x + 100, 4335562.468564224)
+                        for x in (232085, 232205, 232325)]))
     results = []
-    for area, dollars in ((2, 65.91), (2, 131.82), (1, 131.82)):
+    for area, dollars in ((2.1, 65.91), (2.1, 131.82), (1.1, 131.82)):
         design = Design(inventories=1, area_limit_acres=area, public_budget_usd=dollars)
         fields, cap = candidate_table(land, public_budget_usd=design.public_budget_usd)
-        details, order, _ = plans(design, 1, fields, cap)
+        _, details, order, _ = generate_plans(tmp_path, design, fields, resolve_pricing(), publish=False)
         example = details.query("rule == 'uniform' and cps == 340").set_index("limit")
         results.append((example.at["matched", "count"], example.at["budget", "count"]))
         assert example.at["budget", "public_usd"] == dollars

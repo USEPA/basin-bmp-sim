@@ -34,17 +34,20 @@ to `county_standard`.
 Start with `practices.svg`. The [builder](../../../scripts/east_fork_practice_study.py)
 writes a portable `inputs` folder, runs the standard study engine on all
 three alternatives in each of three studies and verifies the nine saved
-evaluations. A fourth study checks two practice orders and no-till on
-the first cropped unit. The `studies` folder keeps all four completed
-studies. Generate standard plots and diagnostic tables directly from
-the saved runs.
+evaluations. Eight additional studies isolate the phosphorus mechanisms.
+Ten first-host studies cover full and reduced performance, including
+both practice orders. The `studies` folder keeps all 21 studies and their
+49 annual evaluations. Generate standard reports and diagnostic tables
+directly from the saved runs.
 
 ```bash
 basin-bmp-report outputs/east_fork_practices/studies/control --diagnostics
 basin-bmp-report outputs/east_fork_practices/studies/stacks --diagnostics
+basin-bmp-report outputs/east_fork_practices/studies/tp_all_recent_tile_p_avoided --diagnostics
+basin-bmp-report outputs/east_fork_practices/studies/stacks_r25_340 --diagnostics
 ```
 
-For the other two reports, replace `control` with `surface_only` or `plet_surface`.
+For the other two ten-unit response reports, replace `control` with `surface_only` or `plet_surface`.
 The three ten-unit studies use the statistical source formulation. Only the treatment
 coefficients change. In a copy of the inputs, change `cost_table` in the
 chosen study to `price_resource.csv` for gross costs. The budget then
@@ -118,7 +121,15 @@ schedule cannot demonstrate a matching pollutant effect.
 
 The [component tests](../../../scripts/east_fork_practice_effects.py)
 give no credit to pathways outside the stated mechanism. Each row of
-`phosphorus.csv` is a separate conditional calculation. Do not add these
+`phosphorus.csv` links to a separate conditional study in its `run`
+column. The verified control plan must be identical for the practice
+under each substitution. A `source_pid` rule sets the exposed fraction
+of shallow TP on each unit to its mapped crop overlap fraction, with
+a further 5% multiplier in the recent-application case. That case
+assigns 100% removal only to the exposed fraction. Surface exposure
+is complete and its efficiency varies by scenario. The annual model
+records the signed removal in `bmp_exposure`. The negative TP export
+change at outlet 1 gives the reported total. Do not add these
 values to the full-plan totals. They use 63.18 kg TP/yr in surface runoff
 on the ten units. For the tile comparison only, treat shallow TP on the
 25.42 flagged hectares as a drainage proxy, 25.42 × 1.30 × 0.40 ≈ 13.22 kg/yr.
@@ -164,10 +175,11 @@ explains crop phase, failure history and why the results stay in nitrate-N.
 ## D21–D22 · Combining effects and uncertainty
 
 The [stack and performance experiment](stacks.md) uses the annual model
-to test 340 and 590 in both orders and 329 alone on one unit at full
-performance. The separate analytical scenarios in `stacks.csv` contrast
-independent and shared stress while holding the failure probability
-fixed. No probabilities are assigned to
+to test the three practices individually and 340 and 590 in both
+orders on one unit. The `stack_states.csv` file links each fixed
+performance outcome to its retained run. Probability weights on
+those states in `stacks.csv` contrast independent and shared stress
+while holding the failure probability fixed. No probabilities are assigned to
 the three response tables or the published field contrasts. They address
 different evidence and mechanisms. A mean measured across poor and good
 years may already include establishment risk. Avoid an extra failure draw
@@ -203,8 +215,9 @@ differently. This rule stops before the first unaffordable placement.
 |---|---|
 | `inputs/`, `inventories.json`, `fields.csv` | Portable study definitions, booked plans in treatment order and crosswalk to original hosts by pid. |
 | `studies/<response>/runs/cps_<code>/` | Detailed framework records for one plan, including outlet loads after each placement. |
-| `studies/stacks/runs/` | Full-performance records for `cps_340_590`, `cps_590_340` and `cps_329` on the first cropped unit. |
+| `studies/stacks/runs/`, `studies/stacks_r*/runs/` | First-unit records under full and reduced performance, including both orders and all three stand-alone practices. |
 | `rates.csv`, `plan_costs.csv` | Unit rates and plan totals by practice and case. Where payments are known, `benchmark_residual_usd` equals `resource_usd` less `public_usd`. Actual `net_farm_usd` stays blank. |
-| `components.csv`, `benefits.csv` | Pathway arithmetic and annual model results. Each pollutant repeats the same plan cost. Charge it once. A nonpositive benefit has no USD/kg entry. |
+| `components.csv`, `benefits.csv` | Retained pathway diagnostics and annual outlet results. Each pollutant repeats the same plan cost. Charge it once. A nonpositive benefit has no USD/kg entry. |
 | `prefixes.csv` | All ordered steps including zero. TN, TP and TSS are baseline minus the saved outlet load after each step, in kg/yr. Within each response and CPS take the largest count affordable. Reordering or skipping units requires a new evaluation. |
-| `nitrate.csv`, `phosphorus.csv`, `stacks.csv` | Independent checks of treatment definition, exposed mass and conditional response with their own units and denominators. |
+| `phosphorus.csv`, `stack_states.csv` | Signed annual model results and paths to the retained runs, relative to the output directory. |
+| `nitrate.csv`, `stacks.csv` | External summaries of published nitrate-N measurements and probability-weighted model states, respectively. |

@@ -9,7 +9,7 @@ import pytest
 
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from scripts.east_fork_practice_costs import costs, reprice
-from scripts.east_fork_practice_effects import component_checks, nitrate_contrasts, no_till_fraction
+from scripts.east_fork_practice_effects import component_inputs, nitrate_contrasts, no_till_fraction
 from scripts.east_fork_practices import run
 from scripts.test_east_fork_practice_stacks import check_retained_stacks
 
@@ -36,7 +36,7 @@ def test_form_and_area_limits():
         with pytest.raises(ValueError):
             no_till_fraction(invalid)
     with pytest.raises(ValueError, match="nested tile"):
-        component_checks(pd.DataFrame({"crop_ha": [1], "tile_crop_ha": [1.1]}), None)
+        component_inputs(pd.DataFrame({"crop_ha": [1], "tile_crop_ha": [1.1]}), None)
 
 
 @pytest.fixture(scope="module")
@@ -171,6 +171,15 @@ def test_signed_tp_and_legacy_partition(comparison):
         Results from the normal study engine.
     """
     rows = pd.read_csv(comparison / "phosphorus.csv").set_index("contrast")
+    assert len(rows) == rows.run.nunique() == 8
+    for item in rows.itertuples():
+        data = load_retained_stream_results(comparison / item.run)
+        record, = data.records
+        assert item.avoided_tp_kg_yr == pytest.approx(-record["values"]["TP_export"]["1"]["change"])
+        sub = [r for r in record["diagnostics"]["tables"]["bmp_exposure"] if r["pathway"] == "shallow subsurface"]
+        assert len(sub) == 10
+        assert sum(r["exposed_kg_yr"] for r in sub) == pytest.approx(item.tile_exposed_tp_kg_yr)
+        assert sum(r["removed_kg_yr"] for r in sub) == pytest.approx(item.tile_avoided_kg_yr)
     result = rows.avoided_tp_kg_yr
     assert result.all_recent_tile_p_avoided == pytest.approx(25.41963 * .52 * .05)
     assert result.shallow_control_on_tile == pytest.approx(5 * result.all_recent_tile_p_avoided)

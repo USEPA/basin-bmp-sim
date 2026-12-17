@@ -1,26 +1,27 @@
 """Check Fivemile's analytical price grid independently of the annual runs."""
 
+from hashlib import sha256
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from scripts.east_fork_decision_inputs import saved_block_design
-from scripts.east_fork_landscape import ACRE_HA
+from scripts.east_fork_landscape import ACRE_HA, ROOT
 from scripts.east_fork_pilot_land import pilot_land
-from scripts.east_fork_pilot_plans import RULES, Design, candidate_table, plans
+from scripts.east_fork_pilot_plans import RULES
 from scripts.east_fork_price_screen import crossings, screen_block
 
 
 def test_archived_crossings():
-    """Regenerate the eight archived cohorts from packaged fields and the original seed."""
-    design = Design(inventories=2, landscapes=2, seed=12701, payment_schedule="statewide_standard")
+    """Check the analytical screen on the exact orders retained by Cost 06a."""
+    source = ROOT / "demonstration/archived_orders.csv"
+    digest = sha256(source.read_text(encoding="ascii").encode("ascii")).hexdigest()
+    assert digest == "de811bdd4203c5c40b4e61b3bc6b13c8a4fc6afea9c0a397d2b1d07d95831103"
+    offers = pd.read_csv(source)
+    assert list(offers) == ["block", "inventory", "rule", "ordered_pids"]
+    assert set(offers.block) == set(range(1, 9)) and set(offers.inventory) == {1, 2}
     land = pilot_land()
-    fields, cap = candidate_table(land)
-    blocks = []
-    for block in range(1, 9):
-        spec = saved_block_design(design, block, {})
-        _, orders, _ = plans(spec, 1, fields, cap)
-        blocks.append(screen_block(land, orders.assign(block=block), block, design.public_budget_usd))
+    blocks = [screen_block(land, orders, block, 87_990.) for block, orders in offers.groupby("block")]
     screen = pd.concat(blocks, ignore_index=True)
     assert len(screen) == 48 * 793
     assert screen.full_kg_yr.gt(0).all()

@@ -18,6 +18,11 @@ names. The script checks their SHA-256 hashes before reading any results.
 | `east_fork_cost_06b_results.zip` | Nine reported primary TP gaps and their Monte Carlo standard errors |
 | `east_fork_cost_06c_results.zip` | 864 reported public cost ratios |
 
+The [archived field orders](archived_orders.csv) contain the first four
+columns of `review/offers.csv.gz` from Cost 06a. Regression tests use
+these 48 recorded orders to check acreage, payments and the analytical
+price screen. Fresh studies generate their own field orders.
+
 Run from the repository root after installation. Choose a fresh output
 directory. The ZIPs remain unchanged. The framework reads temporary
 copies of one run at a time.

@@ -7,7 +7,7 @@ cover crops alone avoid 9.000 kg TN/yr. Nutrient management alone avoids
 8.875 kg TN/yr. Adding both stand-alone estimates gives 17.875 kg TN/yr.
 That credits some of the same nitrogen twice.
 
-The [sequence calculation](../../../scripts/east_fork_practice_stacks.py)
+The [annual study](../../../scripts/east_fork_practice_replay.py)
 uses the [fixed illustrative efficiencies](../statistical/deterministic/bmp_efficiency.csv)
 and [serial treatment rule](../../../docs/bundled_models/bmp_simulation.md#serial-stacking).
 Each practice acts only on the remaining mass **in each pathway**. For
@@ -28,15 +28,18 @@ the fractions are fixed and multiply within each pathway.
 The [replay](../../../scripts/east_fork_practice_replay.py) takes the
 first placement from each ten-unit inventory on the same cropped host.
 It preserves the design and cost, renumbers the placements in each order
-and saves them as framework inventory sources. The fourth study,
+and saves them as framework inventory sources. The full-performance study,
 `inputs/study_stacks.yaml`, keeps all ten background sources and treats
 only that host. It sets failure probability to zero and every pathway's
 exposed fraction to one. The annual model records the outlet state
 after each placement and the mass removed along each pathway.
 
-Before publishing, the comparison checks the first and second benefits,
-total benefit and shallow removal for each pollutant against the
-full-performance rows in `stacks.csv`, scaled by the treated hectares.
+For every fixed state, the retained first and final outlet loads determine
+how much each placement adds. The avoided mass uses the negative change at
+outlet 1. The comparison checks it against both the sum of the increments
+and the decline in mass on the treated host, then divides by the actual
+treated hectares. The `stack_states.csv` table links each result to its
+`run` path relative to the output directory.
 The separate 329 control increases shallow TP export by **0.026 kg/ha/yr**
 while reducing total TP export by **0.1768 kg/ha/yr**. Inspect the
 `bmp_exposure` table in the [standard report](readme.md#run-or-reuse-the-comparison)
@@ -59,8 +62,20 @@ pair in either order. The existing mixed strategy remains unchanged.
 
 ## D22 · When establishment or performance varies
 
-The nonzero failure probabilities in `stacks.csv` are analytical scenarios.
-The saved annual study covers full performance only.
+The [conditional summary](../../../scripts/east_fork_practice_stacks.py)
+weights the results of 32 annual evaluations by hypothetical event
+probabilities. Ten standard studies supply these evaluations. The first
+runs all five alternatives at full performance. For each of three
+retained fractions, a separate study reduces all practices and two
+more studies reduce only 340 or only 590 in the two orders.
+
+For example, `inputs/study_stacks_r25_340.yaml` supplies 25% of the
+signed 340 coefficients and the full 590 coefficients. Each annual
+model run receives a fixed efficiency table and zero random failure
+probability. Read the `reduced_cps` column for the imposed conditions.
+The model's `failed` flag records only additional random failures,
+which are disabled. The same physical plans and costs apply in every
+state.
 
 Treat nonparticipation as an inventory decision. A farm that declines
 adds no new practice. An attempted placement with poor establishment
@@ -81,10 +96,11 @@ of 0.25 and the [PLET fraction](../plet_rusle/stochastic/formulation.yaml)
 of 0.50. A separate full-performance case sets `p = 0`. Only the failure
 convention changes. The statistical loads and efficiencies stay fixed.
 
-For one practice multiply the full benefit by `1 − p + p × r`.
-For two practices enumerate all four outcomes under independent events.
-For a shared event both practices succeed or both fail. Compute each
-outcome on residual loads before weighting by its probability. At
+As a check for one practice, multiply the full benefit by `1 − p + p × r`.
+For two independent events, the full, mixed and both-failed states
+receive weights `(1 − p)²`, `p × (1 − p)` for each mixed state and
+`p²`. For a shared event only full performance and joint failure
+receive weight, with probabilities `1 − p` and `p` respectively. At
 `p = 0.15` and `r = 0.25`, independent events give 13.31 kg TN/ha/yr
 for the pair and a common event gives 13.08. In `stacks.csv`,
 `within_field` distinguishes these assumptions. Each mean averages

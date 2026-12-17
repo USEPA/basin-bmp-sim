@@ -7,6 +7,11 @@ describe changes at the modeled crop source. Positive kg/yr means less
 export. See the [31 scientific decisions](evidence.md) for supporting
 evidence and limitations.
 
+For a direct run, start with the [nine equal-budget programs](../equal_budget/readme.md).
+For target attainment, affordability and cost per kg, use the
+[funding and decision comparison](../science/economics.md). The offline
+demonstration below adds scientific sensitivities and whole-host controls.
+
 ## Run the offline demonstration
 
 Install the project from the repository root with
@@ -20,18 +25,18 @@ python -m scripts.east_fork_demo outputs/east_fork_demo --verify
 The pilot and decision review use FY 2025 Brown and Clermont standard
 payments (`county_standard`) and nutrient scenario 370 by default. The
 [pricing options](../pilot/readme.md#choose-prices-and-limits) apply
-to both stages. To reproduce the historical payment basis, run the
-demo in a fresh directory with `--payment-schedule statewide_standard`.
+to both stages. Use `--payment-schedule statewide_standard` to apply
+the historical rates to new enrollment. Use the [archive check](archive_check.md)
+for the historical cost results and rankings.
 
 Open `outputs/east_fork_demo/index.html`. The review embeds the vector
 figures and comparison tables. Follow the links to the PDF, source
 register, input YAML and results. External sources require internet
 access. The four [East Fork studies](../readme.md) use separate
 analysis budgets and FY 2025 gross field prices.
-Use the [24-program cost comparison](programs.md) to check how offer
-order and prior use affect spending and reductions at three 590 prices.
-Then open the [cost-effectiveness report](cost_report.md) to compare
-public payments and gross resource costs per kilogram avoided.
+To reuse the completed decision review for a price sensitivity, see the
+[24-program cost comparison](programs.md) and the
+[cost-effectiveness report](cost_report.md).
 
 The [runner](../../../scripts/east_fork_demo.py) checks 55 reference
 files and 15 supplementary inputs before use. Its manifest records
@@ -72,9 +77,11 @@ python -m scripts.east_fork_wetland outputs/east_fork_wetland
 The [pilot](../pilot/readme.md) prepares 309 crop units on 3,635.75 ha
 in Fivemile Creek. It passes saved inventories to the framework's study
 engine and uses the packaged statistical annual model. The pilot uses
-unit delivery and omits animal sources. The framework generates each
-candidate design and payment. The example orders those offers and
-selects whole units under the specified constraints.
+unit delivery and omits animal sources. The framework's `BMPStrategy`
+selects whole eligible fields, books each payment and enforces spending
+or placement limits. The pilot derives each matched placement limit from
+an unrestricted framework order and prepares prior-use eligibility.
+The resulting `inventory_source` keeps enrollment fixed across cases.
 
 | Main study | Plans per strategy | Maps | Response settings per map | Replicates | Evaluations over 24 strategies |
 |---|---:|---:|---:|---:|---:|
@@ -145,8 +152,9 @@ together and pairs each plan with a baseline under the same conditions.
 - **Public funding.** The independent `--public-budget-usd` setting
   (default $87,990) applies separately to each practice. Consider
   acreage and payments alongside avoided mass.
-- **Prior use.** Exclude existing participants using county proxies for
-  no-till and cover crops. A similar proxy for nutrient management is unavailable.
+- **Prior use.** Use county proxies to restrict eligibility for no-till
+  and cover crops before selection. A fresh draw from the eligible pool
+  can change the order of fields. No comparable proxy is available for 590.
 - **Enrollment.** Compare equal initial chances with area or drainage
   weighting. The tile screen influences enrollment only. Do not interpret
   the outcome as evidence of treatment contact.

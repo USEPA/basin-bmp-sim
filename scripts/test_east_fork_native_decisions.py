@@ -16,6 +16,7 @@ from basin_bmp_sim.config.strategy import absolute_strategy_paths
 from basin_bmp_sim.config.study import prepare_study
 from basin_bmp_sim.execution.study import report_study, run_study
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
+from scripts.east_fork_review import study_index
 from scripts.prepare_east_fork_blocks import CASES, DECISIONS, SOURCE, prepare_blocks
 
 
@@ -138,6 +139,9 @@ def test_native_precision(tmp_path):
     run_study(path, out)
     report_study(out)
     summary = json.loads((out / "report/replication_summary.json").read_bytes())
+    index = study_index(out)
+    assert len(index) == 4 and all(row["inventory"] == "generated" for row in index)
+    assert sum(row["evaluations"] for row in index) == 64
     assert summary["n_evaluations"] == 64 and summary["n_replications"] == 2
     differences = []
     previous = {}

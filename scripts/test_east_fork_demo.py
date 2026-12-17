@@ -59,6 +59,17 @@ def test_earlier_cost_review(tmp_path):
 
     inputs = check_inputs()
     manifest = tmp_path / "manifest.json"
+    inputs["evidence/decision_register.csv"] = "d65bf8ddd5a6032c51a28ee78b0925c0b5e30bf07538a7c4278a3d689377b544"
+    inputs["evidence/experiment_matrix.csv"] = "47fe2392fa91f77f123f96755a1206509ed71a77c9c8c63c9604953e76d42766"
+    inputs["demonstration/inputs.csv"] = "077ecf8d924124f50c8d628d0702140b6d16486b08c7c954a731d3990c56e069"
+    manifest.write_text(json.dumps(dict(inputs=inputs, results={})))
+    verify_review(tmp_path, [])
+    mixed = dict(inputs)
+    mixed["evidence/experiment_matrix.csv"] = check_inputs()["evidence/experiment_matrix.csv"]
+    manifest.write_text(json.dumps(dict(inputs=mixed, results={})))
+    with pytest.raises(ValueError, match="differs"):
+        verify_review(tmp_path, [])
+
     for model in ("statistical", "plet_rusle"):
         inputs[f"{model}/deterministic/bmp_cost.csv"] = "66a63c652b0a572392883a73b3ea1cebd947ce702213ecbc9820abc5adebbdba"
         inputs[f"{model}/stochastic/bmp_cost.csv"] = "2db809db6337669c3b87d240f76e42b0ef0f57ec03dc4560e38e9cae0532b8d6"

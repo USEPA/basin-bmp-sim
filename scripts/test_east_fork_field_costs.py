@@ -1,6 +1,7 @@
 """Check itemized alternatives, quote dependence and the separation from placement costs."""
 
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -128,18 +129,14 @@ def test_farm_coverage(tmp_path):
             study.load_farm(path)
 
 
-def test_frozen_plans_and_portable_results(tmp_path, monkeypatch):
+def test_frozen_plans_and_portable_results(tmp_path):
     """Keep prices off the enrollment axis and detect edits after a move.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
         Experiment workspace.
-    monkeypatch : pytest.MonkeyPatch
-        Replace only the candidate map.
     """
-    land = pd.DataFrame(dict(pid=[5, 6, 7], crop_ha=[3., 5., .2], tile_crop_ha=[1., 0., 0.]))
-    monkeypatch.setattr(study, "pilot_land", lambda: land)
     output = tmp_path / "first"
     other = tmp_path / "other"
     study.run(output, draws=100)
@@ -148,7 +145,14 @@ def test_frozen_plans_and_portable_results(tmp_path, monkeypatch):
     study.run(other, seed=11, draws=25, farm_path=custom)
     for name in ("plans.csv", "fields.csv", "jobs.csv"):
         assert (output / name).read_bytes() == (other / name).read_bytes()
-    assert len(pd.read_csv(other / "plans.csv")) == 6
+    plans = pd.read_csv(other / "plans.csv")
+    assert json.loads((other / "settings.json").read_bytes())["origin"] == "generated"
+    assert len(plans) == 6 and plans.inventory_sha256.str.len().eq(64).all()
+    matched = plans.loc[plans.limit == "matched"]
+    assert matched.ordered_pids.nunique() == 1 and matched.acres.le(1400).all()
+    funded = plans.loc[plans.limit == "budget"].set_index("cps")
+    assert funded.public_usd.le(87990).all() and funded.at[340, "count"] == 46
+    assert funded.at[340, "acres"] == pytest.approx(1329.49403)
     assert pd.read_csv(other / "summary.csv").mean_net_farm_usd.notna().all()
     with pytest.raises(FileExistsError):
         study.run(other)
@@ -157,6 +161,44 @@ def test_frozen_plans_and_portable_results(tmp_path, monkeypatch):
     (moved / "settings.json").write_text("{}")
     with pytest.raises(ValueError, match="settings"):
         study.verify(moved)
+
+
+def test_use_booked_fields_without_reselection(tmp_path, monkeypatch):
+    """Join retained annual identities to county bookings without generating a new plan.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Small saved report containing one inventory per program.
+    monkeypatch : pytest.MonkeyPatch
+        Supply the retained records and intercept any fresh generation attempt.
+    """
+    report = tmp_path / "report"
+    report.mkdir()
+    pricing = study.resolve_pricing()
+    bookings = study._preview(pricing)
+    settings = dict(pricing=pricing, budget_usd=87990, gross_factor=1.)
+    ledger = study.account(bookings, bookings, "county_standard", settings, "reenroll", 1400)
+    ledger.to_csv(report / "reenrollment.csv", index=False)
+    annual = ledger[[*study.PLAN, "inventory_sha256", "price_case"]].copy()
+    annual["case"] = "susceptible"
+    annual["run"] = [f"{r.limit}_{r.cps}" for r in annual.itertuples()]
+    annual.to_csv(report / "annual.csv.gz", index=False)
+    (report / "manifest.json").write_text("{}")
+    runs = {f"{limit}_{cps}": SimpleNamespace(inventories={1: inv},
+                                            records=[dict(realization_id=1, inventory_sha256=digest)])
+            for (_, _, limit, cps, _), (inv, digest, _) in bookings.items()}
+    checked = []
+    monkeypatch.setattr("scripts.east_fork_economics.verify", checked.append)
+    monkeypatch.setattr(study, "load_retained_stream_results", lambda path: runs[path.name])
+    monkeypatch.setattr(study, "_preview", lambda _: pytest.fail("Unexpected field generation"))
+    selected, _, _, origin, _ = study._selection(tmp_path)
+    assert checked == [tmp_path] and origin == "retained"
+    assert set(selected.inventory_sha256) == set(ledger.inventory_sha256)
+    ledger.loc[0, "public_usd"] += .01
+    ledger.to_csv(report / "reenrollment.csv", index=False)
+    with pytest.raises(ValueError, match="ledger"):
+        study._selection(tmp_path)
 
 
 def test_empty_and_invalid_plans():

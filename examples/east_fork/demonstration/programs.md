@@ -5,15 +5,16 @@ fields receive offers first. Each alternative has its own $87,990 cap or
 a separate 1,400-acre limit by default. The land and money in different
 alternatives overlap. Compare them side by side and never add them up.
 
-For new field orders, run the [framework comparison](../science/economics.md)
-with `--all-programs` or start with the [nine budget programs](../equal_budget/readme.md).
-The commands below retain the original paired offers for historical
-comparisons. Keep results from the two selection methods separate.
+Start with the [nine budget programs](../equal_budget/readme.md) or run
+the [framework comparison](../science/economics.md) with `--all-programs`
+for the full grid and offline report. Use the commands below to build a
+short preview or extend a decision review. Both workflows use the
+framework's `BMPStrategy` for new enrollment.
 
 ## The 24 alternatives
 
-Each of three offer rules produces eight alternatives. Within a rule,
-the same queue is used at every price. Uniform offers give every unit
+Each of three offer rules produces eight alternatives. Each inventory
+uses the same seed at every price. Uniform offers give every eligible unit
 the same initial chance. Area weighting favors larger cropped units.
 Drainage weighting averages the crop-area and mapped tile-area shares.
 Neither weighted rule uses the simulated pollutant loads.
@@ -22,12 +23,14 @@ Neither weighted rule uses the simulated pollutant loads.
 |---|---|---|
 | Matched area | No-till 329, cover crop 340, nutrient management 590 | All three treat the same whole fields up to the acreage limit. |
 | Public budget | 329, 340, 590 | Each practice uses its own payment per acre and the common dollar cap. |
-| Public budget with prior use | 329, 340 | Skip simulated existing users before charging the next eligible field. |
+| Public budget with prior use | 329, 340 | Restrict eligibility before drawing fields under the public cap. |
 
 The prior-use masks use [regional proxies](../pilot/land.md) and stay
 fixed across rules and prices within an inventory. There is no prior-use
-alternative for 590. If an eligible field would exceed a limit, enrollment
-stops. The program cannot substitute a smaller field farther down the list.
+alternative for 590. The eligible pool can yield a different order from
+the unrestricted draw even with the same seed. If an eligible field
+would exceed a limit, enrollment stops. The program cannot substitute
+a smaller field farther down the list.
 
 ## Run and verify
 
@@ -39,9 +42,16 @@ python -m scripts.east_fork_cost_comparison outputs/program_preview --all-progra
 python -m scripts.east_fork_cost_comparison outputs/program_preview --verify
 ```
 
-For a repeated comparison, use a complete [decision review](decisions.md).
-The following example assumes the review is in `outputs/choices`. For the
-combined demonstration, point to its `decisions` subdirectory.
+For a repeated comparison, use a complete [decision review](decisions.md)
+with framework-generated enrollment. For the combined demonstration,
+point to its `decisions` subdirectory. To prepare a new source with
+eight independent blocks, run
+
+```bash
+python -m scripts.east_fork_decisions outputs/choices --all-strategies --seed 12701 --blocks 8 --inventories 2 --landscapes 2 --parameters 2 --replicates 2 --study-workers 2
+```
+
+Then check enrollment and run the three schedules.
 
 ```bash
 python -m scripts.east_fork_cost_comparison outputs/enrollment --from-review outputs/choices --all-programs --plans-only
@@ -49,26 +59,22 @@ python -m scripts.east_fork_cost_comparison outputs/programs --from-review outpu
 python -m scripts.east_fork_cost_comparison outputs/programs --verify
 ```
 
-The first command checks the queues and costs without new annual runs.
+The first command checks the field orders and costs without new annual runs.
 Its annual file has headers only. The second runs the packaged evaluator
 for the comparison. Both read the original review. A compact summary
 lacks the required physical inventories.
 
-The historical six-program review retains all three queues. The command
-checks the original prices, selected fields, prior-use draws and seeds,
-then builds all 24 county programs from the saved offers. A complete
+The comparison also accepts a new six-program review. It checks
+the original prices, selected fields, prior-use draws and seeds,
+then generates all 24 county programs using those settings. A complete
 24-program county reference with scenario 370 can be reused directly.
 The manifest records the original `source_design` and the county `design`
 separately. The two share their budget, acreage cap and scientific draws.
 
-To generate a **new** full reference with the same dimensions as the
-eight-block example, use the command below before running the comparison.
-Fresh runs use the framework's current replication seeds. Reproducing
-historical offers requires the archived decision review.
-
-```bash
-python -m scripts.east_fork_decisions outputs/choices --all-strategies --seed 12701 --blocks 8 --inventories 2 --landscapes 2 --parameters 2 --replicates 2 --study-workers 2
-```
+Historical reviews based on custom field priorities support replay
+of their original inventories and [read-only checks](archive_check.md).
+They cannot supply new enrollment to this comparison. Keep results
+from the two selection methods separate.
 
 ## Which prices change?
 
@@ -95,8 +101,8 @@ checks on changes outside the intended comparison.
   `stopped_at_area` count plans that could not fit the next one.
   A blank dollar balance indicates an area constraint.
 - `accounting.csv` and `summary.csv` include both fixed county treatment
-  and re-enrollment. Use `offers.csv.gz` for the three original queues
-  and the two eligibility masks. A benchmark residual is gross cost
+  and re-enrollment. Use `offers.csv.gz` for the three unrestricted field
+  orders and the two eligibility masks. A benchmark residual is gross cost
   less payment. Estimating net farm cost requires more evidence.
 - `reductions.csv` gives mean avoided TN, TP and TSS in kg/yr at the crop
   source under each of the [four scientific cases](decisions.md#what-changes-across-the-four-cases).

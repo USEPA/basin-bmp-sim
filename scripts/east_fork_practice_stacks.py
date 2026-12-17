@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from scripts.east_fork_source_transfer import STAT, control_rates
+from scripts.east_fork_source_transfer import STAT
 
 
 def _failure_cases():
@@ -31,74 +31,67 @@ def _failure_cases():
     return [(0., 0.), *product((low, (low + high) / 2, high), sorted(set(retained)))]
 
 
-def _events(count, p, retained, shared):
-    """Enumerate conditional performance outcomes for one field.
+def _weights(codes, probability, retained, shared):
+    """Assign probabilities to fixed study outcomes without simulating treatment.
 
     Parameters
     ----------
-    count : int
-        Number of practices on the same hectare.
-    p : float
-        Failure probability held fixed across all events.
-    retained : float
-        Fraction of signed effect retained on failure.
+    codes : list of str
+        Practices on the one common cropped host.
+    probability, retained : float
+        Conditional probability of performance stress and retained fraction.
     shared : bool
-        Apply the same event to each practice on this field.
+        Use one event for both practices on the host.
 
     Returns
     -------
-    tuple
-        Event probabilities and signed-efficiency multipliers by event and practice.
+    dict
+        Fixed performance states and their conditional weights.
     """
-    failed = np.array(list(product((False, True), repeat=1 if shared else count)))
-    weights = np.where(failed, p, 1 - p).prod(axis=1)
-    if shared:
-        failed = failed.repeat(count, axis=1)
-    return weights, np.where(failed, retained, 1.)
+    result = {}
+    for failures in product((False, True), repeat=1 if shared else len(codes)):
+        weight = np.prod([probability if f else 1 - probability for f in failures])
+        if weight == 0:
+            continue
+        mask = failures * len(codes) if shared else failures
+        failed = sorted(code for code, event in zip(codes, mask, strict=True) if event)
+        key = ("+".join(failed), retained) if failed else ("none", 1.)
+        result[key] = weight
+    return result
 
 
-def stacks():
-    """Compare the three controls and an illustrative two-practice sequence.
+def stacks(states):
+    """Compute conditional means and spatial spreads from retained annual states.
+
+    Parameters
+    ----------
+    states : pandas.DataFrame
+        First-host annual outcomes for each fixed performance event.
 
     Returns
     -------
     pandas.DataFrame
-        Conditional mean avoided mass and annual spread on a common hectare.
+        Probability-weighted means and conditional standard deviations per unique hectare.
     """
-    loads = control_rates()
-    table = pd.read_csv(STAT / "bmp_efficiency.csv", dtype={"cps": str})
-    selected = table[table.cps.isin(["329", "340", "590"])]
-    effects = selected.pivot(index=["pollutant", "cps"], columns="pathway", values="value")
-    if (not selected.units.eq("fraction").all() or not np.isfinite(effects).all().all()
-            or (effects > 1).any().any() or set(effects.columns) != set(loads.columns)):
-        raise ValueError("Expected complete signed control efficiencies by pathway")
-
-    # No 329/340 transfer of the high-tillage cover crop coefficients.
-    shallow = loads.columns.get_loc("shallow subsurface")
-    orders = [("329",), ("340",), ("590",), ("340", "590"), ("590", "340")]
     rows = []
-    for (p, retained), order, pol in product(_failure_cases(), orders, loads.index):
-        mass = loads.loc[pol].to_numpy()
-        fractions = effects.loc[pol].loc[list(order), loads.columns].to_numpy()
-        for shared in ([False, True] if len(order) > 1 and p > 0 else [False]):
-            weights, scales = _events(len(order), p, retained, shared)
-            remaining = np.tile(mass, (len(weights), 1))
-            gains = []
-            for index, effect in enumerate(fractions):
-                delta = remaining * effect * scales[:, [index]]
-                gains.append(weights @ delta.sum(axis=1))
-                remaining -= delta
-            avoided = mass - remaining
-            annual = avoided.sum(axis=1)
-            mean = weights @ annual
-            sd = np.sqrt(weights @ (annual - mean) ** 2)
-            rows.append(dict(cps_order=">".join(order), pollutant=pol, unique_ha=1, practice_ha=len(order),
-                             failure_probability=p, retained_fraction=retained,
-                             within_field="shared" if shared else "independent",
-                             baseline_kg_ha_yr=mass.sum(), first_kg_ha_yr=gains[0],
-                             second_kg_ha_yr=gains[1] if len(order) > 1 else 0.,
-                             avoided_kg_ha_yr=mean, residual_kg_ha_yr=weights @ remaining.sum(axis=1),
-                             shallow_avoided_kg_ha_yr=weights @ avoided[:, shallow],
-                             sd_two_independent_fields_kg_ha_yr=sd / np.sqrt(2),
-                             sd_two_shared_fields_kg_ha_yr=sd))
+    columns = [name for name in states if name.endswith("_kg_ha_yr")]
+    for (order, pol), group in states.groupby(["cps_order", "pollutant"], sort=False):
+        codes = order.split(">")
+        observed = group.set_index(["reduced_cps", "retained_fraction"])[columns]
+        if not observed.index.is_unique:
+            raise ValueError("Duplicate first-host performance state")
+        for p, retained in _failure_cases():
+            for shared in ([False, True] if len(codes) > 1 and p > 0 else [False]):
+                weights = _weights(codes, p, retained, shared)
+                values = observed.loc[list(weights)]
+                w = np.array(list(weights.values()))
+                if not np.isfinite(values).all().all() or not np.isclose(w.sum(), 1.):
+                    raise ValueError("Incomplete first-host performance states")
+                means = values.T @ w
+                variance = w @ (values.avoided_kg_ha_yr - means.avoided_kg_ha_yr) ** 2
+                rows.append(dict(cps_order=order, pollutant=pol, unique_ha=1, practice_ha=len(codes),
+                                 failure_probability=p, retained_fraction=retained,
+                                 within_field="shared" if shared else "independent", **means.to_dict(),
+                                 sd_two_independent_fields_kg_ha_yr=np.sqrt(variance / 2),
+                                 sd_two_shared_fields_kg_ha_yr=np.sqrt(variance)))
     return pd.DataFrame(rows)

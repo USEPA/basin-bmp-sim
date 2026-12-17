@@ -115,36 +115,39 @@ def test_fivemile_price_replay(published_fields):
     from hashlib import sha256
     import json
 
-    from basin_bmp_sim.common.money import usd_cents
-    from scripts.east_fork_decision_inputs import saved_block_design
-    from scripts.east_fork_landscape import ACRE_HA
-    from scripts.east_fork_pilot_plans import Design, candidate_table, plans
+    from scripts.east_fork_landscape import ACRE_HA, ROOT
+    from scripts.east_fork_pilot_plans import candidate_table
     from scripts.east_fork_practice_costs import resolve_pricing
 
-    archived, offers, matched = [], {}, {}
+    offers = pd.read_csv(ROOT / "demonstration/archived_orders.csv").query("rule == 'uniform'")
+    assert len(offers) == 16 and offers.groupby("block").size().eq(2).all()
+    archived, matched = [], {}
     acreage = {}
     for schedule in ("statewide_standard", "county_standard"):
-        base = Design(inventories=2, landscapes=2, seed=12701, payment_schedule=schedule)
         fields, cap = candidate_table(published_fields, resolve_pricing(schedule))
         assert cap == 8_799_000
+        fields = fields.set_index("pid")
+        assert fields.index.is_unique
         enrolled = []
-        for block in range(1, 9):
-            details, order, _ = plans(saved_block_design(base, block, {}), 1, fields, cap)
-            assert order.equals(offers.setdefault(block, order))
-            assert len(order.query("rule == 'uniform'")) == 2
-            fixed = details.query("rule == 'uniform' and limit == 'matched'")
-            assert len(fixed) == 6 and fixed.crop_ha.le(1400 * ACRE_HA).all()
-            for row in fixed.itertuples():
-                key = block, row.inventory
-                assert row.count == len(row.ordered_pids.split())
-                assert (row.ordered_pids, row.count) == matched.setdefault(key, (row.ordered_pids, row.count))
-            selected = details.query("rule == 'uniform' and limit == 'budget'")
-            assert len(selected) == 6 and selected.public_usd.map(usd_cents).le(cap).all()
-            enrolled.append(selected)
-            if schedule == "statewide_standard":
-                archived.extend((block, r.inventory, r.cps, r.count, usd_cents(r.public_usd), r.ordered_pids)
-                                for r in selected.itertuples())
-        acreage[schedule] = pd.concat(enrolled).groupby("cps").crop_ha.mean() / ACRE_HA
+        for row in offers.itertuples():
+            # Read the historical order once. Only the payment changes between schedules.
+            pids = row.ordered_pids.split()
+            assert len(pids) == len(fields) and set(map(int, pids)) == set(fields.index)
+            ordered = fields.loc[list(map(int, pids))]
+            hectares = ordered.crop_ha.cumsum().to_numpy()
+            n = int(hectares.searchsorted(1400 * ACRE_HA, side="right"))
+            assert 0 < n < len(pids) and hectares[n - 1] <= 1400 * ACRE_HA < hectares[n]
+            assert pids[:n] == matched.setdefault((row.block, row.inventory), pids[:n])
+            for code in (329, 340, 590):
+                cents = ordered[f"public_{code}_cents"].cumsum().to_numpy()
+                count = int(cents.searchsorted(cap, side="right"))
+                assert 0 < count < len(pids) and cents[count - 1] <= cap < cents[count]
+                enrolled.append((code, hectares[count - 1]))
+                if schedule == "statewide_standard":
+                    archived.append((row.block, row.inventory, code, count, int(cents[count - 1]),
+                                     " ".join(pids[:count])))
+        totals = pd.DataFrame(enrolled, columns=["cps", "crop_ha"])
+        acreage[schedule] = totals.groupby("cps").crop_ha.mean() / ACRE_HA
     assert len(matched) == 16
 
     # Canonical sorted records from the original eight blocks' plans.csv.gz.

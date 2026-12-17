@@ -1,6 +1,7 @@
 """Build a portable, crop-only East Fork comparison and check the saved annual results."""
 
 from contextlib import closing
+from math import fsum
 import shutil
 import sqlite3
 
@@ -9,6 +10,7 @@ import pandas as pd
 import yaml
 
 from basin_bmp_sim.analysis.attributed_trajectories import trajectory
+from basin_bmp_sim.common.io import read_config
 from basin_bmp_sim.config.annual.geopackage_schema import GPKG_DELIVERY_RATIO_TABLES, INPUT_SCHEMA_VERSION
 from basin_bmp_sim.execution.study import run_study
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
@@ -133,6 +135,13 @@ def build(folder, units, prices):
     for key in ("animal_operations", "feedlot_bmp_cps", "manure_loading"):
         del cfg[key]
     cfg["cps"] = list(CODES)
+    # Unit exposure makes the signed pathway diagnostics available for all fields.
+    cfg["bmp_exposure"] = [
+        dict(cps=code, pollutant=pol, pathway=path, fraction=1.,
+             efficiency_basis="conditional_on_susceptible_mass")
+        for code in CODES for pol, paths in cfg["pollutant_load_rate_pathway_fractions"].items()
+        for path in paths
+    ]
     evaluation = yaml.safe_load((STAT / "evaluation.yaml").read_text(encoding="utf-8"))
     evaluation["parameters"]["feedlot_practice_codes"] = []
     evaluation["diagnostics"] = True
@@ -158,6 +167,48 @@ def build(folder, units, prices):
         for key, data in (("formulation", cfg), ("evaluation", evaluation), ("study", study)):
             (folder / f"{key}_{case}.yaml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
     return tables
+
+
+def run_response(folder, case, study, efficiency, *, exposure=None):
+    """Run a fixed coefficient or exposure substitution on the original crop units.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Portable ten-unit inputs.
+    case : str
+        Unique suffix for the study, evaluation, formulation and efficiency table.
+    study : dict
+        Control study with the selected generated or saved alternatives.
+    efficiency : pandas.DataFrame
+        Signed efficiencies supplied to the packaged model.
+    exposure : list of dict, optional
+        Override unit exposure with parcel-specific susceptibility.
+
+    Yields
+    ------
+    tuple
+        Strategy name and verified retained results.
+    """
+    evaluation = read_config(folder / study["evaluation"])
+    model = read_config(folder / evaluation["input_files"]["model_config"])
+    if exposure is not None:
+        model["bmp_exposure"] = exposure
+        # The additional TP cases have no nitrogen objective.
+        evaluation["targets"] = []
+        evaluation.pop("trajectory", None)
+        study = dict(study, analysis=dict(analysis_mode="records"))
+    model["bmp_efficiency"] = f"efficiency_{case}.csv"
+    efficiency.to_csv(folder / model["bmp_efficiency"], index=False)
+    evaluation["input_files"]["model_config"] = f"formulation_{case}.yaml"
+    study = dict(study, evaluation=f"evaluation_{case}.yaml")
+    for key, data in (("formulation", model), ("evaluation", evaluation), ("study", study)):
+        (folder / f"{key}_{case}.yaml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    root = folder.parent / "studies" / case
+    run_study(folder / f"study_{case}.yaml", root)
+    for row in study["strategies"]:
+        name = row["name"]
+        yield name, load_retained_stream_results(root / "runs" / name)
 
 
 def evaluate(folder, tables, areas):
@@ -212,8 +263,15 @@ def evaluate(folder, tables, areas):
                 for path, rate in rates.loc[pol].items():
                     fraction = effects.at[(code, pol, path)]
                     benefit += rate * fraction
-                    terms.append(dict(**label, pathway=path, baseline_kg_ha_yr=rate,
-                                      efficiency=fraction, avoided_kg_ha_yr=rate * fraction))
+                    observed = [r for r in record["diagnostics"]["tables"]["bmp_exposure"]
+                                if r["pathway"] == path and r["pollutant"] == pol]
+                    if len(observed) != len(plans):
+                        raise ValueError("Missing crop pathway diagnostics")
+                    supplied = fsum(r["design_kg_yr"] for r in observed) / hectares
+                    removed = fsum(r["removed_kg_yr"] for r in observed) / hectares
+                    _close([supplied, removed], [rate, rate * fraction], f"{key} {path}")
+                    terms.append(dict(**label, pathway=path, baseline_kg_ha_yr=supplied,
+                                      efficiency=fraction, avoided_kg_ha_yr=removed))
                 for plan, impact in zip(plans, record["bmp_impacts"], strict=True):
                     if plan["placement_id"] != impact["placement_id"]:
                         raise ValueError("Unexpected order of placement effects")

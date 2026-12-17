@@ -13,6 +13,7 @@ import pandas as pd
 
 from scripts.east_fork_decision_inputs import CASES, SEED_POLICY, block_design, prepare_cases, saved_block_design
 from scripts.east_fork_decision_report import write_decision_report
+from scripts.east_fork_framework_plans import SELECTION
 from scripts.east_fork_framework_results import OPTION, read_cases
 from scripts.east_fork_pilot import _prepare, _run_case, add_design_arguments
 from scripts.east_fork_pilot_plans import Design
@@ -49,12 +50,15 @@ def _booked(folder, source, strategies, design, block, *, shared_reference):
         Field price selection used by this block.
     """
     info = json.loads((source / "design.json").read_text(encoding="utf-8"))
+    if info.get("selector") != SELECTION:
+        raise ValueError("New decision blocks require a BMPStrategy pilot. Reanalyze older reviews separately.")
     if info["design"] != asdict(design) or info["landscape_seeds"] != design.landscape_seeds:
         raise ValueError("Pilot and decision designs do not match")
     settings = {k: info[k] for k in ("design", "landscape_seeds", "area_limit_ha", "public_limit_usd", "pricing",
                                      "reference", "thresholds_kg_yr", "candidate_units")}
     names = [entry["name"] for entry in strategies]
-    settings.update(block=block, strategies=names, studies=list(CASES), reference_from_pilot=shared_reference)
+    settings.update(block=block, strategies=names, studies=list(CASES), reference_from_pilot=shared_reference,
+                    selector=SELECTION)
     (folder / "design.json").write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
     shutil.copyfile(source / "fields.csv", folder / "fields.csv")
     orders = pd.read_csv(source / "orders.csv.gz", keep_default_na=False, dtype={"ordered_pids": str})

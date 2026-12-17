@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
+from basin_bmp_sim.outputs.studies import load_completed_study
 from scripts.east_fork_framework_inputs import SENSITIVITIES, SHARING
 from scripts.east_fork_matched import CODES
 from scripts.east_fork_pilot_plans import LIMITS, RULES, TARGETS
@@ -216,12 +217,15 @@ def read_cases(folder, cases, strategies, details, *, response_cases=("stochasti
     identities = {}
     for case in cases:
         parameters = None
+        root = pilot if pilot is not None and case == "stochastic" else folder
+        _, manifest = load_completed_study(root / case)
         for strategy in strategies:
             name = strategy["name"]
             rule, limit, code = name.split("_")
             code = int(code)
-            root = pilot if pilot is not None and case == "stochastic" else folder
             results = load_retained_stream_results(root / case / "runs" / name)
+            if results.manifest_sha256 != manifest["runs"].get(f"runs/{name}/run_manifest.json"):
+                raise ValueError("Fivemile run differs from the completed study")
             draws = scientific_draws(results, [] if case == "fixed" else design["landscape_seeds"],
                                      design["design"]["parameters"] if case in response_cases else 0)
             if parameters is None:
@@ -245,6 +249,7 @@ def read_cases(folder, cases, strategies, details, *, response_cases=("stochasti
                     pair = record["values"][pol + "_export"]["1"]
                     records.append(dict(**label, **draws[record["parameter_set_id"]],
                                         pollutant=pol, inventory=i, inventory_sha256=digest,
+                                        run_manifest_sha256=results.manifest_sha256,
                                         parameter_set_id=record["parameter_set_id"],
                                         replicate_id=record["replicate_id"], evaluation_seed=record["evaluation_seed"],
                                         crop_ha=plan.crop_ha, public_usd=record["total_cost_usd"],

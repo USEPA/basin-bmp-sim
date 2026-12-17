@@ -5,10 +5,38 @@ from functools import lru_cache
 import numpy as np
 import pandas as pd
 
+from basin_bmp_sim.analysis.attributed_response_grids import affordable_prefixes
 from basin_bmp_sim.common.money import cents_usd, placement_cents, usd_cents
 from scripts.east_fork_landscape import ACRE_HA
-from scripts.east_fork_pilot_plans import RULES, candidate_table, prefix
+from scripts.east_fork_pilot_plans import RULES, candidate_table
 from scripts.east_fork_practice_costs import resolve_pricing
+
+
+def _affordable_area(queues, charges, area, budget_usd):
+    """Read hectares at the framework's affordable point on each recorded order.
+
+    Parameters
+    ----------
+    queues : numpy.ndarray
+        Validated field orders, as indices into the candidate table.
+    charges : numpy.ndarray
+        Per-field public payments in integer cents.
+    area : numpy.ndarray
+        Hectares for each candidate.
+    budget_usd : float
+        Dollar limit for the analytical price screen.
+
+    Returns
+    -------
+    numpy.ndarray
+        One area per order. This diagnostic never issues a physical plan.
+    """
+    values = []
+    for queue in queues:
+        costs = [0., *(np.cumsum(charges[queue]) / 100).tolist()]
+        count, = affordable_prefixes(costs, [budget_usd])
+        values.append(area[queue[:count]].sum())
+    return np.asarray(values)
 
 
 def _grid(county):
@@ -69,7 +97,7 @@ def screen_block(land, order, block, budget_usd):
     """
     county = resolve_pricing()
     prices = _grid(county)
-    fields, cap = candidate_table(land, county, public_budget_usd=budget_usd)
+    fields, _ = candidate_table(land, county, public_budget_usd=budget_usd)
     ids = pd.Index(fields.pid.astype(str))
     keys = ["block", "rule", "inventory"]
     if (not order.block.eq(block).all() or set(order.rule) != set(RULES) or order.duplicated(keys).any()
@@ -80,9 +108,9 @@ def screen_block(land, order, block, budget_usd):
         raise ValueError("Each offer must order every candidate field exactly once")
 
     area = fields.crop_ha.to_numpy()
-    no_till = prefix(queues, fields.public_329_cents.to_numpy(), cap) @ area
+    no_till = _affordable_area(queues, fields.public_329_cents.to_numpy(), area, budget_usd)
     charges = _charges(tuple(area), prices)
-    nutrient = np.column_stack([prefix(queues, costs, cap) @ area for costs in charges])
+    nutrient = np.column_stack([_affordable_area(queues, costs, area, budget_usd) for costs in charges])
     result = order[keys].iloc[np.repeat(np.arange(len(order)), len(charges))].reset_index(drop=True)
     result["price_cents"] = np.tile(prices, len(order))
     result["ha_329"] = np.repeat(no_till, len(charges))

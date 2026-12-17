@@ -1,6 +1,6 @@
 # What can East Fork tell us about BMP benefits?
 
-[Run the four controls](../readme.md) · [Decision register](decision_register.csv) · [Source guide](source_guide.csv) · [Proposed experiments](experiment_matrix.csv) · [Baseline files](baseline_files.csv)
+[Four controls](../readme.md#four-original-controls) · [Decision register](decision_register.csv) · [Source guide](source_guide.csv) · [Experiment matrix](experiment_matrix.csv) · [Baseline files](baseline_files.csv)
 
 How much does the choice of fields and practices change predicted long-term
 benefits? How much depends on what we know about pollutant loads and treatment
@@ -14,11 +14,11 @@ cancels from its absolute benefit. Whole-river loads and percentages still
 require a complete baseline and a matching endpoint.
 The [source balance](../delivery.md) shows why the transport assumption matters.
 
-The [Fivemile pilot](../pilot/readme.md) is a separate crop-source
-comparison. Its eight program studies use the packaged statistical annual
-model on 309 agricultural units. Additional tests isolate the effects of
-susceptible mass and hydraulic contact.
-The [whole-host comparison](../demonstration/readme.md) also evaluates
+The [Fivemile decision studies](../science/readme.md) use the packaged
+statistical annual model on 309 crop units. They ask how much mass
+leaves that crop area under different management assumptions. Additional
+studies isolate the effects of susceptible mass and hydraulic contact.
+The [whole-host comparison](../science/transport/readme.md) evaluates
 PLET/RUSLE on ten original hosts with their own input data.
 
 ## Three confirmed decisions
@@ -34,7 +34,7 @@ prospective estimate. The reference period remains open.
 
 For a long-term target, first average over transient events at a fixed
 plan, landscape and shared assumptions. The current reports count
-individual evaluations. In the stochastic pilot a replicate resamples
+individual evaluations. In the decision studies a replicate resamples
 placement outcomes while preserving the field map, practice effects
 and failure probability. Average these replicates within each cell to
 estimate expected performance under those assumptions. Reliability
@@ -69,9 +69,27 @@ Compare paired differences and ranking changes under explicit area or cost
 constraints. Set a decision-relevant precision goal before the full run.
 Preserve shared draws and complete replicate blocks when estimating
 [Monte Carlo error](../monte_carlo.md). Increasing replicates alone cannot
-resolve uncertainty in a mean sampled just a few times. The [experiment
-matrix](experiment_matrix.csv) proposes E1–E7 for this comparison. It is a
-design record. It does not configure the runner.
+resolve uncertainty in a mean sampled just a few times.
+
+## From design questions to results
+
+The [experiment matrix](experiment_matrix.csv) distinguishes the proposed
+primary study (E1–E7) from the narrower demonstrations already run.
+`demonstration_scope` identifies the tested question. Open each
+`run_guides` path relative to `examples/east_fork/` and look for the
+listed `result_files` under the corresponding output directory. The
+`interpretation_limit` column identifies remaining assumptions. Each
+guide points to the actual inputs. E8 is future work.
+
+| Question | Where to start | What to verify |
+|---|---|---|
+| E1 · Can the same plan be evaluated again? | [Six balance cases](../delivery.md) | Check the saved inventory, seed and reporting point. Compare repeated results under the same formulation before changing science. |
+| E2 · What changes enrollment? | [Budget](../equal_budget/readme.md) and [matched land and prior use](../equal_budget/enrollment.md) | Compare ordered field IDs, acreage and the stopping reason for each alternative. |
+| E3 · How much does treatment cost? | [Program economics](../science/economics.md) and [structural pricing](../practices/structural_costs.md) | Reprice the original fields separately from new enrollment. For structural costs, verify the installed area. |
+| E4 · Which loads reach treatment? | [Source studies](../science/sources/readme.md) and [crop controls](../science/controls/readme.md) | Check the modeled domain, each baseline and the conservation of field mass across pathway splits. |
+| E5 · How does treatment respond? | [Stacking](../practices/stacks.md), [waterway](../science/waterway/readme.md), [twelve sites](../science/load_contact/readme.md) and [wetland](../science/wetland/readme.md) | Distinguish eligible, contacted, bypassed and removed mass. Read sequence states in treatment order. |
+| E6 · What changes across formulations? | [Matched hosts](../science/matched/readme.md) and [transport](../science/transport/readme.md) | Pair physical inventories across studies and read each signed change at the same location. |
+| E7 · What affects the choice of practice? | [Four decision cases](../science/readme.md) and [decision metrics](../science/decision_metrics.md) | Inspect crossed variance within blocks and paired differences across independent blocks. |
 
 ## What the controls actually vary
 
@@ -92,7 +110,7 @@ minus baseline, so a benefit of at least 100 kg/yr corresponds to
   uniformly from 0.05 to 0.25. It overrides the formulation default. Failed
   practices retain 25% of efficiency in statistical and 50% in PLET/RUSLE.
   Conditional variation in loading or response remains mixed. The
-  Fivemile stochastic study shares practice effects through a
+  Fivemile decision studies share practice effects through a
   response seed and field rates through a landscape seed.
 - The [matched field experiment](../verification.md#matched-field-experiment)
   uses 24 common host draws, three single-practice alternatives and six
@@ -222,47 +240,52 @@ benchmark is common to both scientific parameterizations.
 
 ## D24–D27 · How much can we learn from a paired pilot?
 
-The [Fivemile pilot](../pilot/readme.md) uses the
-[three-year crop footprint](../pilot/land.md). It compares random offers,
-area weighting and additional weight on mapped drainage. The matched-land
-comparison uses the same units across practices within each offer rule.
-The $87,990 cap allows affordable acreage to vary by practice. Prior-use
-exclusions apply only to no-till and cover crops under the cap. These
-choices give 24 strategies with eight saved inventories each by default.
+The [Fivemile pilot](../pilot/readme.md) uses the framework's
+`BMPStrategy` to generate new enrollment. It saves those inventories
+for replay across its scientific cases. Replaying a plan preserves
+the fields. Count the plan once when measuring enrollment variation.
 
-| Pilot study | Inputs and sampling | Default evaluations |
-|---|---|---:|
-| Fixed | Nominal source rates and practice effects with no failures. Only the selected fields vary within a strategy. | 24 × 8 = 192 |
-| Persistent loads | Independent field rates on four maps. Each plan sees all four with nominal practice effects and no failures. | 24 × 8 × 4 = 768 |
-| Stochastic | The same four maps crossed with two shared response settings and two conditional replicates. | 24 × 8 × 4 × 2 × 2 = 3,072 |
-| Pathways | One wide case on uniform loads and two spreads on independent field loads. | 3 × 24 × 8 × 4 = 2,304 |
-| Spatial sharing | Shared cell draws with probability 0.7 or a single regional draw per pollutant. | 2 × 24 × 8 × 4 = 1,536 |
+The [paired decision studies](../science/readme.md) use the same crop footprint
+under uniform, crop-area and drainage weighting. Mapped drainage changes
+the selection weights. It does not establish an export rate. The
+framework samples eligible fields without replacement.
 
-The [input builder](../../../scripts/east_fork_framework_inputs.py) scales
-each source quantile curve to the fixed rate using its integrated mean.
-This preserves expectations while allowing the modeled total to vary
-across maps. The annual evaluator retains the same rates for each field
-and pollutant on each map. Inspect `background_pathways.csv.gz` for the
-simulated mass distribution before treatment in the independent-rate control.
-The [sensitivity studies](../pilot/readme.md#can-pathway-shares-reverse-a-ranking)
-vary pathway shares separately from spatial sharing. The drainage screen changes enrollment weights only.
+| Program family | Alternatives | Comparison |
+|---|---:|---|
+| Equal budget | 9 | Each practice has $87,990. Enrollment stops at the first unaffordable field. |
+| Matched land | 9 | Each rule and draw uses the same whole fields for all three practices, up to 1,400 acres. There is no dollar cap. |
+| Prior use | 6 | No-till or cover crops on eligible fields under $87,990. The supplied masks vary by block and inventory ID. The baseline retains every field. |
 
-For the stochastic study, the widest symmetric uniform interval inside
-each practice's effect bounds centers on the nominal fraction. A zero-width
-interval stays constant. Each response setting supplies one profile per
-practice and pollutant and one failure probability across all maps.
-The model draws events by placement. Failed placements retain 25% of the
-signed effect. Differences from the persistent-load study combine these
-changes, including reduced expected performance from failures.
+The [crop controls](../science/controls/readme.md) separate changes in
+load rates, pathway shares and spatial dependence. Read the
+`background_pathways` diagnostics to track total field mass. The
+[four decision cases](../science/readme.md#four-paired-decision-cases)
+also vary response profiles and placement outcomes. Each response
+profile shares effects and a failure probability across maps. The model
+draws events by placement and retains 25% of the signed effect after
+failure. A pathway change and an exposure change answer different
+questions. In the partial-response case, shallow TP receives nutrient
+management credit only on the susceptible mass. Sediment can bypass
+a waterway entirely.
 
-Within each main case, compare strategies at matching inventory, parameter
-and replicate IDs. For [exposure tests](../pilot/readme.md#how-much-mass-can-a-practice-affect),
-distinguish phosphorus outside the scope of a timing change from sediment
-physically bypassing treatment. These experiments have separate assumptions
-and receive no probability weights. See the [precision notes](../pilot/precision.md) before
-interpreting ranks or target frequencies. S54 motivates stability checks
-and S55 provides a precedent for separating placement and adoption scenarios.
-Neither supplies Fivemile participation probabilities or local effect sizes.
+For each price, the expanded comparison runs 24 programs × four cases
+× two independent blocks × two inventories × two maps × two response
+profiles × two replicates. That gives 3,072 annual evaluations. Each
+returns TN, TP and TSS. Inspect `report/primary_tp.csv` in the
+[three-price comparison](../science/economics.md). A positive difference
+means nutrient management avoids more TP than no-till. Only the two
+block differences determine the Monte Carlo standard error for each row.
+These results provide an illustration of precision with one degree of
+freedom. They cannot establish a robust policy ranking.
+
+The [original cost review](../demonstration/archive_check.md) used eight
+blocks and saved offers. Removing prior users from an existing queue
+preserves the order of the remaining offers. Drawing from the eligible
+pool can change that order even under the same seed. Check old results
+against their saved treatments and report fresh estimates separately.
+S54 motivates stability checks and S55 provides a precedent for
+separating placement and adoption scenarios. Neither supplies
+Fivemile participation probabilities or local effect sizes.
 
 ## Review and reproduce
 

@@ -1,14 +1,17 @@
-"""Replay the first cropped host under both stack orders and a signed no-till control."""
+"""Evaluate fixed performance states on a common first cropped host."""
 
+from math import fsum
+
+import pandas as pd
 import yaml
 
 from basin_bmp_sim.common.io import read_config
 from basin_bmp_sim.common.money import inventory_cost_usd
 from basin_bmp_sim.common.provenance import scientific_software_manifest, source_file_sha256
 from basin_bmp_sim.config.strategy import resolve_strategy
-from basin_bmp_sim.execution.study import run_study
 from basin_bmp_sim.outputs.inventories import publish_inventory_ensemble, stage_inventory_ensemble
-from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
+from scripts.east_fork_practice_stacks import _failure_cases
+from scripts.east_fork_practice_study import run_response
 from scripts.east_fork_sources import POLLUTANTS, _close
 
 
@@ -27,7 +30,7 @@ def _sources(folder, inventories, study):
     Returns
     -------
     list of dict
-        Strategies pointing at the three saved inventories.
+        Strategies pointing at the five saved inventories.
     """
     defaults = study["strategy_defaults"]
     first = {code: plan["placements"][0] for code, plan in inventories.items()}
@@ -38,7 +41,7 @@ def _sources(folder, inventories, study):
                for key, name in files.items()}
     software = scientific_software_manifest()
     entries = []
-    for order in (("340", "590"), ("590", "340"), ("329",)):
+    for order in (("340", "590"), ("590", "340"), ("329",), ("340",), ("590",)):
         name = "cps_" + "_".join(order)
         root = folder / name
         root.mkdir()
@@ -61,8 +64,30 @@ def _sources(folder, inventories, study):
     return entries
 
 
-def replay_stacks(folder, inventories, rows):
-    """Check analytical full performance against retained states and shallow pathway mass.
+def _conditions(entries):
+    """Group first-host treatments by the coefficients they require.
+
+    Parameters
+    ----------
+    entries : list of dict
+        Single practices and both stack orders.
+
+    Yields
+    ------
+    tuple
+        Case name, practices at reduced performance, retained fraction and alternatives.
+    """
+    yield "stacks", (), 1., entries
+    orders = [row for row in entries if row["name"].count("_") == 2]
+    for retained in sorted({r for p, r in _failure_cases() if p > 0}):
+        prefix = f"stacks_r{round(100 * retained):02d}"
+        yield prefix + "_all", (329, 340, 590), retained, entries
+        for code in (340, 590):
+            yield f"{prefix}_{code}", (code,), retained, orders
+
+
+def replay_stacks(folder, inventories):
+    """Read signed increments and pathway effects from fixed annual runs.
 
     Parameters
     ----------
@@ -70,46 +95,51 @@ def replay_stacks(folder, inventories, rows):
         Portable inputs for the three response studies.
     inventories : dict
         Verified ten-host inventories keyed by practice code.
-    rows : pandas.DataFrame
-        Conditional performance calculations including the no-failure control.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Native annual outcomes per treated hectare, one row per state and pollutant.
     """
     study = read_config(folder / "study_control.yaml")
-    study["strategies"] = _sources(folder, inventories, study)
+    entries = _sources(folder, inventories, study)
     del study["strategy_defaults"]
-    evaluation = read_config(folder / study["evaluation"])
-    model = read_config(folder / evaluation["input_files"]["model_config"])
-    # Unit exposure makes the signed pathway diagnostics visible without changing the response.
-    model["bmp_exposure"] = [
-        dict(cps=code, pollutant=pol, pathway=path, fraction=1.,
-             efficiency_basis="conditional_on_susceptible_mass")
-        for code in model["cps"] for pol, paths in model["pollutant_load_rate_pathway_fractions"].items()
-        for path in paths
-    ]
-    evaluation["input_files"]["model_config"] = "formulation_stacks.yaml"
-    study["evaluation"] = "evaluation_stacks.yaml"
-    for key, data in (("formulation", model), ("evaluation", evaluation), ("study", study)):
-        (folder / f"{key}_stacks.yaml").write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
-    result = folder.parent / "studies/stacks"
-    run_study(folder / "study_stacks.yaml", result)
-    control = rows[rows.failure_probability == 0].set_index(["cps_order", "pollutant"])
-    for entry in study["strategies"]:
-        data = load_retained_stream_results(result / "runs" / entry["name"])
-        record, = data.records
-        placements = data.inventories[record["realization_id"]]["placements"]
-        order = ">".join(str(p["cps"]) for p in placements)
-        area = placements[0]["design"]["cost_quantity_ha"]
-        sequence = record["diagnostics"]["sequence"]
-        tables = record["diagnostics"]["tables"]
-        if any(p["failed"] for p in tables["bmps"]) or any(r["fraction"] != 1 for r in tables["bmp_exposure"]):
-            raise ValueError("Expected full exposure and performance for the stack check")
-        for pol in POLLUTANTS:
-            target = control.loc[order, pol]
-            metric = pol + "_export"
-            pair = record["values"][metric]["1"]
-            first = pair["baseline"] - sequence[0]["scenario"][metric]["1"]
-            second = sequence[0]["scenario"][metric]["1"] - sequence[-1]["scenario"][metric]["1"]
-            shallow = sum(r["removed_kg_yr"] for r in tables["bmp_exposure"]
-                          if r["pollutant"] == pol and r["pathway"] == "shallow subsurface")
-            _close([first, second, -pair["change"], shallow],
-                   [area * target.first_kg_ha_yr, area * target.second_kg_ha_yr,
-                    area * target.avoided_kg_ha_yr, area * target.shallow_avoided_kg_ha_yr], f"{order} {pol}")
+    original = pd.read_csv(folder / "efficiency_control.csv")
+    rows, saved = [], {}
+    for case, failed, retained, selected in _conditions(entries):
+        # The performance event is fixed in the input. The annual model evaluates
+        # residual treatment in the specified order without a second random failure.
+        table = original.copy()
+        table.loc[table.cps.isin(failed), "value"] *= retained
+        for name, data in run_response(folder, case, dict(study, strategies=selected), table):
+            record, = data.records
+            plan = data.inventories[record["realization_id"]]
+            if plan != saved.setdefault(name, plan):
+                raise ValueError("Physical placement changed between performance states")
+            placements = plan["placements"]
+            codes = [p["cps"] for p in placements]
+            reduced = sorted(set(codes).intersection(failed))
+            area = placements[0]["design"]["cost_quantity_ha"]
+            sequence = record["diagnostics"]["sequence"]
+            tables = record["diagnostics"]["tables"]
+            if ([s["placement_id"] for s in sequence] != [p["placement_id"] for p in placements]
+                    or any(p["failed"] for p in tables["bmps"])
+                    or any(r["fraction"] != 1 for r in tables["bmp_exposure"])):
+                raise ValueError("Unexpected first-host sequence, exposure or failure")
+            for pol in POLLUTANTS:
+                metric = pol + "_export"
+                pair = record["values"][metric]["1"]
+                first = pair["baseline"] - sequence[0]["scenario"][metric]["1"]
+                second = sequence[0]["scenario"][metric]["1"] - sequence[-1]["scenario"][metric]["1"]
+                path = [r for r in tables["bmp_exposure"] if r["pollutant"] == pol]
+                shallow = fsum(r["removed_kg_yr"] for r in path if r["pathway"] == "shallow subsurface")
+                mass = fsum(r["design_kg_yr"] for r in path if r["placement_id"] == 1)
+                residual = fsum(r["residual_kg_yr"] for r in path if r["placement_id"] == len(codes))
+                _close([first + second, mass - residual], [-pair["change"]] * 2, f"{name} {pol}")
+                rows.append(dict(cps_order=">".join(map(str, codes)), pollutant=pol,
+                                 reduced_cps="+".join(map(str, reduced)) or "none", retained_fraction=retained,
+                                 baseline_kg_ha_yr=mass / area, first_kg_ha_yr=first / area,
+                                 second_kg_ha_yr=second / area, avoided_kg_ha_yr=-pair["change"] / area,
+                                 residual_kg_ha_yr=residual / area, shallow_avoided_kg_ha_yr=shallow / area,
+                                 run=f"studies/{case}/runs/{name}", treated_ha=area))
+    return pd.DataFrame(rows)

@@ -77,6 +77,13 @@ def test_evidence_links_and_decision_status():
         assert row["what_changes"] and row["what_stays_aligned"]
         expected = "Separate future extension" if row["id"] == "E8" else "Primary study proposal"
         assert row["proposed_timing"] == expected
+        assert row["demonstration_scope"] and row["interpretation_limit"]
+        if row["id"] == "E8":
+            assert not row["run_guides"] and not row["result_files"]
+        else:
+            assert row["run_guides"] and row["result_files"]
+            for guide in row["run_guides"].split():
+                assert (EXAMPLE / guide).is_file(), (row["id"], guide)
 
 
 def test_baseline_files():

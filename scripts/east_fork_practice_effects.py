@@ -1,9 +1,13 @@
 """Keep measured components separate from the modeled annual totals in East Fork."""
 
+from math import fsum
+
 import numpy as np
 import pandas as pd
 
+from basin_bmp_sim.common.io import read_config
 from scripts.east_fork_landscape import ROOT
+from scripts.east_fork_practice_study import run_response
 from scripts.east_fork_source_transfer import STAT, control_rates
 from scripts.east_fork_sources import _close
 
@@ -63,7 +67,7 @@ def no_till_fraction(dissolved):
     return dissolved * (1 - .32 / .21) + (1 - dissolved) * (1 - (.79 - .32) / (.84 - .21))
 
 
-def component_checks(areas, terms):
+def component_inputs(areas, terms):
     """Expose only the mass matching each additional practice mechanism.
 
     Parameters
@@ -75,18 +79,15 @@ def component_checks(areas, terms):
 
     Returns
     -------
-    pandas.DataFrame
-        Signed component changes and the balances they affect. Rows are alternatives.
+    list of tuple
+        Code, contrast, signed surface and shallow TP efficiencies, recent
+        share of tile-proxy TP susceptible to treatment and source.
     """
     crop = areas.crop_ha.sum()
-    tile = areas.tile_crop_ha.sum()
     if (not np.isfinite(areas[["crop_ha", "tile_crop_ha"]]).all().all()
             or (areas.crop_ha <= 0).any() or (areas.tile_crop_ha < 0).any()
             or (areas.tile_crop_ha > areas.crop_ha + 1e-8).any() or crop <= 0):
         raise ValueError("Expected a positive crop area and nested tile area")
-    rates = control_rates()
-    surface = crop * rates.at["TP", "surface"]
-    shallow = tile * rates.at["TP", "shallow subsurface"]
     cases = terms.set_index(["response", "cps", "pollutant", "pathway"]).efficiency
     high_till = cases.at[("plet_surface", "340", "TP", "surface")]
     generic = cases.at[("control", "590", "TP", "shallow subsurface")]
@@ -96,18 +97,74 @@ def component_checks(areas, terms):
         raise ValueError("Expected a negative cover crop TP sensitivity")
     # S21 reports 5% of annual *tile TP* from recent applications. Test complete
     # interception of that component as a limit, leaving legacy losses untouched.
-    rows = [("590", "shallow_control_on_tile", 0., shallow * generic, "control"),
-            ("590", "all_recent_tile_p_avoided", 0., shallow * .05, "S21"),
-            ("340", "high_till_only", surface * high_till, 0., "S18"),
-            ("340", "high_till_and_tile_increase", surface * high_till, shallow * adverse, "S18 + control minimum (S19 sign)"),
-            ("340", "tile_increase_only", 0., shallow * adverse, "control minimum (S19 sign)"),
-            ("340", "high_till_unverified", 0., 0., "S18")]
-    for name, share in (("study_mix", .21 / .84), ("equal_p_forms", .5)):
-        rows.append(("329", name, surface * no_till_fraction(share), 0., "S34"))
-    table = pd.DataFrame(rows, columns=["cps", "contrast", "surface_avoided_kg_yr", "tile_avoided_kg_yr", "basis"])
-    table["avoided_tp_kg_yr"] = table.surface_avoided_kg_yr + table.tile_avoided_kg_yr
-    table["crop_ha"] = crop
-    table["tile_crop_ha"] = tile
-    table["surface_tp_kg_yr"] = surface
-    table["tile_proxy_tp_kg_yr"] = shallow
-    return table
+    return [
+        (590, "shallow_control_on_tile", 0., generic, 1., "control"),
+        (590, "all_recent_tile_p_avoided", 0., 1., .05, "S21"),
+        (340, "high_till_only", high_till, 0., 1., "S18"),
+        (340, "high_till_and_tile_increase", high_till, adverse, 1., "S18 + control minimum (S19 sign)"),
+        (340, "tile_increase_only", 0., adverse, 1., "control minimum (S19 sign)"),
+        (340, "high_till_unverified", 0., 0., 1., "S18"),
+        (329, "study_mix", no_till_fraction(.21 / .84), 0., 1., "S34"),
+        (329, "equal_p_forms", no_till_fraction(.5), 0., 1., "S34"),
+    ]
+
+
+def phosphorus(folder, areas, terms, inventories):
+    """Run the eight TP sensitivities and read their signed annual endpoints.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Portable crop-study inputs.
+    areas : pandas.DataFrame
+        Cropped area and likely tile overlap indexed by parcel ID.
+    terms : pandas.DataFrame
+        Verified pathway rates and efficiencies from the comparison studies.
+    inventories : dict
+        Ten-unit plans against which each sensitivity is checked.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Outlet response, eligible supply and removal by pathway for each case.
+    """
+    rows = []
+    study = read_config(folder / "study_control.yaml")
+    rates = control_rates()
+    crop, tile = areas.crop_ha.sum(), areas.tile_crop_ha.sum()
+    for code, label, surface, shallow, share, basis in component_inputs(areas, terms):
+        case = "tp_" + label
+        selected = [s for s in study["strategies"] if s["name"] == f"cps_{code}"]
+        table = pd.read_csv(folder / "efficiency_control.csv")
+        table["value"] = 0.
+        target = (table.cps == code) & (table.pollutant == "TP")
+        table.loc[target & (table.pathway == "surface"), "value"] = surface
+        table.loc[target & (table.pathway == "shallow subsurface"), "value"] = shallow
+        exposure = [dict(cps=code, pollutant="TP", pathway="surface", fraction=1.,
+                         efficiency_basis="conditional_on_susceptible_mass")]
+        for pid, field in areas.iterrows():
+            fraction = min(1., field.tile_crop_ha / field.crop_ha) * share
+            exposure.append(dict(cps=code, pollutant="TP", pathway="shallow subsurface", source_pid=pid,
+                                 fraction=float(fraction), efficiency_basis="conditional_on_susceptible_mass"))
+        (name, data), = run_response(folder, case, dict(study, strategies=selected), table, exposure=exposure)
+        record, = data.records
+        if data.inventories[record["realization_id"]] != inventories[str(code)]:
+            raise ValueError("A TP sensitivity changed the control plan")
+        impacts = record["diagnostics"]["tables"]["bmp_exposure"]
+        top = [r for r in impacts if r["pathway"] == "surface"]
+        sub = [r for r in impacts if r["pathway"] == "shallow subsurface"]
+        supplied = fsum(r["design_kg_yr"] for r in top)
+        exposed = fsum(r["exposed_kg_yr"] for r in sub)
+        removed = fsum(r["removed_kg_yr"] for r in top)
+        tile_removed = fsum(r["removed_kg_yr"] for r in sub)
+        avoided = -record["values"]["TP_export"]["1"]["change"]
+        _close([supplied, exposed, removed, tile_removed, avoided],
+               [crop * rates.at["TP", "surface"], tile * rates.at["TP", "shallow subsurface"] * share,
+                supplied * surface, exposed * shallow, removed + tile_removed], label)
+        rows.append(dict(cps=str(code), contrast=label, surface_avoided_kg_yr=removed, tile_avoided_kg_yr=tile_removed,
+                         basis=basis, avoided_tp_kg_yr=avoided, crop_ha=crop, tile_crop_ha=tile,
+                         surface_tp_kg_yr=supplied, tile_exposed_tp_kg_yr=exposed, run=f"studies/{case}/runs/{name}"))
+    result = pd.DataFrame(rows)
+    reference = result.contrast == "shallow_control_on_tile"
+    result["tile_proxy_tp_kg_yr"] = result.loc[reference, "tile_exposed_tp_kg_yr"].item()
+    return result
