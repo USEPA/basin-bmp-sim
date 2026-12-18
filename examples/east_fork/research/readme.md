@@ -1,7 +1,7 @@
 # Optional East Fork research
 
 Use the [four introductory runs](../studies.md) for the demonstration.
-The [research catalog](studies.csv) lists 68 additional studies. Choose
+The [research catalog](studies.csv) lists 70 additional studies. Choose
 a question below and run only the relevant rows. Each row gives a
 repository-relative study, a suggested fresh output path and an evaluation count.
 
@@ -11,6 +11,7 @@ repository-relative study, a suggested fresh output path and an evaluation count
 | How do [input assumptions and model formulations](../docs/watershed_reference.md) affect the watershed comparison? | `original` | 4 |
 | How do [sources](../science/sources/readme.md), [mass balance](../delivery.md), [delivery](../science/transport/readme.md) and [matched plans](../science/matched/readme.md) affect estimates? | `sources`, `balance`, `transport`, `matched` | 14 |
 | Does [targeting or enrollment](../equal_budget/enrollment.md) change the practice comparison? | `enrollment` | 3 |
+| How do [mixed programs and targeting](../fivemile/decisions.md) perform across draws? | `fivemile_programs`, `fivemile_targeting` | 2 |
 | Which [assumptions](../science/controls/readme.md) matter for [paired decisions](../science/readme.md)? | `controls`, `decisions` | 13 |
 | How do loads, pathways and susceptibility interact on identical land? [EF-08](../fivemile/factorial/readme.md) | `factorial` | 8 |
 | How often does one plan meet both nutrient targets? [EF-10](../fivemile/attainment/readme.md) | `attainment` | 3 |

@@ -8,6 +8,7 @@ import shutil
 import sqlite3
 from contextlib import closing
 from decimal import ROUND_HALF_UP, Decimal
+from hashlib import sha256
 from itertools import product
 from math import fsum
 from pathlib import Path
@@ -123,6 +124,94 @@ def test_native_budget_prefixes(tmp_path):
             spent = sum(charges[:count])
             assert Decimal(str(actual["total_cost_usd"])) == spent
             assert spent <= 87990 < spent + charges[count]
+
+
+def test_mixed_offers_and_prior_use():
+    """Check the allocation and both prior-use screens against the original crop units."""
+    source = ROOT / "data/fivemile/offers.gpkg"
+    with (STUDY / "prior_use.csv").open(newline="", encoding="utf-8-sig") as stream:
+        flags = {int(row["pid"]): row for row in csv.DictReader(stream)}
+    order = sorted(flags, key=lambda pid: sha256(f"fivemile-v1/{pid}".encode()).digest())
+    expected = {pid: CODES[i % 3] for i, pid in enumerate(order)}
+    assert len(order) == 309 and all(list(expected.values()).count(code) == 103 for code in CODES)
+    with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as db:
+        assert not db.execute("PRAGMA foreign_key_check").fetchall()
+        db.execute("ATTACH DATABASE ? AS reference", ((STUDY / "parcels.gpkg").as_uri() + "?mode=ro",))
+        for table in ("parcels", "parcel_down", "weight_area", "weight_drainage"):
+            assert db.execute(f"SELECT * FROM main.{table} ORDER BY pid").fetchall() == db.execute(
+                f"SELECT * FROM reference.{table} ORDER BY pid"
+            ).fetchall()
+        for i, table in enumerate(("offer_mix", "offer_prior_1", "offer_prior_2")):
+            pairs = db.execute(f"SELECT pid, cps FROM {table}").fetchall()
+            assert len(pairs) == len(dict(pairs)) == (309, 231, 242)[i]
+            assert dict(pairs) == {
+                pid: cps for pid, cps in expected.items()
+                if not i or cps == 590 or flags[pid][f"prior_{cps}_{i}"] == "0"
+            }
+
+
+def test_fivemile_decision_comparisons(tmp_path):
+    """Verify comparable field orders, land, funding and the paired targeting design.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Fresh preflight destinations for the two study definitions.
+    """
+    folder = ROOT / "fivemile"
+    _, _, plans, _, _ = prepare_study(folder / "study_decisions.yaml", tmp_path / "decisions")
+    _, _, repeats, _, _ = prepare_study(folder / "study_targeting.yaml", tmp_path / "targeting")
+    assert plans["evaluation"] == repeats["evaluation"]
+    evaluation = yaml.safe_load(Path(plans["evaluation"]).read_bytes())
+    original = yaml.safe_load((STUDY / "evaluation.yaml").read_bytes())
+    original["targets"] = original["targets"][:2]
+    original["input_files"]["model_config"] = "../equal_budget/formulation.yaml"
+    assert evaluation == original
+    assert [t["metric"] for t in evaluation["targets"]] == ["TN_export", "TP_export"]
+    mixed = {f"{rule}_budget_mix" for rule in RULES}
+    assert {s["name"] for s in repeats["strategies"]} == mixed
+    assert len(repeats["replication_seeds"]) == 4
+    replication = repeats["independent_replications"]
+    assert replication["redraw_crossed_seed"] == "landscape_seed"
+    assert {(p["left"], p["right"]) for p in replication["comparisons"]} == {
+        ("uniform_budget_mix", "area_budget_mix"), ("uniform_budget_mix", "drainage_budget_mix"),
+        ("area_budget_mix", "drainage_budget_mix"),
+    }
+
+    entries = {s["name"]: s for s in plans["strategies"]}
+    for entry in repeats["strategies"]:
+        assert entry["inline_strategy"] == entries[entry["name"]]["inline_strategy"]
+    orders, matched = {}, {}
+    for name, entry in entries.items():
+        rule, constraint, *_ = name.split("_")
+        path = Path(entry["strategy"])
+        raw = entry["inline_strategy"] if "inline_strategy" in entry else path.read_bytes()
+        cfg = resolve_strategy(yaml.safe_load(raw), path.parent)
+        assert len(cfg["parcels"]) == 309 and cfg["base_seed"] == 12701
+        assert cfg["n_realizations"] == 2 and cfg["deterministic_design"]
+        by_id = {row["pid"]: row["eligible_cps"] for row in cfg["parcels"]}
+        assert all(len(codes) <= 1 for codes in by_id.values())
+        capped = BMPStrategy(cfg)
+        all_fields = BMPStrategy({k: v for k, v in cfg.items() if k != "budget_usd"})
+        for rid in (1, 2):
+            seed = capped.worker_seed(rid)
+            full = all_fields.generate(rid, seed)["placements"]
+            order = tuple(p["pid"] for p in full)
+            assert len(set(order)) == len(order) == sum(bool(codes) for codes in by_id.values())
+            if constraint != "prior":
+                assert order == orders.setdefault((rule, rid), order)
+            plan = capped.generate(rid, seed)
+            count = plan["bmp_count"]
+            assert 0 < count < len(order) and plan["stop_reason"] == "budget_limit"
+            assert plan["placements"] == full[:count]
+            if constraint == "matched":
+                assert order[:count] == matched.setdefault(rid, order[:count])
+                acres = [p["design"]["cost_quantity_ha"] / 0.40468564224 for p in full]
+                assert fsum(acres[:count]) <= 1400 < fsum(acres[:count + 1])
+            else:
+                assert cfg["budget_usd"] == 87990
+                cost = usd_cents(plan["total_cost_usd"])
+                assert cost <= 8799000 < cost + usd_cents(full[count]["cost_usd"])
 
 
 def test_portable_budget_study(tmp_path):

@@ -11,6 +11,8 @@ Keep the East Fork directory together when using the short examples.
 
 For the expanded [watershed experiments](../watershed/uncertainty.md),
 see [adoption, load groups, prices and delivery](watershed/readme.md).
+The [Fivemile program comparison](../fivemile/decisions.md) adds
+[mixed offers and two prior-use scenarios](fivemile/readme.md).
 
 The [decision register](../evidence/decision_register.csv) identifies
 assumptions and supporting sources. The [input manifest](../demonstration/inputs.csv)

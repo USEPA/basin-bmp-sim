@@ -40,6 +40,10 @@ limit precision for close rankings.
 
 ## Explore a follow-up question
 
+To compare single practices with a mixed program, try the
+[17-program comparison](decisions.md). A second, optional run checks
+whether the apparent benefit of targeting persists across independent draws.
+
 - How does targeting change enrollment? Try the [nine budget programs](../equal_budget/readme.md).
 - What changes on identical land or after excluding prior users? See [enrollment](../equal_budget/enrollment.md).
 - Which assumptions affect rankings? Compare the [paired cases](../science/readme.md) or [eight uncertainty combinations](factorial/readme.md).
