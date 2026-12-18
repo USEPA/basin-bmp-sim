@@ -37,7 +37,9 @@ plan, landscape and shared assumptions. The current reports count
 individual evaluations. In the decision studies a replicate resamples
 placement outcomes while preserving the field map, practice effects
 and failure probability. Average these replicates within each cell to
-estimate expected performance under those assumptions. Reliability
+estimate expected performance under those assumptions. The
+[EF-10 design](../science/attainment/readme.md) isolates each plan in a
+block so its parameter-set means provide those averages. Reliability
 across weather years is a separate question (E8).
 
 **D30 · Separate incomplete knowledge from conditional variation.** Epistemic

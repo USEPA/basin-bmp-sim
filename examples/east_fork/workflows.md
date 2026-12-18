@@ -1,6 +1,6 @@
 # Optional East Fork workflows
 
-All [54 published studies](studies.md) run directly with the installed
+All [65 published studies](studies.md) run directly with the installed
 framework. Use these tools only for new designs, independent checks or
 comparisons that span multiple studies. Work at the repository root after
 installation. The commands write inputs or inspect verified results.

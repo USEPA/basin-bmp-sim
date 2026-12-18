@@ -25,6 +25,14 @@ Use `--budget-usd` for a different public cap. It must match the amount
 used to generate each capped inventory. Changing this analysis option alone
 cannot re-enroll fields. Use a fresh output directory each time.
 
+## Check both nutrient targets
+
+The [EF-10 studies](attainment/readme.md) use the installed commands to
+compare three payment rates for nutrient management under each offer rule.
+Keep the existing per-evaluation target and cost summaries here. EF-10
+also tests TN and TP together after averaging transient outcomes for
+each fixed plan, map and response profile.
+
 ## Read the decision tables
 
 | Output | What to look for |

@@ -6,6 +6,10 @@ plan. The example then joins the verified annual results to the payment
 records. The four [scientific cases](readme.md#four-paired-decision-cases)
 share physical draws and have no assigned probabilities.
 
+For a fresh comparison of all nine equal-budget TP gaps and joint TN
+and TP attainment, use the [EF-10 studies](attainment/readme.md).
+They require no price preparation or ledger commands.
+
 ## Run the full comparison
 
 Choose a new output folder. Run the following from the repository root

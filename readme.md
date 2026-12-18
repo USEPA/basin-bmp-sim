@@ -85,7 +85,7 @@ basin-bmp-run examples/east_fork/equal_budget/study.yaml outputs/fivemile_budget
 basin-bmp-report outputs/fivemile_budget
 ```
 
-The [study list](examples/east_fork/studies.md) covers all 54 published
+The [study list](examples/east_fork/studies.md) covers all 65 published
 designs. The [optional workflows](examples/east_fork/workflows.md) explain
 how to prepare new draws, check evidence and compare payments or practices
 across studies. See the [evidence review](examples/east_fork/demonstration/evidence.md)

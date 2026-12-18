@@ -1,0 +1,59 @@
+# One plan per strategy and independent block keeps the by-set means conditional on that plan.
+schema_version: 1
+evaluation: evaluation.yaml
+strategy_defaults:
+  schema_version: 1
+  base_seed: 26121801
+  n_realizations: 1
+  deterministic_design: true
+  max_placements: 309
+  budget_usd: 87990
+  cost_table: ../../equal_budget/payments.csv
+  parcel_source:
+    path: ../../equal_budget/parcels.gpkg
+    domain_path: ../../equal_budget/domain.gpkg
+    downstream_table: parcel_down
+    default_eligible_cps: selected_practices
+
+strategies:
+  - name: uniform_329
+    practices: [329]
+  - name: uniform_340
+    practices: [340]
+  - name: uniform_590_2522
+    practices: [590]
+  - name: uniform_590_2864
+    practices: [590]
+    cost_table: payments_2864.csv
+  - name: uniform_590_3314
+    practices: [590]
+    cost_table: payments_3314.csv
+
+independent_replications:
+  count: 8
+  redraw_crossed_seed: landscape_seed
+  comparisons:
+    # For change, positive means the right strategy avoids more mass.
+    - {left: uniform_329, right: uniform_590_2522}
+    - {left: uniform_329, right: uniform_590_2864}
+    - {left: uniform_329, right: uniform_590_3314}
+    - {left: uniform_329, right: uniform_340}
+    - {left: uniform_340, right: uniform_590_2522}
+    - {left: uniform_340, right: uniform_590_2864}
+    - {left: uniform_340, right: uniform_590_3314}
+    - {left: uniform_590_2522, right: uniform_590_2864}
+    - {left: uniform_590_2522, right: uniform_590_3314}
+
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+  budget_usd: 87990
+  scientific_comparability_confirmed: true
+  objectives:
+    - {metric: TN_export, location: '1', quantity: change, direction: decrease}
+    - {metric: TP_export, location: '1', quantity: change, direction: decrease}
+plots:
+  kinds: [tradeoff, conditional]

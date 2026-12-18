@@ -20,6 +20,9 @@ separate loading rates, pathways and susceptible phosphorus. The
 and [connected wetland](wetland/readme.md) track contact, bypass and
 removal. Each uses its own scientific assumptions and reporting domain.
 
+For a matched comparison of all eight combinations of field loads, nutrient
+pathways and shallow TP susceptibility, run the [EF-08 factorial studies](factorial/readme.md).
+
 ## Four paired decision cases
 
 Run from the repository root with a fresh output directory for each case.

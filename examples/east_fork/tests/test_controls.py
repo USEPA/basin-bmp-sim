@@ -10,6 +10,7 @@ from collections import Counter
 from contextlib import closing
 from copy import deepcopy
 from hashlib import sha256
+from itertools import product
 from math import prod
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -486,8 +487,8 @@ def test_published_study_index():
     rows = _rows(EXAMPLE / "studies.csv")
     paths = {ROOT / r["study"] for r in rows}
     assert paths == set(EXAMPLE.rglob("study*.yaml"))
-    assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 54
-    assert sum(r["retention"] == "detailed" for r in rows) == 50
+    assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 65
+    assert sum(r["retention"] == "detailed" for r in rows) == 61
     counts = Counter()
     for row in rows:
         source = ROOT / row["study"]
@@ -512,7 +513,73 @@ def test_published_study_index():
         count = blocks * inventories * experiment.get("parameter_sets", 1) * experiment.get("replicates", 1)
         assert count == int(row["evaluations"]), source
         counts[row["scope"]] += count
+    assert counts["attainment"] == 1920
     assert counts["controls"] == 69 and counts["original"] == 3021
+    assert counts["factorial"] == 768
+
+
+def test_nutrient_attainment_design(tmp_path):
+    """Keep conditional averages, paired payments and joint targets identifiable.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Unused output paths for native study preflight.
+    """
+    folder = EXAMPLE / "science/attainment"
+    inputs = yaml.safe_load((folder / "evaluation.yaml").read_bytes())
+    base = yaml.safe_load((EXAMPLE / "equal_budget/evaluation.yaml").read_bytes())
+    assert inputs["targets"] == base["targets"][:2]
+    assert inputs["metrics"] == base["metrics"]
+    assert (folder / inputs["input_files"]["model_config"]).resolve() == EXAMPLE / "equal_budget/formulation.yaml"
+    assert inputs["evaluation_base_seed"] != base["evaluation_base_seed"]
+    exp = inputs["experiment"]
+    assert (exp["parameter_sets"], exp["replicates"]) == (4, 4)
+    levels = exp["parameter_draws"]["landscape_seed"]["values"]
+    assert len(levels) == 2
+    assert set(levels).isdisjoint(base["experiment"]["parameter_draws"]["landscape_seed"]["values"])
+    pairs = _rows(folder / "thresholds.csv")
+    assert len(pairs) == 9
+    assert {(int(p["tn_kg_yr"]), int(p["tp_kg_yr"])) for p in pairs} == {
+        (n, p) for n in (1000, 2000, 3000) for p in (50, 100, 150)
+    }
+    assert [(int(p["tn_kg_yr"]), int(p["tp_kg_yr"])) for p in pairs if p["reference"] == "1"] == [(2000, 100)]
+
+    goals = {r["metric"]: float(r["mcse_goal"]) for r in _rows(folder / "precision.csv")}
+    assert goals == {"TP_gap": 2.5, "attainment": 0.02}
+
+    schedules = []
+    for rule in ("uniform", "area", "drainage"):
+        source = folder / f"study_{rule}.yaml"
+        _, _, plan, _, _ = prepare_study(source, tmp_path / rule)
+        study = yaml.safe_load(source.read_bytes())
+        analysis = study["analysis"]
+        assert analysis["budget_usd"] == 87990 and analysis["analysis_mode"] == "records"
+        assert {o["metric"] for o in analysis["objectives"]} == {"TN_export", "TP_export"}
+        assert all(o["direction"] == "decrease" and o["quantity"] == "change" for o in analysis["objectives"])
+        seeds = plan["replication_seeds"]
+        assert len(seeds) == 8
+        assert len({s["evaluation_base_seed"] for s in seeds}) == 8
+        assert len({x for s in seeds for x in s["crossed_values"]["landscape_seed"]}) == 16
+        physical = [set(s["strategy_base_seeds"].values()) for s in seeds]
+        assert all(len(p) == 1 for p in physical) and len(set.union(*physical)) == 8
+        schedules.append([(s["evaluation_base_seed"], s["crossed_values"], p) for s, p in zip(seeds, physical)])
+        comparisons = plan["independent_replications"]["comparisons"]
+        assert {p["right"] for p in comparisons if p["left"] == f"{rule}_329"} == {
+            f"{rule}_{suffix}" for suffix in ("340", "590_2522", "590_2864", "590_3314")
+        }
+        actual = {}
+        for entry in plan["strategies"]:
+            config = yaml.safe_load(entry["inline_strategy"])
+            # A by-parameter-set average may contain only one physical plan.
+            assert config["n_realizations"] == 1 and config["budget_usd"] == analysis["budget_usd"]
+            assert config["parcel_source"].get("weight_table") == (None if rule == "uniform" else f"weight_{rule}")
+            code = config["practices"][0]["cps"]
+            rates = {int(r["cps"]): float(r["value"]) for r in _rows(Path(config["cost_table"]))}
+            actual[entry["name"].removeprefix(rule + "_")] = (code, rates[code])
+        assert actual == {"329": (329, 18.15), "340": (340, 65.91), "590_2522": (590, 25.22),
+                          "590_2864": (590, 28.64), "590_3314": (590, 33.14)}
+    assert schedules[0] == schedules[1] == schedules[2]
 
 
 def test_tools_leave_execution_to_the_framework():
@@ -561,3 +628,72 @@ def test_detailed_control_export(tmp_path):
     assert all(r["manifest_sha256"] and r["inventory_sha256"] for rows in grids.values() for r in rows)
     with pytest.raises(FileExistsError):
         collect_control(tmp_path, name)
+
+
+def test_factorial_studies(tmp_path):
+    """Check all eight native EF-08 inputs, their contrasts and shared draws.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Fresh destinations for study preflight.
+    """
+    folder = EXAMPLE / "science/factorial"
+    rows = _rows(folder / "contrasts.csv")
+    expected = {f"L{a}P{b}E{c}" for a, b, c in product((0, 1), repeat=3)}
+    assert len(rows) == 8 and {row["case"] for row in rows} == expected
+    reference = yaml.safe_load((EXAMPLE / "science/decisions/formulation_combined.yaml").read_bytes())
+    uncertainty = reference.pop("pathway_uncertainty")
+    template = yaml.safe_load((EXAMPLE / "science/decisions/evaluation_combined.yaml").read_bytes())
+    common = {}
+    for row in rows:
+        name = row["case"]
+        bits = [int(row["variable_" + key]) for key in ("loads", "pathways", "susceptibility")]
+        assert name == "L{}P{}E{}".format(*bits)
+        signs = dict(zip("LPE", (2 * b - 1 for b in bits)))
+        for term in ("L", "P", "E", "LP", "LE", "PE", "LPE"):
+            assert int(row[term]) == prod(signs[letter] for letter in term)
+        path = folder / f"study_{name}.yaml"
+        _, _, plan, _, _ = prepare_study(path, tmp_path / name)
+        for key in ("strategies", "replication_seeds", "independent_replications"):
+            assert plan[key] == common.setdefault(key, plan[key])
+        assert plan["independent_replications"]["redraw_crossed_seed"] == "landscape_seed"
+        assert len(plan["independent_replications"]["comparisons"]) == 3
+        assert len(plan["replication_seeds"]) == 2
+        evaluation = yaml.safe_load(Path(plan["evaluation"]).read_bytes())
+        assert evaluation == dict(template, input_files=dict(model_config=f"formulation_{name}.yaml"))
+        model = yaml.safe_load((folder / evaluation["input_files"]["model_config"]).read_bytes())
+        load, pathway, exposure = bits
+        control = "variable" if exposure else "half"
+        rule = yaml.safe_load((folder.parent / f"controls/formulation_{control}.yaml").read_bytes())["bmp_exposure"]
+        expected_model = dict(reference, bmp_exposure=rule)
+        if not load:
+            expected_model["parcels"] = "../controls/parcels_fixed.gpkg"
+        if pathway:
+            expected_model["pathway_uncertainty"] = uncertainty
+        assert model == expected_model
+
+    # A separate cap at each per-acre payment should stop at exactly the
+    # same whole field. Check the physical prefix despite rounding to cents.
+    rates = {r["cps"]: float(r["value"]) for r in _rows(EXAMPLE / "equal_budget/payments.csv")}
+    orders = {}
+    for entry in common["strategies"]:
+        source = Path(entry["strategy"])
+        config = resolve_strategy(yaml.safe_load(source.read_bytes()), source.parent)
+        code = entry["name"].split("_")[-1]
+        assert config["budget_usd"] == pytest.approx(1400 * rates[code])
+        for block in common["replication_seeds"]:
+            seed = block["strategy_base_seeds"][entry["name"]]
+            capped = BMPStrategy(dict(config, base_seed=seed))
+            full = BMPStrategy(dict({k: v for k, v in config.items() if k != "budget_usd"}, base_seed=seed))
+            for rid in (1, 2):
+                draw = capped.worker_seed(rid)
+                placements = capped.generate(rid, draw)["placements"]
+                order = full.generate(rid, draw)["placements"]
+                n = len(placements)
+                assert 0 < n < 309 and placements == order[:n]
+                assert {p["cps"] for p in placements} == {int(code)}
+                ids = [p["pid"] for p in placements]
+                assert ids == orders.setdefault((block["index"], rid), ids)
+                hectares = math.fsum(p["design"]["cost_quantity_ha"] for p in placements)
+                assert hectares <= 1400 * .40468564224 < hectares + order[n]["design"]["cost_quantity_ha"]

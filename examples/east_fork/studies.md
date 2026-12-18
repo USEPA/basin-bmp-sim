@@ -3,6 +3,10 @@
 The [study list](studies.csv) gives a repository-relative input and fresh output
 directory, expected annual evaluation count and retention level for every
 published configuration. Run from the repository root after installation.
+Use scope `factorial` for the [eight EF-08 studies](science/factorial/readme.md)
+with 768 annual evaluations across the three practices.
+Use scope `attainment` for the three [EF-10 studies](science/attainment/readme.md)
+with 1,920 annual evaluations and eight fresh independent blocks.
 The nine short science controls cover 69 evaluations on selected plans.
 The four original watershed studies cover 3,021, including 3,000 in the
 statistical stochastic study. The [36-evaluation preview](readme.md#run-a-smaller-stochastic-preview)

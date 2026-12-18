@@ -40,12 +40,14 @@ show how response coefficients, pathways and delivery affect the comparison.
 
 ## Choose a question
 
-The [54 published studies](studies.md) run with the installed package alone.
+The [65 published studies](studies.md) run with the installed package alone.
 The [optional workflows](workflows.md) explain new draws, comparisons across
 studies and verification of historical results.
 
 | Question | Start here |
 |---|---|
+| Which uncertainties interact on the same enrolled fields? | [EF-08 factorial studies](science/factorial/readme.md) |
+| How often does one plan meet both nutrient targets after averaging repeated outcomes? | [EF-10 decision studies](science/attainment/readme.md) |
 | Which practices win on average or on a particular draw? | [Paired decisions](demonstration/decisions.md) |
 | How much mass reaches a structure? | [Waterways](science/waterway/readme.md) and [connected wetlands](science/wetland/readme.md) |
 | How much does a measured installation cost? | [Structural alternatives](practices/structural_costs.md) |
