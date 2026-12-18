@@ -47,15 +47,21 @@ The full variable cases change other inputs as well.
 ## Reproduce the paired tables
 
 ```bash
-python -m scripts.east_fork_matched outputs/matched --pairs 1
+set -e
+python -m examples.east_fork.tools.cases matched outputs/matched --pairs 1
+while IFS=, read -r study out; do
+    basin-bmp-run "outputs/matched/$study" "outputs/matched/$out"
+done < <(tail -n +2 outputs/matched/studies.csv)
+python -m examples.east_fork.tools.cases matched outputs/matched --collect
 ```
 
-The command runs all six studies, retains each study directory and
-exports `inventories.json`, `statistical.csv` and `plet_rusle.csv` from
-the retained results. Without `--pairs` it uses 24 draws per strategy,
+The first command prepares the three ensembles shared by all six
+studies. The loop runs them. The collector checks each input against
+the retained study, then exports `inventories.json`, `statistical.csv` and `plet_rusle.csv`.
+Without `--pairs`, preparation uses 24 draws per strategy,
 432 annual evaluations in all. Detailed diagnostics can take substantial
-disk space. For other sizes, archived expected prices or replay, the
-runner saves adapted study inputs in the output directory. These reference
-the checkout used to run them. Replay keeps the original placements and
-booked costs. See the [two-revision procedure](../../verification.md)
+disk space. Keep the checkout that the prepared studies reference.
+Use `--legacy-costs` for archived expected rates on new draws, or add
+`--replay path/to/inventories.json` to the preparation command to retain
+the original placements and booked costs. See the [two-revision procedure](../../verification.md)
 for the decision thresholds, matching rules and historical price options.

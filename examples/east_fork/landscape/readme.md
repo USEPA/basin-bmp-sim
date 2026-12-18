@@ -9,13 +9,15 @@ missing. Actual capacity could be greater than zero.
 
 Run from the repository root after [installation](../../../readme.md#install).
 Choose a new output directory each time. The calculations use local files.
+For the narrower crop-unit and tile screens, see the [pilot design](../pilot/land.md)
+and [workflows](../workflows.md).
 
 ```bash
-python -m scripts.east_fork_landscape outputs/east_fork_landscape
-python -m pytest scripts/test_east_fork_landscape.py
+python -m examples.east_fork.tools.land outputs/east_fork_landscape
+python -m pytest examples/east_fork/tests/test_land.py
 ```
 
-Start with `landscape.svg` and `historical_targets.csv`. Open `landscape.gpkg`
+Start with `historical_targets.csv`. Open `landscape.gpkg`
 in a GIS to inspect the boundaries, parcel intersections, outlet, crop masks
 and review results. Import both HUC columns in the CSVs as **text** to keep
 the leading zero. This analysis reads the [control studies](../readme.md)
@@ -50,7 +52,7 @@ The [March 2021 Fivemile plan](https://dam.assets.ohio.gov/image/upload/epa.ohio
 Critical Area 1 across the HUC. Project 1a (pp. 4-5 to 4-6) emphasizes
 land beside watercourses in upper Fivemile and Pleasant Run, with a focus
 on field edges. Using the entire HUC or drawing an arbitrary stream buffer
-would change the project. The bundled map shows the broader search area.
+would change the project. The `fivemile_crop` layer shows the broader search area.
 The historical project boundary remains to be verified.
 
 | Purpose | Acres | Hectares | Interpretation |
@@ -82,10 +84,10 @@ of existing cover crops. Leave uncertain places unmapped. Keep sensitive
 field records outside the distributed example.
 
 ```bash
-python -m scripts.east_fork_landscape outputs/east_fork_review --review review.gpkg
+python -m examples.east_fork.tools.land outputs/east_fork_review --review review.gpkg
 ```
 
-The [review code](../../../scripts/east_fork_screen.py) clips to the cultivated
+The [review code](../tools/land.py) clips to the cultivated
 candidate mask first. The `cover_review` layer separates land outside the
 priority area. Inside, exclusion overrides existing treatment, which overrides
 availability. Repeated polygons count once. Shared review edges use a
@@ -134,7 +136,7 @@ avoid subtracting prior management twice.
 
 ## D05–D07 · What the outlet and HUC totals cover
 
-The [landscape script](../../../scripts/east_fork_landscape.py) uses
+The [landscape script](../tools/land.py) uses
 [deterministic PLET/RUSLE inputs](../plet_rusle/deterministic/) as the
 spatial reference. The [baseline inventory](../evidence/baseline_files.csv)
 identifies the exact files. `domain.gpkg`, `huc_parameters.gpkg` and

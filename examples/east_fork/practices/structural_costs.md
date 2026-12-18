@@ -7,11 +7,16 @@ area would overstate the pool cost by a factor of about 19.
 
 ## Run the comparison
 
-Choose a new folder for each run. From the repository root, run
+Use one completed [waterway study](../science/waterway/readme.md)
+and one [connected Fivemile wetland study](../science/wetland/readme.md).
+The example below starts with the full-contact cases. Reuse existing
+runs by supplying their output directories to the third command.
 
 ```bash
-python -m scripts.east_fork_structural_costs outputs/structures
-python -m scripts.east_fork_structural_costs outputs/structures --verify
+basin-bmp-run examples/east_fork/science/waterway/study_full.yaml outputs/waterway
+basin-bmp-run examples/east_fork/science/wetland/fivemile/study_full.yaml outputs/wetland
+python -m examples.east_fork.tools.structures outputs/structures --waterway outputs/waterway --wetland outputs/wetland
+python -m examples.east_fork.tools.structures outputs/structures --verify
 ```
 
 Open `design_costs.csv`. Four rows price the same single channel and
@@ -46,33 +51,36 @@ basis are available.
 
 ## Change prices on the same installations
 
+The [cost comparison](../tools/structures.py) reads the booked schedule
+and measured dimensions from the retained inventory of each completed study.
+The seven comparison rows require no new annual evaluations. For a new
+booking, see [workflows](../workflows.md). During waterway or wetland
+preparation and collection, use the same `--scenario` number for that
+practice or use `--legacy-costs` for the [earlier components](legacy/deterministic.csv).
+The comparison still prices all seven FY 2025 alternatives. To change
+capital assumptions or candidate pool areas, use a fresh destination and
+the same two study directories.
+
 ```bash
-python -m scripts.east_fork_structural_costs outputs/alternate --waterway-scenario 5 --wetland-scenario 12
-python -m scripts.east_fork_structural_costs outputs/earlier --legacy-costs
+python -m examples.east_fork.tools.structures outputs/alternate --waterway outputs/waterway --wetland outputs/wetland --pool-fraction 0.5
 ```
 
-The [runner](../../../scripts/east_fork_structural_costs.py) uses the
-packaged inventory generator and annual evaluator. Keep the same
-`--seed` and `--landscapes` for paired comparisons (defaults 901 and 4).
-The legacy option books the [earlier fixed components](legacy/deterministic.csv).
-The seven comparison rows still use the FY 2025 schedule.
-
 - **Waterway.** Multiply installed length by average top width for the
-  35–55 ft width class. In the [single-site study](../pilot/readme.md#surface-sediment-and-a-grassed-waterway),
+  35–55 ft width class. In the [single-site study](../science/waterway/readme.md),
   length is 25% of the perimeter and width is 35 ft. The separate 25%
-  sediment share affects exposure only. The [12-site study](../pilot/load_contact.md)
+  sediment share affects exposure only. The [12-site study](../science/load_contact/readme.md)
   holds all 12 channels fixed across three contact assignments.
 - **Wetland.** Interpret the modeled wetland footprint as the treatment
-  pool for this example. The [connected study](../demonstration/wetland.md)
+  pool for this example. The [connected study](../science/wetland/readme.md)
   retains the seed-1 design draw and upstream routing. Its separate
-  one-hectare benchmark supplies an arithmetic check.
+  four-parcel benchmark includes a one-hectare pool for an arithmetic check.
 
-Read `installation.csv` in each experiment for the actual billable
-quantities. Each gross amount and each payment is rounded to cents per
-installation. Count it once across maps, routes and pollutants. Keep the
-four experiments separate. Each `inputs/pricing.json` records the selected
-schedule. Verification checks the saved files and recalculates the cost
-comparisons without running new evaluations.
+Read `installations.json` in the cost comparison for the two original
+inventories, booked rates and source hashes. Each gross amount and each
+payment is rounded to cents per installation. Count it once across maps,
+routes and pollutants. Use the separate 12-site and benchmark studies
+for contact checks. Verification checks the saved files and recalculates
+costs after a move, including on archived structural reviews.
 
 ## Check the 12 local wetland candidates
 
@@ -116,6 +124,6 @@ over years 1 through *n*. At zero interest the factor equals *n*.
 `design_annual_usd` divides the gross benchmark by that factor.
 `present_cost_usd` adds discounted future net expenses to installation
 cost. `equivalent_annual_usd` divides this present cost by the same factor.
-The [calculation](../../../scripts/east_fork_capital.py) lists missing
+The [calculation](../tools/structures.py) lists missing
 inputs in `unpriced` and withholds incomplete project totals. The default
 inputs support comparison of design prices only.

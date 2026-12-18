@@ -16,25 +16,37 @@ their current management or predict an observed river response.
 ## Run or reuse the comparison
 
 After [installation](../../../readme.md#install), choose a fresh directory
-and run from the repository root. All inputs are local.
+and run from the repository root. All inputs are local. The following
+PowerShell commands prepare 21 ordinary studies, run them through the
+framework and check the retained records before calculating contrasts.
+See [workflows](../workflows.md) for the other study groups.
 
-```bash
-python -m scripts.east_fork_practices outputs/east_fork_practices
-python -m scripts.east_fork_practices outputs/practices_county --payment-schedule county_standard
-python -m pytest scripts/test_east_fork_practices.py scripts/test_east_fork_practice_costs.py scripts/test_east_fork_practice_stacks.py
+```powershell
+$root = "outputs/east_fork_practices"
+python -m examples.east_fork.tools.cases practices $root
+if ($LASTEXITCODE) { throw "Preparation failed" }
+Import-Csv "$root/studies.csv" | ForEach-Object {
+    basin-bmp-run "$root/$($_.study)" "$root/$($_.output)"
+    if ($LASTEXITCODE) { throw "Study failed $($_.study)" }
+}
+python -m examples.east_fork.tools.cases practices $root --collect
 ```
+
+Check the accounting and practice responses separately with
+`python -m pytest examples/east_fork/tests/test_practices.py examples/east_fork/tests/test_prices.py`.
 
 This standalone ten-host study defaults to `statewide_standard` to preserve
 the historical comparison below. For a separate comparison, choose
-`county_standard` or `county_hu` with `--payment-schedule`. Check
-`pricing.json` for the [rates](costs.md) used in each run. The
+`county_standard` or `county_hu` with `--payment-schedule` during preparation. Check
+`inputs/pricing.json` for the [rates](costs.md) used in each run. The
 [Fivemile pilot](../pilot/readme.md#choose-prices-and-limits) defaults
 to `county_standard`.
 
-Start with `practices.svg`. The [builder](../../../scripts/east_fork_practice_study.py)
-writes a portable `inputs` folder, runs the standard study engine on all
-three alternatives in each of three studies and verifies the nine saved
-evaluations. Eight additional studies isolate the phosphorus mechanisms.
+Start with `benefits.csv` for the three ten-unit studies. The
+[preparation and analysis code](../tools/responses.py) writes a
+portable `inputs/` folder and checks all nine evaluations after the
+framework evaluates three plans under each response assumption.
+Eight additional studies isolate the phosphorus mechanisms.
 Ten first-host studies cover full and reduced performance, including
 both practice orders. The `studies` folder keeps all 21 studies and their
 49 annual evaluations. Generate standard reports and diagnostic tables
@@ -57,7 +69,7 @@ Run a modified study in a fresh directory with `basin-bmp-run`.
 
 ## Match the land, then the annual mass
 
-Start with the [first matched draw](../../../scripts/east_fork_matched.py)
+Start with the [first matched draw](../tools/enrollment.py)
 used in the [transport comparison](../transport/readme.md). The original ten
 hosts cover 200.92 ha. Intersect them with the 2024 Annual NLCD cultivated
 class (S29–S30). Reunite the pieces of each parent across subwatershed
@@ -119,7 +131,7 @@ schedule cannot demonstrate a matching pollutant effect.
 
 ### When could phosphorus increase?
 
-The [component tests](../../../scripts/east_fork_practice_effects.py)
+The [component tests](../tools/responses.py)
 give no credit to pathways outside the stated mechanism. Each row of
 `phosphorus.csv` links to a separate conditional study in its `run`
 column. The verified control plan must be identical for the practice

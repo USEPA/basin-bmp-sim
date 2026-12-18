@@ -19,7 +19,7 @@ The tables ship ready to run. To regenerate them offline from the included class
 
 ```bash
 python utils/create_east_fork_eligibility.py examples/east_fork
-python -m pytest scripts/test_east_fork_eligibility.py
+python -m pytest examples/east_fork/tests/test_controls.py
 ```
 
 The check covers each parcel and eligible pair, all original downstream links and all 70,210 placements in the study-selected inventories. It compares the treated host and cost quantity against the clipped parcel area. The repeated scientific evaluations of a single inventory share those placements.

@@ -8,7 +8,11 @@ alone removes 4 kg/yr. Switching full contact to the larger route removes
 
 ## Controlled Fivemile comparison
 
-The [experiment](../../../scripts/east_fork_load_contact.py) selects 12 crop
+Run the [published three-case comparison](../science/load_contact/readme.md)
+for its original map. For new maps, follow the [two-stage workflow](../workflows.md).
+Run the independent studies first, prepare the ranked inputs from their
+retained masses, run all studies in `ranked.csv`, then collect both sets.
+The [experiment](../tools/contact.py) selects 12 crop
 units around the median area before sampling sediment loads. Sorting by
 area and then parent ID gives positions 149–160 among 309 candidates. Using
 a compact span of area ranks limits the influence of field size. These are
@@ -19,10 +23,10 @@ the [single-waterway design and conditional efficiency](readme.md#surface-sedime
 One quarter of the unit's surface TSS enters the design. The assumed
 efficiency is 40% of contacting sediment, with no placement failures. Load
 rates follow the pilot's stochastic curve with an expected 250 kg/ha/yr.
-All cases use the same saved installations and prices. The
-[waterway cost comparison](../practices/structural_costs.md) records
-one row per site in `installation.csv`. Sum these 12 rows once for the
-inventory cost. The same host can also appear in the single-site
+All cases use the same saved installations and prices. The collector
+records one row per site in `load_contact/installation.csv` using the
+[installed area prices](../practices/structural_costs.md).
+Sum these 12 rows once for the inventory cost. The same host can also appear in the single-site
 experiment, so keep the two experiments separate.
 
 On each map, assign 12 equally spaced contact fractions from zero to one
@@ -44,7 +48,7 @@ map can differ substantially from the expectation over all shuffles.
 
 ## Reading and replaying the results
 
-Within the experiment's output directory, `load_contact.csv` reports
+Within the new experiment's `load_contact/` directory, `load_contact.csv` reports
 one row per map and case. The column `fraction` divides total exposed
 mass by total design mass, leaving the ratio undefined at zero design
 mass. The column `mean_contact` gives equal weight to each installation.

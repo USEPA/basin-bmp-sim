@@ -8,36 +8,35 @@ source. Results cover no-till (329), cover crops (340) and nutrient
 management (590). Compare one pollutant at a time. The same spending
 can affect all three pollutants.
 
-Open `report/index.html` or `report/report.pdf` in the new experiment.
-That workflow produces the report directly. Its `fixed_treatment.csv`
-and `reenrollment.csv` keep the two accounts separate.
-Use the [archive check](archive_check.md) to verify the original
-nine TP differences and 864 public ratios.
+Follow the [price and ledger instructions](../workflows.md) to create
+`report/cost_effectiveness.csv` and `report/practice_gaps.csv`.
+The companion files `fixed_treatment.csv` and `reenrollment.csv` keep
+the two accounts separate. Use the [archive check](archive_check.md)
+to verify the original nine TP differences and 864 public ratios.
 
 ## Reanalyze a completed program review
 
-Choose a fresh directory outside the source. From the repository root
-with the package installed, run
+Choose a fresh directory outside the archived source. From the repository
+root with the package installed, run
 
 ```bash
-python -m scripts.east_fork_cost_report outputs/costs --from-review outputs/programs
-python -m scripts.east_fork_cost_report outputs/costs --verify
+python -m examples.east_fork.tools.archive cost-summary archives/programs outputs/costs
+python -m examples.east_fork.tools.archive cost-check outputs/costs --kind report
 ```
 
-Supply a completed [program review](programs.md) from
-`east_fork_cost_comparison --all-programs` or the extracted Cost 06a
-tables folder containing `rates.json`, `SHA256SUMS.txt` and `review/`.
-For the Cost 06b results archive use its `source/` subdirectory.
-This command reads existing annual evaluations and keeps the source's
-field selection. Historical offer orders can produce different rankings
-from fresh framework draws. A plans-only run or precision summary by
-itself lacks the required outcomes.
+Supply a completed historical [program review](programs.md) or the
+extracted Cost 06a tables folder containing `rates.json`, `SHA256SUMS.txt`
+and `review/`. For the Cost 06b results archive use its `source/`
+subdirectory. This command reads existing annual evaluations and keeps
+the source's field selection. Historical offer orders can produce different
+rankings from fresh framework draws. A plans-only run or precision summary
+by itself lacks the required outcomes.
 
-Open **index.html** to select the pollutant, scientific case, offer rule,
-constraint and nutrient payment. The interactive view runs locally with
-JavaScript enabled. **report.pdf** summarizes the nine primary phosphorus
-comparisons. The [precision analysis](cost_precision.md) describes the
-direction check and how to choose a fresh simulation size.
+The former interactive `index.html` and `report.pdf` are archived
+presentations. Retain those files when checking the original report.
+For fresh analyses filter the tables by pollutant, scientific case, offer
+rule, constraint and nutrient payment. The [precision analysis](cost_precision.md)
+describes the direction check and how to choose a fresh simulation size.
 
 ## Read the two cost measures
 
@@ -122,8 +121,11 @@ calibration. Aggregate repeated lines for that group within each scope.
 | `nominal_coverage`, `lower_usd`, `upper_usd` | Optional predictive interval. Enter a probability between zero and one and both bounds, or leave all three blank. Use one probability per comparison group. |
 
 ```bash
-python -m scripts.east_fork_cost_report outputs/scored --from-review outputs/programs --holdout observations.csv
+python -m examples.east_fork.tools.archive cost-summary archives/programs outputs/scored --holdout observations.csv
 ```
+
+For a fresh experiment, pass `--holdout observations.csv` to the
+`ledgers` command when first collecting its report.
 
 Validation groups rows by holdout unit, practice, price year, evidence,
 cost basis and scope. The report gives sample counts, predicted and

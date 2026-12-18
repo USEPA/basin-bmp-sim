@@ -134,13 +134,16 @@ reliability or farm participation.
 | PLET/RUSLE, deterministic | 20 | 3/3 | 0/3 |
 | PLET/RUSLE, stochastic | 20 | 12/12 | 0/12 |
 
-Reproduce these counts with the [study runner](../../../scripts/east_fork_studies.py)
-from the repository root after installation. Choose a fresh output directory.
-It stages copies with detailed retention and checks reconstructed decisions
-against the reports. This command omits the large study with different targets.
+Use the [three short published controls](../studies.md) to check these
+counts. To reconstruct the decisions from individual records, stage copies
+with detailed retention, then run each row of `studies.csv` using the
+[batch instructions](../workflows.md). Provide the same subset when
+collecting the results.
 
 ```bash
-python -m scripts.east_fork_studies ../east_fork_controls --study statistical_deterministic --study plet_rusle_deterministic --study plet_rusle_stochastic
+python -m examples.east_fork.tools.cases controls ../east_fork_controls --study statistical_deterministic --study plet_rusle_deterministic --study plet_rusle_stochastic
+# Run the three studies before collection.
+python -m examples.east_fork.tools.cases controls ../east_fork_controls --study statistical_deterministic --study plet_rusle_deterministic --study plet_rusle_stochastic --collect
 ```
 
 ## How evidence changes an interpretation
@@ -305,7 +308,7 @@ from fitting data. Use aggregated or authorized records for distribution.
 After [installation](../../../readme.md#install), run from the repository root.
 
 ```bash
-python -m pytest scripts/test_east_fork_evidence.py
+python -m pytest examples/east_fork/tests/test_controls.py
 ```
 
 The offline checks cover record links, the four control designs, the worked

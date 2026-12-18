@@ -10,60 +10,52 @@ For nutrient management alone, use the [590 price experiment](nutrient_prices.md
 For three targeting rules and prior-use exclusions, use the
 [24-program comparison](programs.md).
 
-## Check a one-draw statewide reference
-
-From the repository root, choose a new output directory.
+To reprice only the fields already selected by the
+[fixed budget study](readme.md), use the saved study directory.
+This skips both enrollment and annual evaluation.
 
 ```bash
-python -m scripts.east_fork_cost_comparison outputs/funding --study-workers 2
-python -m scripts.east_fork_cost_comparison outputs/funding --verify
+python -m examples.east_fork.tools.prices outputs/repriced --fixed-study outputs/fivemile_budget
 ```
 
-This creates a statewide reference under `source/` with seed 12701, one
-block, one inventory, one landscape, one response profile and one
-implementation draw. It runs the six uniform-offer programs and all four
-[scientific cases](decisions.md#what-changes-across-the-four-cases).
-Use this small run to check the mechanics. A single draw cannot establish
+## Prepare the funding comparison
+
+After installing the package, run this command from the repository
+root with a fresh experiment directory.
+
+```bash
+python -m examples.east_fork.tools.prices outputs/funding/inputs --plans-only
+```
+
+Inspect `outputs/funding/inputs/plans/accounting.csv` for the two payment
+accounts before any annual runs. To evaluate the six schedules, follow the
+[batch instructions](../workflows.md) using `outputs/funding` as the root.
+Run every row of `inputs/studies.tsv` and create the indicated budget
+reports, then collect and verify the results.
+
+```bash
+python -m examples.east_fork.tools.ledgers outputs/funding
+python -m examples.east_fork.tools.ledgers outputs/funding --verify
+```
+
+This comparison uses the county reference, six uniform-offer programs
+and all four [scientific cases](decisions.md#what-changes-across-the-four-cases).
+It requires 4,608 annual evaluations. The earlier statewide preview used
+seed 12701, one block, one inventory, one landscape, one response
+profile and one implementation draw. A single draw cannot establish
 a ranking or quantify Monte Carlo precision.
 
-## Use a complete decision review
-
-Use a full [decision review](decisions.md) generated with `BMPStrategy`,
-including its manifest, block folders, saved inventories and annual records.
-For the integrated demonstration use its `decisions/` directory. A compact
-summary lacks the physical inventory files. Keep the source intact and
-write outside it. Create the source first if needed.
-
-```bash
-python -m scripts.east_fork_decisions outputs/fivemile_choices --payment-schedule statewide_standard --seed 12701 --blocks 8 --inventories 2 --landscapes 2 --parameters 2 --replicates 2 --study-workers 2
-```
-
-Use `--all-strategies` on that command to include all 24 programs.
-The source determines the reference schedule, cap, acreage limit, block
-seeds and scientific grid. To compare prices on that grid, run
-
-```bash
-python -m scripts.east_fork_cost_comparison outputs/funding_check --from-review outputs/fivemile_choices --plans-only
-python -m scripts.east_fork_cost_comparison outputs/funding_full --from-review outputs/fivemile_choices --study-workers 2
-```
-
-The first command checks the original plans and prices both
-experiments without running any annual studies. A blank evaluation source
-means the new plan has no annual result yet. The second command runs the
-packaged annual evaluator for programs with new treatments. Each command
-starts from the original review. Both verify it before and after use.
-
-For each block the comparison checks field orders, eligibility, placements
-and payments. It preserves the rule, inventory ID, physical seed and
-eligible pool when regenerating at a new price. Older reviews that used
-custom field priorities cannot supply new enrollment. Use their saved
-inventories for replay or [reanalyze the original outcomes](decisions.md#reuse-saved-evaluations).
+The historical eight-block statewide comparison used two inventories,
+two landscapes, two response profiles and two implementation draws
+per block. Older reviews that used custom field priorities cannot supply
+fresh enrollment. Keep the saved inventories for replay or
+[reanalyze the original outcomes](decisions.md#reuse-saved-evaluations).
 
 ## Read the results
 
-Start with `summary.csv`. Filter to one offer rule, constraint and practice.
-For example, select `uniform`, `budget`, `340` and compare the rows for
-`county_standard` across the two experiments.
+Compare `report/fixed_treatment.csv` and `report/reenrollment.csv`.
+Filter to one offer rule, constraint and practice. For example, select
+`uniform`, `budget`, `340` and compare the rows for `county_standard`.
 
 - **Same treatment** (`same_treatment`) keeps the original ordered
   placements, design quantities, connections and annual results. The
@@ -90,8 +82,8 @@ use the source review's public cap. Each program has a separate copy.
 
 The 590 sensitivity borrows one public rate from scenario 369 and retains
 scenario 370's $32.07/ac gross benchmark. A negative benchmark residual
-can result. It provides no estimate of farm profit. The standalone
-decision option `--nutrient-scenario 369` selects that scenario's gross
+can result. It provides no estimate of farm profit. The pilot
+preparation option `--nutrient-scenario 369` selects that scenario's gross
 benchmark too. Net farm expense remains unknown in this comparison.
 
 ### Archive check
@@ -109,6 +101,16 @@ within the cap. These are modeled offers and hypothetical public budgets.
 | 590 | 3,637.24 | $3,741.16 | 3,470.78 | $456.91 |
 
 ### Trace a result
+
+For new studies use the two report ledgers, `report/annual.csv.gz`,
+`report/block_means.csv` and `report/practice_gaps.csv`. Each payment
+schedule runs independently. The file descriptions below apply to
+the **archived** statewide comparison, which reused verified treatments.
+Check an intact historical funding directory with the following command.
+
+```bash
+python -m examples.east_fork.tools.archive cost-check outputs/funding_old --kind funding
+```
 
 - `accounting.csv` has one row per experiment, price case, block, rule,
   limit, CPS and inventory. `booked_usd` is the payment in the inventory.

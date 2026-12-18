@@ -1,7 +1,7 @@
 # Reproduce and verify the East Fork experiments
 
 Start from the repository root. Use a fresh environment and a new output
-directory for each run. Keep the checkout for the data and example scripts.
+directory for each run. Keep the checkout for the data and optional preparation and analysis tools.
 To check the installed package, clear any existing `PYTHONPATH` setting.
 
 ```bash
@@ -15,7 +15,7 @@ Activate with `.venv\Scripts\activate.bat` in Windows Command Prompt or
 python -m pip install .
 python -m pip check
 python -c "import basin_bmp_sim as b; print(b.__file__)"
-python -m pytest -o pythonpath= -q scripts -k east_fork
+python -m pytest -o pythonpath= -q examples/east_fork/tests scripts/test_documentation.py scripts/test_water_quality_integration.py
 ```
 
 The printed path should be under the environment's `site-packages`.
@@ -28,7 +28,7 @@ For each study, pass its YAML to `basin-bmp-run` and its output directory to
 ```bash
 basin-bmp-run examples/east_fork/statistical/deterministic/study.yaml outputs/control
 basin-bmp-report outputs/control
-python -m scripts.east_fork_review outputs/control > outputs/control_runs.csv
+python -m examples.east_fork.tools.verify outputs/control > outputs/control_runs.csv
 ```
 
 The other three controls have 3,000, 3 and 12 evaluations, respectively.
@@ -41,8 +41,10 @@ the crop-only pilot. The original controls cover 38.03% of the watershed.
 The [experiment matrix](../evidence/experiment_matrix.csv) links each
 question to its inputs, outputs and [assumptions](../evidence/decision_register.csv).
 The annual model supplies baseline and scenario exports and their signed
-change. Example scripts prepare inputs, coordinate studies and summarize
-the verified records.
+change. The [optional tools](../workflows.md) prepare ordinary study files
+and summarize verified records. Use the installed commands for every
+annual run and standard report. See the [published study list](../studies.md)
+for the expected number of evaluations and retention level.
 
 | Experiment and commands | Preparation and checks outside the annual model |
 |---|---|
@@ -63,12 +65,22 @@ all 309 units and 24 programs, with two inventories per program and two load
 maps. One response profile and one replicate suffice for a replay check.
 
 ```bash
-python -m scripts.east_fork_pilot outputs/pilot --seed 12701 --inventories 2 --landscapes 2 --parameters 1 --replicates 1 --study-workers 2
-python -m scripts.east_fork_review outputs/pilot --replay-plans > outputs/pilot_runs.csv
+set -e
+python -m examples.east_fork.tools.cases pilot outputs/pilot --seed 12701 --inventories 2 --landscapes 2 --parameters 1 --replicates 1
+while IFS=, read -r study out; do
+    basin-bmp-run "outputs/pilot/$study" "outputs/pilot/$out"
+done < <(tail -n +2 outputs/pilot/studies.csv)
+python -m examples.east_fork.tools.cases pilot outputs/pilot --collect
+python -m examples.east_fork.tools.verify outputs/pilot --replay-plans > outputs/pilot_runs.csv
 basin-bmp-run outputs/pilot/inputs/study_fixed.yaml outputs/fixed_again
 basin-bmp-report outputs/fixed_again
-python -m scripts.east_fork_review outputs/fixed_again > outputs/repeated_runs.csv
+python -m examples.east_fork.tools.verify outputs/fixed_again > outputs/repeated_runs.csv
 ```
+
+For the equivalent PowerShell loop, see the [pilot workflow](../workflows.md).
+The eight main cases in this reduced replay yield 2,160 pollutant rows,
+including 144 fixed-case values. Diagnostic replays supply no new independent
+draws.
 
 1. The read-only review checks study and run manifests, configuration
    snapshots, databases and summaries through the installed readers. It
@@ -92,8 +104,8 @@ python -m scripts.east_fork_review outputs/fixed_again > outputs/repeated_runs.c
 
 ## Compare historical results separately
 
-Use the [archive check](../demonstration/archive_check.md) for the original
-cost studies. A historical queue filtered after sampling can differ from
-a fresh draw among eligible fields. Start a new [decision review](../demonstration/decisions.md)
+Use the [archive command](../workflows.md) to check the original
+[Cost 06 results](../demonstration/archive_check.md). A historical queue filtered after sampling can differ from
+a fresh draw among eligible fields. Start a new [decision comparison](readme.md)
 for re-enrollment. Keep prior results and their Monte Carlo errors with
 their original design. A replay supplies no additional independent draws.

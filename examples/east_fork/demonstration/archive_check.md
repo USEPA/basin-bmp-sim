@@ -1,6 +1,6 @@
 # Verify the original Fivemile cost comparison
 
-The [archive check](../../../scripts/east_fork_archive_check.py) answers
+The [archive check](../tools/archive.py) answers
 one question. Do the saved annual model results and the payments on the
 same fields reproduce the published phosphorus differences and public
 cost per kilogram? It reads completed runs and adds no simulations to
@@ -28,7 +28,7 @@ directory. The ZIPs remain unchanged. The framework reads temporary
 copies of one run at a time.
 
 ```bash
-python -m scripts.east_fork_archive_check outputs/frozen_check --archives ../archives
+python -m examples.east_fork.tools.archive cost outputs/frozen_check --archives ../archives
 ```
 
 - `primary_tp.csv` compares 590 with 329 at the same public budget under

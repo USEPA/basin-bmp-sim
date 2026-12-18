@@ -23,28 +23,26 @@ basin-bmp-run examples/east_fork/science/sources/study_stat.yaml outputs/source_
 basin-bmp-report --diagnostics outputs/source_stat
 ```
 
-For all five studies and the independent accounting checks, choose a fresh
-output directory and allow several minutes. Everything runs offline.
+For an independent reconstruction of all five source budgets, run the
+[offline source checks](../tests/test_sources.py). Allow several minutes.
 
 ```bash
-python -m scripts.east_fork_sources outputs/east_fork_sources
-python -m pytest scripts/test_east_fork_source*.py
+python -m pytest examples/east_fork/tests/test_sources.py
 ```
 
-On shells that do not expand wildcards, use
-`python -m pytest scripts -k east_fork_source`. The test suite includes a
-full rebuild. The [comparison](../../../scripts/east_fork_sources.py) invokes
-the standard study runner for each case. It reads verified annual records and
-diagnostics from `studies/<case>/runs/untreated`. The study manifests and
-databases remain in the output directory. For example, run
-`basin-bmp-report --diagnostics outputs/east_fork_sources/studies/plet_animals`
-to export the animal and load parameter tables. The four distributed studies
-retain their [original inputs](../evidence/baseline_files.csv). The warning
-about assignments below 75% flags parcels crossing divides. Review them with the [landscape check](../landscape/readme.md).
+The tests run each published study through the framework and reconstruct
+the water, rainfall, sediment and livestock balances from the detailed
+records. The tables discussed below are test artifacts. See the
+[workflow guide](../workflows.md#sources-matched-inventories-and-delivery)
+for how to keep them. Start with `source_balance.csv` for all five cases.
+Use `land_classes.csv` for differences between land classes and
+`managed_comparison.csv` for the managed surface sensitivities.
 
-Open `source_comparison.svg` first. The upper bars show components within
-PLET/RUSLE. The lower plot shows how transferring different managed surface
-rates changes the statistical background. Each run uses an empty intervention
+The four watershed controls retain their [original inputs](../evidence/baseline_files.csv).
+The warning about assignments below 75% flags parcels crossing divides.
+Review them with the [landscape check](../landscape/readme.md).
+
+Each source study uses an empty intervention
 inventory, evaluation base seed 1234 and fixed deterministic inputs.
 The framework assigns the evaluation seed for each retained record. The two
 animal-free backgrounds retain the original land under the teaching lots.
@@ -138,7 +136,7 @@ a 40/30 split or validate the assumption on other land classes.
 
 ## D12 · Water and weather checks
 
-The [water reconstruction](../../../scripts/east_fork_source_water.py)
+The [water reconstruction](../tests/test_sources.py)
 uses the realized deterministic inputs and calculates each parcel's fluxes
 independently of the production kernels. The [EPA PLET guide](https://www.epa.gov/system/files/documents/2024-10/user-guide-oct-24-update_final_508-full.pdf#page=49)
 (S17, Appendix C, equations 1–3) documents the event method. For the
@@ -163,7 +161,7 @@ water outside the model's effective rainfall and other unallocated water.
 It cannot identify evapotranspiration, storage changes or measured recharge.
 The `recharge_mm` field denotes the infiltration proxy used by the model.
 
-The [paired reconstruction](../../../scripts/east_fork_source_climate.py)
+The [paired reconstruction](../tests/test_sources.py)
 holds workbook event depth, annual rainfall and rainy days fixed. It
 uses the [existing search grid](../plet_rusle/rebuild.md#rainfall-review).
 Sixteen HUCs have one compatible pair. West Fork (050902021005) and Indian
@@ -228,7 +226,7 @@ Area columns repeat by pollutant. Sum them for one pollutant at a time.
 
 ## D14 and D15 · Animal operations and missing sources
 
-The [operation check](../../../scripts/east_fork_source_animals.py)
+The [operation check](../tests/test_sources.py)
 reconstructs the [mass-based method](../../../docs/bundled_models/animal_feeding_operations.md)
 with 365 days in the two fixed teaching cohorts. Both operations reach
 the uncollected nutrient supply limit. Production equals offsite export,
@@ -272,5 +270,5 @@ to the [guide](../evidence/source_guide.csv) and [decision register](../evidence
   Skip the second header row. Keep the date and B through C4 columns.
   Convert dates to ISO calendar dates. B and C give precipitation in mm,
   outlets 1 and 3 surface discharge in mm, and 2 and 4 tile discharge in mm.
-  Preserve the source precision. The script uses these data for comparison
+  Preserve the source precision. The independent check uses these data for comparison
   only. No concentration averages are multiplied by annual discharge.

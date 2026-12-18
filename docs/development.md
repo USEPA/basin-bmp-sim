@@ -513,7 +513,7 @@ Make it available on `PATH` or in the active Windows environment’s
 ```bash
 python -m pip install -e .
 python -m pip check
-python -m pytest tests scripts
+python -m pytest tests scripts examples/east_fork/tests
 python scripts/check_docstrings.py
 ```
 

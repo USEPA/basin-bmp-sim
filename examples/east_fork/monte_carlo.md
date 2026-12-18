@@ -1,6 +1,6 @@
 # Monte Carlo precision for East Fork attainment
 
-Use the [uncertainty helper](../../scripts/east_fork_uncertainty.py) with a complete, equally weighted **inventory × parameter set × replicate** grid. Enter 1 for a hit and 0 for a miss. For the joint decision a hit requires both the target and affordability. Resolve missing costs before computing a joint indicator. A missing cost cannot establish a miss.
+Use the [uncertainty helper](tools/archive.py) with a complete, equally weighted **inventory × parameter set × replicate** grid. Enter 1 for a hit and 0 for a miss. For the joint decision a hit requires both the target and affordability. Resolve missing costs before computing a joint indicator. A missing cost cannot establish a miss.
 
 The large statistical study evaluates 100 inventories under each of five shared parameter draws, twice per combination. Its 1,000 evaluations per strategy reuse the same inventories and parameter draws. A binomial calculation on 1,000 independent trials would ignore this dependence. The two small fixed studies use three inventories with one fixed parameter set. The stochastic PLET study has three inventories and two parameter sets. See the [experiment and seed rules](../../docs/uncertainty_analysis.md).
 
@@ -36,4 +36,4 @@ The calculation assumes exchangeable inventory draws, independent exchangeable p
 
 Blank precision fields mean unavailable. Increase independent inventory or parameter draws when those levels limit inference. Extra conditional replicates alone cannot resolve the missing variation.
 
-Run the [small-grid and exact resampling tests](../../scripts/test_east_fork_uncertainty.py) with `python -m pytest scripts/test_east_fork_uncertainty.py`.
+Run the [small-grid and exact resampling tests](tests/test_archives.py) with `python -m pytest examples/east_fork/tests/test_archives.py`.

@@ -6,23 +6,28 @@ one payment schedule? How much does a change in payment move that gap?
 The second question can have a more precise answer because the same
 draws occur on both sides of the price change.
 
-For a new `east_fork_economics --all-programs` run, inspect
-`report/primary_tp.csv` and `report/practice_gaps.csv`. Use
-`--plan TP 10` on that run to project fresh paired blocks for an
-illustrative Monte Carlo standard error (MCSE) of 10 kg TP/yr.
-For the [24-program review](programs.md), the separate analysis
-below also computes the workload for a shared simulation design.
+For a new [24-program comparison](../workflows.md), inspect
+`report/primary_tp.csv` and `report/practice_gaps.csv`. After running and
+reconciling the three schedules, estimate a fresh sample size.
+
+```bash
+python -m examples.east_fork.tools.ledgers outputs/fivemile_prices --plan TP 10
+```
+
+This projects fresh paired blocks for an illustrative Monte Carlo standard
+error (MCSE) of 10 kg TP/yr. The historical design reused identical
+treatments across prices and has a different workload.
 
 ## Run from saved results
 
-From the repository root, supply a complete review from
-`east_fork_cost_comparison --all-programs` and
-choose a fresh output directory outside it. The analysis reads retained
-outcomes and runs no annual models. A plans-only preview lacks outcomes.
+For an archived [24-program review](programs.md) or the compact Cost 06a
+tables, choose a fresh directory outside the source. The analysis reads
+retained outcomes and runs no annual models. A plans-only preview lacks
+outcomes.
 
 ```bash
-python -m scripts.east_fork_cost_precision outputs/precision --from-review outputs/programs --tp-mcse 10
-python -m scripts.east_fork_cost_precision outputs/precision --verify
+python -m examples.east_fork.tools.archive cost-precision archives/programs outputs/precision --tp-mcse 10
+python -m examples.east_fork.tools.archive cost-check outputs/precision --kind precision
 ```
 
 The example requests an MCSE of 10 kg of total phosphorus (TP) per
@@ -33,7 +38,7 @@ for nitrogen and suspended solids. With at least one target,
 `--max-evaluations` checks a proposed limit on new annual evaluations.
 The command reports workload even when the estimate exceeds that limit.
 
-For the compact Cost 06a export, point `--from-review` to the extracted
+For the compact Cost 06a export, replace `archives/programs` with the extracted
 folder containing `SHA256SUMS.txt`, `rates.json` and the `review` directory.
 Keep the original files intact. This route checks the listed digests,
 price schedules, plan coverage, draw identities and block summaries.
@@ -44,7 +49,7 @@ uses `BMPStrategy`, which can select different fields at the same seed.
 Keep the two sets of estimates separate. The same completed review
 supports the [cost-effectiveness report](cost_report.md).
 
-## Interpret the gap and the ranking
+## Interpret the archived gap and ranking
 
 Start with **primary_tp.csv**. These nine budget comparisons cover three
 offer rules and three payments for nutrient management. They use the
@@ -111,10 +116,10 @@ one block contains 16 draws per program and scientific case.
 |---|---:|
 | One pair, one case, one payment and one rule, for planning only | 32 |
 | All 24 county programs across four cases | 1,536 |
-| `east_fork_cost_comparison` with verified reuse of unchanged plans | Up to 1,920 |
-| `east_fork_economics` running all three schedules independently | 4,608 |
+| Historical comparison with verified reuse of unchanged plans | Up to 1,920 |
+| Current comparison running all three schedules independently | 4,608 |
 
-The `plan.json` workload applies to `east_fork_cost_comparison`. Only three
+The archived `plan.json` workload applies to the historical comparison. Only three
 budget-limited 590 programs per alternative schedule can require additional
 annual evaluations. Identical physical treatments reuse outcomes. A call
 returns all three pollutants together. The counts exclude any separate

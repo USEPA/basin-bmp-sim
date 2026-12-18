@@ -29,7 +29,7 @@ multiply zero background TSS in this case.
 Run the following from the repository root to check both parameterizations.
 
 ```bash
-python -m pytest scripts/test_east_fork_pathways.py
+python -m pytest examples/east_fork/tests/test_loads.py -k background_partition
 ```
 
 The check isolates background loads on all 2,563 parcels at scientific

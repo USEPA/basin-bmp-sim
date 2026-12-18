@@ -12,7 +12,7 @@ shares and marginal loading curves fixed.
 | `parcels_neighborhood.gpkg` | Each unit takes its grid cell's draw with probability 0.7 and its own draw otherwise. |
 | `parcels_regional.gpkg` | Every unit takes the same regional draw for a given pollutant and map. |
 
-The [input builder](../../../scripts/east_fork_neighborhoods.py) assigns
+The [input builder](../tools/land.py) assigns
 each parent to one square using the area centroid of its entire retained
 crop footprint in UTM zone 17N (EPSG:32617). Divide easting and northing
 in metres by 1,000 and round each down. A centroid on a boundary belongs
@@ -20,7 +20,8 @@ to the cell to the east or north. The grid origin and 1 km width are
 fixed before sampling. The width gives multiple groups within one HUC
 while allowing nearby fields to share rates. The 309 units occupy 118
 cells, including 28 with one unit and a maximum of seven units per cell.
-The generated `neighborhoods.csv` records the ID, cell and centroid.
+The [pilot workflow](../workflows.md) writes each ID, cell and centroid
+to `inputs/neighborhoods.csv`.
 A centroid may fall outside a multipart footprint. Nearby centroids on
 opposite sides of a boundary do not share a draw.
 

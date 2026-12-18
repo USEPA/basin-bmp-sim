@@ -11,42 +11,36 @@ Use the [24-program comparison](programs.md) to extend the county rate
 and two selected payments to area and drainage weighting.
 
 Start with the [framework price experiment](../science/economics.md)
-using `--nutrient-prices`. The workflow below adds an analytical
-screen at each cent and can reuse a completed decision review.
+using `--nutrient-prices`. Include `--plans-only` to inspect the
+analytical screen at each cent before annual evaluation.
 
 ## Compare six payments and screen the intervening prices
 
-For a quick check, run the following from the repository root with a
-fresh output directory. This builds a one-draw statewide reference and
-runs the selected price cases. A single block leaves precision unknown.
+From the repository root, prepare ordinary study inputs and the price
+screen in a fresh experiment folder.
 
 ```bash
-python -m scripts.east_fork_cost_comparison outputs/price_check --nutrient-prices --study-workers 2
-python -m scripts.east_fork_cost_comparison outputs/price_check --verify
+python -m examples.east_fork.tools.prices outputs/prices/inputs --nutrient-prices --plans-only
 ```
 
-For a repeated comparison, use a complete [decision review](decisions.md)
-whose fields were selected by `BMPStrategy`. Run the
-first command only if you need a new source. The second command screens
-prices and checks the physical inventories without new annual evaluations.
-The third runs the annual comparison from the same source.
+Inspect `inputs/plans/price_screen.csv.gz` and `inputs/plans/crossings.csv`.
+Follow the [batch instructions](../workflows.md) using `outputs/prices` as
+the experiment root. After all 120 studies and their required budget
+reports are complete, reconcile and verify the results.
 
 ```bash
-python -m scripts.east_fork_decisions outputs/choices --seed 12701 --blocks 8 --payment-schedule statewide_standard --study-workers 2
-python -m scripts.east_fork_cost_comparison outputs/screen --from-review outputs/choices --nutrient-prices --plans-only
-python -m scripts.east_fork_cost_comparison outputs/prices --from-review outputs/choices --nutrient-prices --study-workers 2
-python -m scripts.east_fork_cost_comparison outputs/prices --verify
+python -m examples.east_fork.tools.ledgers outputs/prices
+python -m examples.east_fork.tools.ledgers outputs/prices --verify
 ```
 
-A full 24-program source is also accepted. Only the six uniform programs
-enter the annual comparison. The other two proposal rules appear in the
-analytical check. Within each block the framework retains the physical
-seed, inventory ID and eligibility for a given rule across prices.
-The source determines the budget (default $87,990) and the independent
-matched area (default 1,400 acres). The cost command cannot generate
-new enrollment from historical reviews that used custom offer orders.
-Keep the original studies for replay. Use the [archive check](archive_check.md)
-to verify the earlier three-price comparison.
+Only the six uniform-offer programs enter the annual comparison. The
+other two proposal rules appear in the analytical check. Within each
+block the framework retains the physical seed, inventory ID and
+eligibility for a given rule across prices. The budget is $87,990 and
+the independent matched area is 1,400 acres. The archived comparison
+used a statewide reference and could also read a 24-program decision
+review. Keep the original studies for replay. Use the
+[archive check](archive_check.md) to verify the earlier three-price comparison.
 
 ## What the payments represent
 
@@ -76,11 +70,15 @@ operations, eligibility, loading and effectiveness.
 
 ## Read the annual results
 
-Open `tp_contrasts.csv`. For each block and scientific case, average
+For new studies, read `report/primary_tp.csv` for the susceptible case
+and `report/practice_gaps.csv` for all cases. Select 590 as the left
+practice and 329 as the right. For each block and scientific case, average
 **590 minus 329** avoided TP over matched inventory, map, response and
 implementation draws. A positive gap favors 590 in kg TP/yr. The
 decision report orders practice codes in ascending order, so its 329
 minus 590 column has the opposite sign.
+
+In the archived comparison, read `tp_contrasts.csv` as follows.
 
 - `source` recovers the saved run, whose 329 payment may also differ.
   Use `county_standard` as the reference for the five price changes.
@@ -101,10 +99,10 @@ Compare `clustered` (full shallow TP susceptibility) with `susceptible`
 (mean 0.50) to isolate this assumption on the same spatially dependent
 maps. The other cases use full susceptibility on different load designs.
 See [funding outputs](funding.md#trace-a-result) for annual reductions
-of all three pollutants and per-plan costs. Each price that requires a
-new booking gets its own folder. Decisions with the same physical hash
-in the same program and draw reuse the verified outcome. A changed plan
-runs through the packaged annual evaluator. The checks cover plan
+of all three pollutants and per-plan costs. The historical comparison
+reused an outcome for the same physical treatment, program and draw.
+Current studies evaluate each schedule independently with the packaged
+annual evaluator. The checks cover plan
 prefixes, map and response seeds, implementation seeds, failure
 probabilities and baseline loads. A diagnostic regression test compares
 actual pathway loads, failures, efficiencies and susceptibility on fields

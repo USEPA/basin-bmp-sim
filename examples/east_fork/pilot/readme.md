@@ -9,17 +9,30 @@ across eight scientific studies.
 Compare additional no-till (329), cover crops (340) and nutrient management
 (590) in Fivemile Creek. Start with the same cropped units to isolate
 practice choice. Then allow each practice to reach as many whole units
-as the same public budget buys. Use the [demonstration](../demonstration/readme.md)
-for the interactive review or run the pilot without the whole-host comparison.
+as the same public budget buys. The [historical review](../demonstration/readme.md)
+documents the earlier combined presentation. For new runs use the
+framework reports and the tables below.
 
-```bash
-python -m scripts.east_fork_pilot outputs/east_fork_pilot
+Run from the repository root after installation. The first command
+prepares the seed-901 design. Run every row of `studies.csv` before
+collecting the paired results. The [workflows](../workflows.md) also
+show a smaller seed-12701 replay with two inventories and two load maps.
+
+```powershell
+$root = "outputs/east_fork_pilot"
+python -m examples.east_fork.tools.cases pilot $root
+if ($LASTEXITCODE) { throw "Pilot preparation failed" }
+Import-Csv "$root/studies.csv" | ForEach-Object {
+    basin-bmp-run "$root/$($_.study)" "$root/$($_.output)"
+    if ($LASTEXITCODE) { throw "Study failed $($_.study)" }
+}
+python -m examples.east_fork.tools.cases pilot $root --collect
 ```
 
-The [runner](../../../scripts/east_fork_pilot.py) writes standard study,
-evaluation and model configurations to `inputs/`. It calls the same
-`run_study` function as `basin-bmp-run`. All eight program studies read the **same**
-saved physical inventories. The packaged statistical annual evaluator
+The [input builder](../tools/cases.py) writes study, evaluation and model
+configurations to `inputs/`. All eight main studies read the **same**
+saved physical inventories. The other seven studies check susceptibility
+and field diagnostics. The packaged statistical annual evaluator
 produces every baseline and scenario value, including the signed change.
 Each study measures crop-source mass in kg/yr with unit delivery.
 Crop fragments have no upstream links, animal operations or downstream
@@ -27,14 +40,13 @@ routing.
 
 ## Choose prices and limits
 
-The pilot, [decision review](../demonstration/decisions.md) and
-[integrated demonstration](../demonstration/readme.md) accept the same
-four options. The first command makes the defaults explicit. The second
-uses the historical statewide payments at the same limits.
+Set prices and limits when preparing each pilot. The first command
+makes the defaults explicit. The second applies historical statewide
+payments to the current enrollment method at the same limits.
 
 ```bash
-python -m scripts.east_fork_pilot outputs/county --payment-schedule county_standard --nutrient-scenario 370 --public-budget-usd 87990 --area-limit-acres 1400
-python -m scripts.east_fork_pilot outputs/statewide --payment-schedule statewide_standard
+python -m examples.east_fork.tools.cases pilot outputs/county --payment-schedule county_standard --nutrient-scenario 370 --public-budget-usd 87990 --area-limit-acres 1400
+python -m examples.east_fork.tools.cases pilot outputs/statewide --payment-schedule statewide_standard
 ```
 
 - `--payment-schedule` selects Brown and Clermont standard rates
@@ -48,8 +60,10 @@ python -m scripts.east_fork_pilot outputs/statewide --payment-schedule statewide
   `--area-limit-acres` sets the matched-land limit independently.
   Changing rates or acreage leaves the dollar cap unchanged.
 
-For a paired comparison of six funding cases from one decision review,
-see [repricing and re-enrollment](../demonstration/funding.md).
+For a paired comparison of six funding cases, see
+[repricing and re-enrollment](../science/economics.md). The
+[earlier funding results](../demonstration/funding.md) describe their
+own saved inventory cohort.
 
 Use a new directory for each schedule. Keep the seed, design dimensions
 and limits fixed to isolate pricing. Check `pricing` in `design.json`,
@@ -58,7 +72,10 @@ stay fixed. Budget enrollment can change when a whole unit no longer fits.
 
 ## How to inspect and rerun an experiment
 
-From the repository root, use a new destination for each run.
+These commands replay selected studies from the completed pilot. Use
+fresh output directories. For the existing fixed study, running
+`basin-bmp-report outputs/east_fork_pilot/fixed` alone produces a
+report without repeating the annual evaluations.
 
 ```bash
 basin-bmp-run outputs/east_fork_pilot/inputs/study_fixed.yaml outputs/fivemile_fixed
@@ -76,11 +93,13 @@ Counts and prior-use eligibility can vary by inventory ID.
 Replay the entire source to preserve all of the
 original field IDs, placement order and payments. For a new physical
 draw, rerun the pilot with a fresh seed and output directory.
-The waterway test has its own inventory under `contact/inputs/inventory/`.
+The [waterway studies](../science/waterway/readme.md) use separate
+installations. In a new waterway experiment, the single-site inventory
+is under `waterway/inputs/inventory/` in that experiment's directory.
 
 To regenerate each physical draw in memory, compare it to the saved
 record and index the completed studies, follow the
-[reproduction guide](../science/verification.md#trace-an-annual-result).
+[reproduction guide](../workflows.md).
 
 To isolate a response assumption, copy the input tree, edit only the
 corresponding efficiency CSV and run its study again. To investigate a
@@ -172,7 +191,7 @@ samples a field map. The planner has no access to the simulated rates.
 | `loads` | One rate per field and pollutant on each map | Same as `fixed` |
 | `stochastic` | The same maps as `loads` | Shared effect profiles and failure probabilities with placement-level outcomes |
 
-The [input builder](../../../scripts/east_fork_framework_inputs.py) starts
+The [loading-rate preparation](../tools/delivery.py) starts
 from the [statistical controls](../statistical/stochastic/formulation.yaml).
 The piecewise-linear loading quantiles have means 34.5, 2.8325 and 508.75
 kg/ha/yr. Multiply each knot by the corresponding fixed rate divided by
@@ -229,7 +248,7 @@ seed, the two wide cases use identical splits with different loading rates.
 remove 0.05 more of both surface and shallow TN than nutrient management
 (590), and 0.10 less of deep TN. Let M be total enrolled TN and D its deep
 component, both in kg/yr. On the same land the expected contrast is
-`0.05 × M − 0.15 × D`. The [audit](../../../scripts/east_fork_sensitivities.py)
+`0.05 × M − 0.15 × D`. The [audit](../tools/responses.py)
 checks this identity against the paired annual model outputs. It uses
 the actual reductions to designate the winner. At D/M = 1/3 the practices
 tie. The ratio is undefined when M = 0. This result assumes unit delivery,
@@ -296,7 +315,7 @@ could count the same limitation twice.
 
 [NRCS CPS 412 (September 2020), p. 3](https://www.nrcs.usda.gov/sites/default/files/2022-09/Grassed_Waterway_412_CPS_9_2020.pdf#page=3)
 describes how rows parallel to a waterway can concentrate flow along
-its edges. The [waterway experiment](../../../scripts/east_fork_contact.py)
+its edges. The [waterway experiment](../tools/contact.py)
 uses one median-area crop unit (parent 1553) to avoid picking a site by
 its simulated response. Its actual suitability and flow paths are unknown.
 
@@ -331,10 +350,10 @@ total exposed mass by total design mass within a case. Leave it undefined
 at zero design mass. The probabilities describe scenarios only.
 
 At default size, the two extra nutrient management studies add 64
-evaluations (two studies × eight plans × four maps). The five contact
-cases add 20 (five studies × four maps). Keep these separate from the
-main comparisons. The waterway studies have their own inputs under
-`contact/inputs/`. A third [load and contact study](load_contact.md) holds
+evaluations (two studies × eight plans × four maps). Separately,
+the [waterway workflow](../workflows.md) prepares five contact cases
+with 20 evaluations (five studies × four maps) under `waterway/`.
+The [load and contact study](load_contact.md) under `load_contact/` holds
 installations and the distribution of contact fractions fixed while varying
 which sites receive the most sediment contact. Its 12 evaluations keep
 the same mean contact across installations and vary contact weighted by
@@ -344,14 +363,14 @@ incoming mass.
 
 Positive avoided mass equals baseline minus scenario. The framework
 stores change as scenario minus baseline. The
-[report tables](../../../scripts/east_fork_framework_results.py) reverse
+[report tables](../tools/responses.py) reverse
 that sign and summarize retained records. Percentiles describe the observed
 grid. See [precision and variance](precision.md) before interpreting small
 differences or uncommon outcomes.
 
 | Output | Interpretation |
 |---|---|
-| `design.json`, `inputs/` | Design dimensions, seed, limits, inputs and saved physical plans |
+| `design.json`, `inputs/`, `studies.csv` | Design dimensions, seed, limits, inputs, saved physical plans and all 15 study paths |
 | `fixed/`, `loads/`, `stochastic/` | Standard completed studies with detailed inventory and scalar results |
 | `fields.gpkg`, `fields.csv`, `prior_use.csv` | Screened crop units, drainage overlap, payment components and prior-use proxies |
 | `plans.csv.gz`, `orders.csv.gz`, `inclusion.csv` | Booked plans, unrestricted orders with eligible IDs, and inclusion frequency by program |
@@ -366,9 +385,13 @@ differences or uncommon outcomes.
 | `sensitivity_pathways.csv.gz` | Per-field diagnostics from each of the five sensitivity studies |
 | `sensitivity_enrolled.csv.gz` | Mass by pathway on selected land for those five cases and the independent `loads` control |
 | `tn_threshold.csv` | Matched cover crop minus nutrient management in kg TN/yr, deep mass fraction and winning CPS |
-| `load_contact/load_contact.csv`, `load_contact/load_contact_routes.csv` | Paired waterway totals and local contributions by map and assignment |
 | `susceptibility.csv` | Shallow TP exposure and paired reduction results for nutrient management |
-| `contact/contact.csv` | Surface TSS supply, design, contact, bypass, removal and residual mass by assumption and map |
+
+In the separate waterway experiment, `waterway/contact.csv` records
+surface TSS supply, design, contact, bypass, removal and residual mass
+by assumption and map. Use `load_contact/load_contact.csv` and
+`load_contact/load_contact_routes.csv` for the 12-site paired totals
+and site contributions.
 
 Read seed columns as text or exact unsigned integers. Spreadsheets can
 round long IDs and break joins across tables.

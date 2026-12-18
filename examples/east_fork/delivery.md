@@ -4,29 +4,46 @@ Outlet 1 represents 2,563 parcel sources covering 49,230.36 ha of a 129,457.25 h
 
 ## Reproduce the comparison
 
-After [installation](../../readme.md#install), run the following from the repository root with a new output directory.
+After [installation](../../readme.md#install), run the
+[statistical control](science/balance/study.yaml) from the repository root.
 
 ```bash
-python -m scripts.east_fork_balance outputs/east_fork_balance
+basin-bmp-run examples/east_fork/science/balance/study.yaml outputs/balance_control
+basin-bmp-report outputs/balance_control --diagnostics
 ```
 
-The [comparison script](../../scripts/east_fork_balance.py) runs six standard studies through the installed framework. It generates the [cover crop ensemble](statistical/deterministic/strategies/cover_20.yaml) once and supplies it as `inventory_source` to every study. Each one selects inventory 1. Its 20 placements cover 393.39 modeled ha and cost $81,460.17 at the FY 2025 gross benchmark.
+For the six-case comparison, the [input preparation](tools/records.py)
+generates the [cover crop ensemble](statistical/deterministic/strategies/cover_20.yaml)
+once and supplies it as `inventory_source` to every study. Each one selects
+inventory 1. Its 20 placements cover 393.39 modeled ha and cost $81,460.17
+at the FY 2025 gross benchmark.
 
 | Formulation | Parameterizations | Delivery assumptions |
 |---|---|---|
 | Statistical | Deterministic, stochastic | Unit control |
 | PLET/RUSLE | Deterministic, stochastic | Unit control, HUC area |
 
-To run the [statistical control](science/balance/study.yaml) directly, use the first command below. To prepare all six study inputs without running their annual evaluations, use the second. The last two commands illustrate how to run and inspect one prepared study.
+Prepare the six inputs in a fresh directory.
 
 ```bash
-basin-bmp-run examples/east_fork/science/balance/study.yaml outputs/balance_control
-python -m scripts.east_fork_balance outputs/balance_inputs --prepare-only
-basin-bmp-run outputs/balance_inputs/inputs/plet_rusle_deterministic_huc_area/study.yaml outputs/huc_check
-basin-bmp-report outputs/huc_check --diagnostics
+python -m examples.east_fork.tools.cases balance outputs/balance
 ```
 
-Each prepared case has a study, evaluation, formulation and scientific assets. Keep the full `inputs` directory together when moving it, including `inputs/cover`. The full comparison retains each completed study beside `inputs`, with verified physical inventories, outlet responses and diagnostics in `runs/cover_20/stream.sqlite` inside each case directory.
+Run each row of `outputs/balance/studies.csv` with `basin-bmp-run` using
+the [batch instructions](workflows.md#sources-matched-inventories-and-delivery).
+Both paths in each row are relative to `outputs/balance`. After all six
+runs finish, reconcile the 18 pollutant results and inspect one case.
+
+```bash
+python -m examples.east_fork.tools.cases balance outputs/balance --collect
+basin-bmp-report outputs/balance/plet_rusle_deterministic_huc_area --diagnostics
+```
+
+Each case has a study, evaluation, formulation and scientific assets. You
+can move the entire `inputs` directory, including `inputs/cover`, before
+execution. Keep the paths fixed from execution through collection so the
+reader can verify the plans. Each completed study sits beside `inputs`.
+Find its detailed records in `runs/cover_20/stream.sqlite`.
 
 The physical strategy starts from seed 42. The [evaluation](science/balance/evaluation.yaml) uses base seed 1234, recorded as `science_seed` in the CSV. The framework derives `evaluation_seed` from that root and the parameter-set, inventory and replicate IDs. For ID 1 on all three axes it is 4073432155321773930. Earlier direct evaluations used 1234 itself. The stochastic cases therefore illustrate new draws. A single draw cannot establish the expected difference between formulations. Preserve the full integer seeds and `inventory_sha256` as text during spreadsheet import.
 

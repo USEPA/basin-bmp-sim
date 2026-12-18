@@ -76,23 +76,20 @@ See the [configuration guide](docs/study_execution.md#configuration-roles) for h
 
 ### Explore the East Fork planning demonstration
 
-Compare no-till, cover crops and nutrient management under identical land
-and equal public funding. The [Fivemile demonstration](examples/east_fork/demonstration/readme.md)
-evaluates 24 strategies first with uniform loads, then with persistent
-field loads and uncertain practice performance on those same fields.
-Five additional studies test nutrient pathway shares and spatial clustering.
-The offline report includes separate tests of phosphorus susceptibility
-and whether the highest sediment loads miss treatment, plus a comparison of the statistical
-and PLET/RUSLE formulations on ten whole parcels.
+Compare no-till, cover crops and nutrient management under equal public
+funding on the 309 Fivemile crop units. After installation, run the nine
+budget programs from the repository root.
 
 ```bash
-python -m scripts.east_fork_demo outputs/east_fork_demo
+basin-bmp-run examples/east_fork/equal_budget/study.yaml outputs/fivemile_budget
+basin-bmp-report outputs/fivemile_budget
 ```
 
-Open `outputs/east_fork_demo/index.html` to explore the assumptions.
-The demonstration reports conditional crop-source changes. Use the
-[evidence review](examples/east_fork/demonstration/evidence.md) to
-check the limitations before interpreting local benefits.
+The [study list](examples/east_fork/studies.md) covers all 54 published
+designs. The [optional workflows](examples/east_fork/workflows.md) explain
+how to prepare new draws, check evidence and compare payments or practices
+across studies. See the [evidence review](examples/east_fork/demonstration/evidence.md)
+before interpreting crop-source changes as watershed benefits.
 
 ## Framework guides
 

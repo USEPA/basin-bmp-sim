@@ -26,9 +26,21 @@ seed is 1234. Each case uses one inventory, one parameter set and one
 replicate per practice. This comparison isolates mechanisms on the selected
 fields. It cannot establish how often a practice would win on new draws.
 
-The [demonstration](../../demonstration/readme.md) retains these four
-studies under `models/<case>/`. In `models.csv`, find the case and strategy,
-then read `runs/<strategy>/stream.sqlite` in that study. For each pollutant
+To compare all four studies, save each run under
+`outputs/models/<case>`, using the part of the filename between
+`study_` and `.yaml` as the case name. The reader checks the physical
+inventories and verifies each study against its original YAML.
+
+```python
+from pathlib import Path
+from examples.east_fork.tools.delivery import read_model_comparison
+
+comparison = read_model_comparison(Path("outputs/models"))
+comparison.to_csv("outputs/models.csv", index=False)
+```
+
+In `outputs/models.csv`, find the case and practice code. To trace a value,
+read `runs/<strategy>/stream.sqlite` inside the corresponding study. For each pollutant
 the baseline and scenario are domain totals at outlet 1. Avoided kg/yr
 equals the negative of the stored change. Only the treated hosts contribute
 to that difference. Ranks use this signed quantity and treat differences
@@ -45,16 +57,23 @@ interpretation only. No second delivery factor enters the ranking.
 
 The [transport comparison](../../transport/readme.md) uses the first and
 last controls above plus eight whole-host variants. The command below
-prepares the eight variants and all 24 crop studies without running any
+prepares both controls, the eight variants and all 24 crop studies without running any
 annual evaluations. Use a fresh directory. Keep each input directory
 together when moving it.
 
 ```bash
-python -m scripts.east_fork_transport outputs/transport_inputs --prepare-only
+python -m examples.east_fork.tools.cases transport outputs/transport_inputs
 basin-bmp-run outputs/transport_inputs/inputs/study_ceap_deep.yaml outputs/deep_n
 basin-bmp-run outputs/transport_inputs/crop_studies/inputs/study_TP_tile_high_mapped.yaml outputs/mapped_p
 basin-bmp-report outputs/mapped_p --diagnostics
 ```
+
+The two individual runs illustrate separate cases. For a full reconciliation,
+run all 34 studies in `outputs/transport_inputs/studies.csv` using the
+listed destinations. Then run
+`python -m examples.east_fork.tools.cases transport outputs/transport_inputs --collect`.
+The 480 host contributions in `host_impacts.csv` must sum to the corresponding
+48 outlet reductions in `evaluator.csv`.
 
 The preparation step uses the framework generator to identify the ten
 fields. Seven statistical studies change the allocation of one nutrient

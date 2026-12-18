@@ -17,50 +17,40 @@ directories `after`, `before` and `comparison` are new siblings of those
 checkouts. Ensure that the active Python interpreter and the two
 `basin-bmp-*` commands belong to the same environment.
 
-First, in `current`, generate the common inventories using the corrected
-eligibility table and run all four published designs.
+First, in `current`, generate the common inventories and stage all four
+controls. Run the studies listed in each folder using the [batch
+instructions](workflows.md) before collecting either set of results.
 
 ```bash
 python -m pip install -e .
-python -m scripts.east_fork_matched ../after/matched
-python -m scripts.east_fork_studies ../after
+python -m examples.east_fork.tools.cases controls ../after
+python -m examples.east_fork.tools.cases matched ../after/matched --pairs 24
+# Run both ../after/studies.csv and ../after/matched/studies.csv.
+python -m examples.east_fork.tools.cases controls ../after --collect
+python -m examples.east_fork.tools.cases matched ../after/matched --collect
 ```
 
-Next, in `original`, activate its environment and follow that revision’s
-installation instructions for the annual models. Use the same scripts with
-that revision's installed model. The replay file supplies the exact same
-placements, treatment designs, identifiers and booked costs.
+In the other checkout, use the same preparation and collection steps with
+`../before` in place of `../after`. Supply `--replay ../after/matched/inventories.json`
+when preparing the matched grid. Both checkouts need the same tools and
+compatible scientific inputs. For older software with different interfaces,
+use the corresponding archived version to produce its original detailed CSVs.
+Keep pricing, treatment design, identifiers and field order intact.
+
+From the current environment, compare the verified exports.
 
 ```bash
-python ../current/scripts/east_fork_matched.py ../before/matched --replay ../after/matched/inventories.json
-python ../current/scripts/east_fork_studies.py ../before
+python -m examples.east_fork.tools.archive revisions ../before ../after ../comparison
 ```
 
-Return to `current` and its environment to generate both tables.
-
-```bash
-python -m scripts.east_fork_verification ../before ../after ../comparison
-```
-
-The [study runner](../../scripts/east_fork_studies.py) stages each input
-directory, requests detailed retention, runs simulation and reporting, then
-exports scalar records from verified completed runs. It checks all three
-pollutants against summed sequential BMP impacts and checks the reconstructed
-decision counts against the published summaries. It keeps historical
-inventory prices at their recorded precision. The independent comparison
-uses inclusive arithmetic on the saved values. A disagreement with a
-published hit count stops the export for investigation, including a possible
-rounding or threshold boundary case.
-
-Allow for 3,021 annual evaluations per revision plus the matched experiment.
-The large study uses five workers by default and a batch size of ten. Lower
-`--workers` to reduce concurrent memory use. The small studies run serially.
-Use `--study statistical_deterministic` for a short check, or
-`--collect-only --study full` to export an existing detailed large study
-from `full/runs` under the specified root. Each export needs a fresh CSV
-path. The comparison command supports `--only matched` or `--only studies`.
-It can also run directly on the scalar exports and matched inventories,
-without running the models again.
+The [record reader](tools/records.py) checks ordered BMP impacts and decision
+counts against verified results. It preserves historical sub-cent costs.
+The large detailed study uses two workers and a batch size of ten. Specify
+`--study statistical_deterministic` in both control commands to prepare
+and collect just the short statistical control. For a full comparison allow
+3,021 evaluations per revision plus the matched experiment. Each export needs
+a fresh CSV path. Use `--only matched` or `--only studies` with the revisions
+command for complete exports from just one of the two grids.
 
 ## Published designs
 
@@ -87,8 +77,8 @@ The second prices all matched inventories at the archived expectations.
 Neither command edits the distributed inputs.
 
 ```bash
-python -m scripts.east_fork_studies ../legacy --legacy-costs --study statistical_deterministic --study plet_rusle_stochastic
-python -m scripts.east_fork_matched ../legacy/matched --legacy-costs
+python -m examples.east_fork.tools.cases controls ../legacy --legacy-costs --study statistical_deterministic --study plet_rusle_stochastic
+python -m examples.east_fork.tools.cases matched ../legacy/matched --legacy-costs
 ```
 
 Omit both `--study` options to reproduce all four designs. In the original
@@ -100,7 +90,7 @@ always keeps the recorded prices.
 
 ## Matched field experiment
 
-The [matched runner](../../scripts/east_fork_matched.py) uses physical base
+The [matched input builder](tools/enrollment.py) uses physical base
 seed 42 and scientific base seed 901. For each of 24 inventory IDs, it
 uses the same ordered set of ten distinct eligible whole fields for each
 alternative. The same field can occur in multiple inventories. The three

@@ -1,6 +1,6 @@
 # Which land enters the Fivemile pilot?
 
-The [spatial calculation](../../../scripts/east_fork_pilot_land.py) finds
+The [spatial calculation](../tools/land.py) finds
 **309 candidate units covering 3,635.75 ha** in Fivemile Creek, Ohio
 (HUC12 050902021102). A common pool lets us test how the order of offers
 changes the area reached. The pool assumes eligibility for comparison.

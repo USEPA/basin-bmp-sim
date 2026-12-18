@@ -7,7 +7,7 @@ cover crops alone avoid 9.000 kg TN/yr. Nutrient management alone avoids
 8.875 kg TN/yr. Adding both stand-alone estimates gives 17.875 kg TN/yr.
 That credits some of the same nitrogen twice.
 
-The [annual study](../../../scripts/east_fork_practice_replay.py)
+The [annual study](../tools/responses.py)
 uses the [fixed illustrative efficiencies](../statistical/deterministic/bmp_efficiency.csv)
 and [serial treatment rule](../../../docs/bundled_models/bmp_simulation.md#serial-stacking).
 Each practice acts only on the remaining mass **in each pathway**. For
@@ -25,7 +25,7 @@ Both rows describe one unique hectare and two practice-hectares. Changing
 the accounting order reallocates credit. The total stays equal because
 the fractions are fixed and multiply within each pathway.
 
-The [replay](../../../scripts/east_fork_practice_replay.py) takes the
+The [replay](../tools/responses.py) takes the
 first placement from each ten-unit inventory on the same cropped host.
 It preserves the design and cost, renumbers the placements in each order
 and saves them as framework inventory sources. The full-performance study,
@@ -62,7 +62,7 @@ pair in either order. The existing mixed strategy remains unchanged.
 
 ## D22 · When establishment or performance varies
 
-The [conditional summary](../../../scripts/east_fork_practice_stacks.py)
+The [conditional summary](../tools/responses.py)
 weights the results of 32 annual evaluations by hypothetical event
 probabilities. Ten standard studies supply these evaluations. The first
 runs all five alternatives at full performance. For each of three

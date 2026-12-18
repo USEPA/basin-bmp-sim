@@ -26,10 +26,10 @@ Run from the repository root with a fresh output directory for each case.
 Keep this folder alongside `equal_budget` if moving the examples.
 
 ```bash
-basin-bmp-run examples/east_fork/science/decisions/study_stochastic.yaml outputs/fivemile_stochastic
-basin-bmp-report outputs/fivemile_stochastic
-basin-bmp-report outputs/fivemile_stochastic/replications/1
-basin-bmp-report outputs/fivemile_stochastic/replications/2
+basin-bmp-run examples/east_fork/science/decisions/study_stochastic.yaml outputs/budget/stochastic
+basin-bmp-report outputs/budget/stochastic
+basin-bmp-report outputs/budget/stochastic/replications/1
+basin-bmp-report outputs/budget/stochastic/replications/2
 ```
 
 Substitute the study name and output folder for each additional row.
@@ -93,7 +93,7 @@ Field validation is a separate question.
 
 Each new physical root needs its own whole-field count under 1,400 acres.
 Prior-use lists can also vary by block and inventory. The optional
-[input preparation command](../../../scripts/prepare_east_fork_blocks.py)
+[input preparation command](../tools/enrollment.py)
 reads the native replication schedules, checks the nine physical definitions,
 and uses the [enrollment procedure](../equal_budget/enrollment.md)
 to produce separate ordinary studies for the other 15 alternatives.
@@ -101,7 +101,7 @@ The command only writes inputs. It uses no modeled outcomes and selects
 no funded fields itself.
 
 ```bash
-python -m scripts.prepare_east_fork_blocks outputs/fivemile_inputs
+python -m examples.east_fork.tools.enrollment outputs/fivemile_inputs --blocks
 basin-bmp-run outputs/fivemile_inputs/block_1/study_combined_1.yaml outputs/combined_b1_i1
 basin-bmp-report outputs/combined_b1_i1
 ```
@@ -112,18 +112,22 @@ Use a fresh output directory for each of the 16 studies. This PowerShell
 loop runs the complete extension from the prepared folder.
 
 ```powershell
-foreach ($block in 1, 2) {
-    foreach ($case in 'stochastic', 'combined', 'clustered', 'susceptible') {
-        foreach ($id in 1, 2) {
-            $study = "outputs/fivemile_inputs/block_${block}/study_${case}_${id}.yaml"
-            $out = "outputs/fivemile_enrollment/${case}_b${block}_i${id}"
-            basin-bmp-run $study $out
-            if ($LASTEXITCODE -ne 0) { throw "Run failed for $study" }
-            basin-bmp-report $out
-            if ($LASTEXITCODE -ne 0) { throw "Report failed for $out" }
-        }
-    }
+$root = "outputs/fivemile_inputs"
+Import-Csv "$root/studies.csv" | ForEach-Object {
+    $study = "$root/$($_.study)"
+    $out = "$root/$($_.output)"
+    basin-bmp-run $study $out
+    if ($LASTEXITCODE) { throw "Run failed for $study" }
+    basin-bmp-report $out
+    if ($LASTEXITCODE) { throw "Report failed for $out" }
 }
+```
+
+Once all four budget cases have run under `outputs/budget/<case>`, join
+the extension to the budget studies with the [decision reader](decision_metrics.md).
+
+```bash
+python -m examples.east_fork.tools.decisions outputs/paired --budget outputs/budget --enrollment outputs/fivemile_inputs/runs
 ```
 
 The extension adds 1,920 evaluations, giving **3,072 decision evaluations**
@@ -145,8 +149,9 @@ The archived [first](../equal_budget/prior_use.csv) and
 of the corresponding available ID lists in the [24-program review](../demonstration/programs.md)
 (Cost 06a, `review/offers.csv.gz`). These are hypothetical histories.
 The generator redraws from eligible fields, so the prior-use contrast
-includes the change in offer order. For a different block count supply
-one flag CSV per block, in order, after `--masks`. Repeating a CSV holds
+includes the change in offer order. For a different block count, supply
+one flag CSV per block, in order, after `--masks`, or use `--redraw-masks`
+to generate fresh hypothetical flags from each physical seed. Repeating a CSV holds
 the assumed history fixed. Interpret precision conditional on that design.
 
 For comparisons across cases use the block number, inventory ID,

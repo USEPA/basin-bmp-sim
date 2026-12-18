@@ -16,18 +16,27 @@ without editing them. The usual warning flags 143 dominant HUC assignments
 below 75% in the full domain.
 
 ```bash
-python -m scripts.east_fork_transport outputs/east_fork_transport
-python -m pytest scripts/test_east_fork_transport.py scripts/test_east_fork_paired.py
+python -m examples.east_fork.tools.cases transport outputs/transport
 ```
 
-The [standalone study guide](../science/transport/readme.md) gives the
-direct CLI commands. Use `--prepare-only` on the transport command to write
-the sensitivity inputs without running the annual studies. The full
-command keeps all ten whole-host studies in `whole/` and 24 separate
-statistical crop studies in `crop_studies/runs/`. The standard runner
-retains the inventories, paired values, placement effects and diagnostics.
+Preparation writes 10 whole-host and 24 statistical crop study definitions.
+Run each row of `outputs/transport/studies.csv` with `basin-bmp-run`.
+Use the [batch instructions](../workflows.md#sources-matched-inventories-and-delivery)
+with `root=outputs/transport`. The framework retains inventories, paired
+values, placement effects and diagnostics under `whole/` and
+`crop_studies/runs/`. Keep the input and output directories in place.
+After all studies finish, collect their verified results.
 
-Open `transport.svg`, then `tile_comparison.csv` and `benefits.csv`. A
+```bash
+python -m examples.east_fork.tools.cases transport outputs/transport --collect
+```
+
+To inspect one case in isolation, see the
+[standalone study guide](../science/transport/readme.md). To repeat the
+full comparison with regression checks, run
+`python -m pytest examples/east_fork/tests/test_delivery.py`.
+
+Start with `tile_comparison.csv` and `benefits.csv`. A
 positive change in these tables means **less mass exported**. Use kg/yr
 unless the column indicates a different unit. Numbers below are rounded
 for reproducibility. Keep HUC12 identifiers as text.
@@ -42,7 +51,7 @@ baseline and 80 after treatment the reduction is 20 kg/yr. Adding 900
 unchanged kg/yr to both gives the same reduction, but changes the percentage
 from 20% to 2%.
 
-The [paired evaluator test](../../../scripts/test_east_fork_paired.py)
+The [paired evaluator test](../tests/test_delivery.py)
 adds an independent untreated tributary under two seeds. It checks both
 delivery stages for all three pollutants. An unchanged delivered load
 cancels. Halving the passage of the affected load halves the benefit.
@@ -59,8 +68,8 @@ or compliance need additional flow, timing and source information.
 
 ## D08 and D11 · What land is exposed?
 
-The [runner](../../../scripts/east_fork_transport.py) verifies the first
-[matched inventory draw](../../../scripts/east_fork_matched.py) for
+The [transport reader](../tools/delivery.py) verifies the first
+[matched inventory draw](../tools/enrollment.py) for
 no-till (329), cover crops (340) and nutrient management (590). Each has
 the same ten distinct hosts in the same order. Ten is the existing
 reproducibility example, too small for inference about farmer choices.
@@ -192,7 +201,7 @@ They cannot establish whether no-till would increase TP at an actual site.
 
 ## D16 · How far does the reduction travel?
 
-The [delivery studies](../../../scripts/east_fork_delivery_inputs.py)
+The [delivery studies](../tools/delivery.py)
 use **separate experiments**. Start each statistical transfer at the
 cultivated field edge. Do not multiply the rows together. A regional
 field-to-HUC8 comparison already includes some channel transport. None

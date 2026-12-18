@@ -14,60 +14,54 @@ Start with the [nine budget programs](../equal_budget/readme.md) or
 [four paired decision studies](../science/readme.md) to run the YAML
 directly. The [funding comparison](../science/economics.md) adds
 [decision metrics](../science/decision_metrics.md) at multiple prices.
-The workflow below generates plans with `BMPStrategy` for each block
+The framework generates plans with `BMPStrategy` for each block
 and replays those plans across cases to examine ranking changes.
 
 ## Run the paired experiment
 
-After installing the repository, use a new output directory.
+For a short check after installation, run one case and compare the nine
+budget programs. Use separate output directories for each case.
 
 ```bash
-python -m scripts.east_fork_decisions outputs/fivemile_choices
-python -m scripts.east_fork_decisions outputs/fivemile_choices --verify
+basin-bmp-run examples/east_fork/science/decisions/study_clustered.yaml outputs/budget/clustered
+basin-bmp-report outputs/budget/clustered
+python -m examples.east_fork.tools.decisions outputs/clustered_metrics --budget outputs/budget --cases clustered
 ```
 
-Open `index.html` or `decisions.pdf`. The short run uses two independent
-blocks. Each block crosses two inventories per program, two landscape
-maps, two shared response profiles and two implementation replicates.
-That gives 32 evaluations per program and case, or **768 evaluations**
-for six programs and four cases. Each evaluation returns all three
-pollutants. This small design checks the workflow. Two independent
-blocks provide only one degree of freedom for numerical error.
-
-The six programs give each field an equal initial chance. Default runs
-compare the three practices on identical land within 1,400 acres, then
-under a separate $87,990 public cap. The [pilot options](../pilot/readme.md#choose-prices-and-limits)
-control both limits, payment schedule (default `county_standard`) and
-nutrient scenario (default 370). Check `pricing` in `manifest.json`
-and each block's `design.json`. Selection cannot use simulated load maps.
-
-To include area-weighted and drainage-weighted offers and exclusions for
-simulated prior use, add `--all-strategies`. The resulting 24 programs
-include six prior-use alternatives for 329 and 340 only. The
-[expanded cost comparison](programs.md) can also generate all 24
-alternatives from a complete new six-program review. A larger run
-could use the following grid if computing time permits.
+For a complete comparison, run the other three budget studies under
+`outputs/budget/stochastic`, `outputs/budget/combined` and
+`outputs/budget/susceptible`. Prepare the matched and prior-use studies.
 
 ```bash
-python -m scripts.east_fork_decisions outputs/fivemile_expanded --all-strategies --blocks 4 --inventories 8 --landscapes 4 --parameters 3 --replicates 2 --study-workers 2
+python -m examples.east_fork.tools.enrollment outputs/blocks --blocks
 ```
 
-This example requires 73,728 evaluations. Select the actual size by
-the [precision check](../pilot/precision.md) for the decision at hand.
-Workers run separate studies concurrently. They do not add draws.
-Use `--seed` to change the root. To replay one case after moving a review,
-keep its inputs and saved inventory directories together.
+Run the 16 studies in `outputs/blocks/studies.csv` using the
+[batch instructions](../workflows.md). Then combine the four cases.
 
 ```bash
-basin-bmp-run outputs/fivemile_choices/block_1/inputs/study_clustered.yaml outputs/replay_clustered
+python -m examples.east_fork.tools.decisions outputs/paired --budget outputs/budget --enrollment outputs/blocks/runs
 ```
 
-The [integrated demonstration](readme.md) includes the same comparison
-under `decisions/`. It uses the pilot dimensions and reuses the completed
-stochastic reference for the first block. It defaults to one block and
-six programs. Use `--decision-blocks 2` or more to estimate simulation
-error and `--all-strategies` to extend the decision comparison. The
-original pilot still runs all 24 programs.
+The complete grid covers 24 programs, including six prior-use alternatives
+for 329 and 340, with a 1,400-acre matched limit and a separate $87,990
+public cap. Selection cannot use simulated load maps. Each of two independent
+blocks crosses two inventories per program, two maps, two shared response
+profiles and two implementation replicates. That gives 32 evaluations per
+program and case, or 3,072 across the grid. Each evaluation returns all
+three pollutants. Two blocks provide only one degree of freedom for error.
+
+### Historical designs
+
+The previous standalone review used six uniform-offer programs for 768
+evaluations on the same short grid. The expanded four-block design with
+eight inventories, four landscapes, three profiles, two implementation
+draws and 24 programs required 73,728 evaluations. The original combined
+demonstration reused the first block's stochastic pilot result and
+defaulted to one decision block. Its `index.html` and `decisions.pdf`
+are archived outputs. Check `pricing` in the archived manifest and each
+block's `design.json` for the specific rates and dimensions. Replaying
+saved studies adds no independent draws.
 
 ## Compare funding cases
 
@@ -80,14 +74,14 @@ minus no-till and the change in that gap relative to county standard.
 
 ## Reuse saved evaluations
 
-To add the precision tables and plots to an existing decision review,
+To rebuild the precision tables from an archived decision review,
 provide its directory with the manifest, including all recorded files.
 For a full demonstration, point to its `decisions` subdirectory.
 The command verifies the source, then writes a new compact review.
 
 ```bash
-python -m scripts.east_fork_decisions outputs/updated --from-review outputs/fivemile_choices
-python -m scripts.east_fork_decisions outputs/updated --verify
+python -m examples.east_fork.tools.decisions outputs/updated --from-review outputs/fivemile_choices
+python -m examples.east_fork.tools.decisions outputs/updated --verify
 ```
 
 This reads the saved evaluation and variance tables without running
@@ -104,18 +98,13 @@ same simulations twice.
 The manifest records the seed policy. Historical reviews also used a
 different selection algorithm. Even the first block can change at the
 same seed. Reanalyze historical evaluations here or replay their
-`inventory_source` studies. For new enrollment under alternative prices,
-pass a complete decision review generated with `BMPStrategy` to the
-funding comparison.
+`inventory_source` studies. For new enrollment under alternative prices, prepare the
+[price studies](../workflows.md) separately.
 
-For an independent check, select a fresh seed and a fixed design before
-looking at the new results. This example runs 3,072 annual evaluations
-for six programs in eight independent blocks. The 128 paired draws per
-case and program share just 16 response profiles.
-
-```bash
-python -m scripts.east_fork_decisions outputs/fivemile_repeat --seed 12701 --blocks 8 --study-workers 2
-```
+For an independent check, select a fresh seed and fixed design before
+looking at new results. For example, the historical eight-block design
+for six uniform programs required 3,072 annual evaluations. Its 128
+paired draws per case and program shared just 16 response profiles.
 
 ## What changes across the four cases?
 
@@ -151,6 +140,11 @@ the crop effects. The site-permutation experiment separately checks
 what happens when the largest sediment loads have the least contact.
 
 ## Read the tables
+
+All native comparisons write `block_metrics.csv`, `estimates.csv` and
+the corresponding case JSON. The following additional tables require
+the complete four-case comparison with enrollment or a compatible
+archive.
 
 - **scores.csv** gives avoided-load means and empirical 5th, 50th and
   95th percentiles, mean treated hectares, public cost, frequency of an
@@ -195,11 +189,11 @@ coexist with frequent draw-level reversals.
 
 ### Did an assumption change the advantage?
 
-Read the last page of the decision report for phosphorus on matched land.
-The left panel shows avoided phosphorus under no-till or cover crops
-minus avoided phosphorus under nutrient management. In the right panel, each row subtracts the
-preceding row's difference. A positive change means the named practice
-gained ground. It can still trail nutrient management.
+In `precision.csv`, select matched land and phosphorus. Compare avoided
+phosphorus under no-till or cover crops minus avoided phosphorus under
+nutrient management. Subtract the preceding case's difference from each
+gap. A positive change means the named practice gained ground. It can
+still trail nutrient management.
 
 For example, if no-till avoids 60 kg/yr less than nutrient management
 and then avoids 25 kg/yr less, the gap moves from −60 to −25 kg/yr.
@@ -232,18 +226,14 @@ to distinguish a surprising draw from the expectation of the model.
 
 ### How certain is a difference?
 
-The [study runner](../../../scripts/east_fork_decisions.py) uses the
+The [paired analysis](../tools/decisions.py) uses the
 [framework's replication functions](../../../docs/independent_replications.md)
-for the evaluation root of each block and the standard errors of paired
-outcomes. Block one keeps the pilot seed. Each new root drives the pilot's
-separate streams for offers, prior use, maps, response profiles and failures.
-
-The framework generates new inventories in each block. Matched counts
-come from the full field order. Eligibility for prior-use programs
-applies before each draw, so it can change the order. Each block shares its
-newly booked inventories across the four scientific cases. The generated
-studies run once each. Adding `independent_replications` to their YAML
-would repeat evaluations on those same placements and change the design.
+for block-level comparisons. The published budget studies request
+independent replications. The enrollment studies already separate blocks
+and inventory IDs. Each uses a whole-field count derived from the
+unrestricted order or a prior-use mask applied before the draw.
+Match each block's plans across all four cases. Adding replications to
+the split enrollment files would change the design.
 
 For each paired contrast, compute one mean difference per block. The
 Monte Carlo standard error is the sample standard deviation of those

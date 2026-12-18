@@ -38,28 +38,22 @@ reuse one 20-placement inventory. The [matched field studies](science/matched/re
 compare three practices on the same ten fields. The [model and transport controls](science/transport/readme.md)
 show how response coefficients, pathways and delivery affect the comparison.
 
-Use the [Fivemile demonstration](demonstration/readme.md) to revisit
-the paired experiment. The packaged generator selects fields under a
-common public budget or on matched land. The example prepares the
-acreage counts and prior-use eligibility inputs for each draw.
-The standard study engine evaluates the same plans on several possible
-maps of field loads. The offline report includes separate experiments on
-phosphorus susceptibility and hydraulic bypass, vector figures and a
-comparison of the two annual models on identical whole hosts.
-The [decision review](demonstration/decisions.md) compares the practice
-with the largest average reduction against the winner on each draw.
-The [connected wetland experiment](demonstration/wetland.md) traces
-untreated and bypassed loads to three reporting points.
-The [structural cost comparison](practices/structural_costs.md) prices
-the waterway and wetland footprints under seven Ohio designs.
+## Choose a question
 
-```bash
-python -m scripts.east_fork_demo outputs/east_fork_demo
-```
+The [54 published studies](studies.md) run with the installed package alone.
+The [optional workflows](workflows.md) explain new draws, comparisons across
+studies and verification of historical results.
 
-Open `outputs/east_fork_demo/index.html`. The
-[evidence review](demonstration/evidence.md) explains which claims still
-require field data. Use the smaller studies below for installation checks.
+| Question | Start here |
+|---|---|
+| Which practices win on average or on a particular draw? | [Paired decisions](demonstration/decisions.md) |
+| How much mass reaches a structure? | [Waterways](science/waterway/readme.md) and [connected wetlands](science/wetland/readme.md) |
+| How much does a measured installation cost? | [Structural alternatives](practices/structural_costs.md) |
+| What can the data support? | [Evidence review](demonstration/evidence.md) |
+
+Use the [historical demonstration](demonstration/readme.md) to interpret
+archived figures. New comparisons use the standard reports and verified
+tables. Each experiment keeps its own load boundary and sign convention.
 
 ## Four original controls
 
@@ -75,7 +69,7 @@ The [evidence and study design guide](evidence/readme.md) explains which
 assumptions are illustrative, how to trace them to inputs and sources, and
 how the proposed long-term comparison differs from these four controls.
 
-The [landscape and field review](landscape/readme.md) maps coverage in each
+The [landscape and field review](landscape/readme.md) measures coverage in each
 subwatershed and checks how much Fivemile land could support additional cover
 crops. It runs offline without changing any of the four studies.
 
@@ -104,8 +98,7 @@ paired loads and framework variance components. The mapped drainage screen
 influences enrollment only. The [sensitivity studies](pilot/readme.md#can-pathway-shares-reverse-a-ranking)
 vary nutrient pathways, [spatial sharing](pilot/neighborhoods.md) and
 [the relationship between loading and bypass](pilot/load_contact.md) separately.
-Run the pilot alone
-with `python -m scripts.east_fork_pilot outputs/east_fork_pilot`.
+See the [pilot preparation and replay instructions](workflows.md#prepare-and-audit-the-fivemile-pilot).
 
 ## Uncertainty-informed water-quality planning tutorial
 

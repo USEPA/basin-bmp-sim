@@ -1,6 +1,6 @@
 # Re-enrollment at alternative public prices
 
-The [input preparation command](../../../scripts/east_fork_price_inputs.py)
+The [input preparation command](../tools/prices.py)
 writes ordinary studies. The installed framework chooses funded fields,
 books payments and evaluates the plans. Preparation uses the framework's
 uncapped field order to set matched counts and copies the two prior-use
@@ -14,7 +14,7 @@ the full 24-program comparison and run one of its annual cases for the
 county reference and a higher nutrient management payment.
 
 ```bash
-python -m scripts.east_fork_price_inputs outputs/prices --all-programs
+python -m examples.east_fork.tools.prices outputs/prices --all-programs
 basin-bmp-run outputs/prices/county_standard/budget/study_susceptible.yaml outputs/base
 basin-bmp-report outputs/base
 basin-bmp-run outputs/prices/price_2864/budget/study_susceptible.yaml outputs/higher
@@ -41,6 +41,16 @@ blocks, two inventories and two crossed load maps per block, with a single
 response and replicate per map. The full grid includes two responses
 and two replicates. Compare schedules on the same grid. Two blocks provide
 a demonstration of precision, with only one degree of freedom.
+
+To inspect the actual orders and public payments before running the
+model, add `--plans-only`. The command also writes ordinary studies and a
+`studies.tsv` list for [batch execution](economics.md). To reprice an
+existing county-standard budget run without selecting fields or evaluating
+the model, use a fresh destination and the completed study directory.
+
+```bash
+python -m examples.east_fork.tools.prices outputs/repriced --fixed-study outputs/base
+```
 
 ## Select the right study
 

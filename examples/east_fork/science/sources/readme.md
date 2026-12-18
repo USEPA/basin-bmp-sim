@@ -25,10 +25,16 @@ to isolate source differences. Outlet 1 uses unit delivery for this check.
 
 The managed case shares the statistical strategy's geometry. Its
 [parcel input](managed_parcels.gpkg) uses the same geometry with explicit
-pathway rates. The existing [transfer preparation](../../../../scripts/east_fork_source_transfer.py)
+pathway rates. The existing [transfer preparation](../../tools/delivery.py)
 generated this file from the control parcels, the repeated crop intersections
 and the pooled Coshocton rotation. The nine default pathway rates apply
 everywhere except for the 618 surface TN and TP overrides on 309 hosts.
+
+The [source tests](../../tests/test_sources.py) check independent water,
+livestock, rainfall and sediment calculations. Run them from the repository
+root with `python -m pytest examples/east_fork/tests/test_sources.py`.
+For the six cover-crop cases that apply HUC delivery once to the erosion
+source, use the [balance workflow](../../workflows.md).
 
 See [source accounting](../../sources/readme.md) for the five-study
 comparison, independent reconstruction and scientific limits.

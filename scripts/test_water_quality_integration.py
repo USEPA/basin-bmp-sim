@@ -332,20 +332,47 @@ def test_east_fork_effective_inputs_match_offline_rebuild():
     verify_packaged_inputs(CONFIG / "plet_rusle")
 
 
-def test_east_fork_delivery_boundary():
-    """Verify that the HUC sensitivity attenuates eroded material exactly once."""
-    from scripts.east_fork_balance import cover_inventory, evaluate_case, huc_delivery
+def test_east_fork_delivery_boundary(tmp_path):
+    """Verify that the HUC sensitivity attenuates eroded material exactly once.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Temporary directory for six studies sharing one cover inventory.
+    """
+    from basin_bmp_sim.execution.study import run_study
+    from examples.east_fork.tools.records import collect_balance, huc_delivery, prepare_balance
 
     ratios = huc_delivery()
     # Turtle Creek has 11,399.1069 acres, or 17.81110453125 square miles.
     assert ratios["050902021001"]["delivery_ratio"] == pytest.approx(.1560645152975722)
     assert len(ratios) == 18
     assert all(.124 < row["delivery_ratio"] < .164 for row in ratios.values())
-    folder = CONFIG / "plet_rusle/deterministic"
-    inventory = cover_inventory()
-    control = evaluate_case(folder, inventory)
-    sensitivity = evaluate_case(folder, inventory, ratios)
-    for unit, huc in zip(control, sensitivity):
+    output = tmp_path / "balance"
+    for study, destination in prepare_balance(output):
+        run_study(study, destination)
+    rows = collect_balance(output)
+    assert len(rows) == 18 and len({r["inventory_sha256"] for r in rows}) == 1
+    checks = {(r["formulation"], r["parameterization"], r["delivery"], r["pollutant"]): r for r in rows}
+    assert len(checks) == 18
+    # Fixed 20-site inventory and first scientific draw. Positive means avoided mass.
+    avoided = {
+        ("statistical", "deterministic", "unit_control"): (3540.476431, 89.495376, 59007.940518),
+        ("plet_rusle", "deterministic", "unit_control"): (1208.197371, 140.885336, 291386.804859),
+        ("plet_rusle", "deterministic", "huc_area"): (401.536198, 32.187743, 39305.188305),
+        ("statistical", "stochastic", "unit_control"): (4172.607740, 170.374506, 51496.855723),
+        ("plet_rusle", "stochastic", "unit_control"): (1260.567830, 162.875135, 295013.982833),
+        ("plet_rusle", "stochastic", "huc_area"): (344.744574, 32.837572, 39485.752826),
+    }
+    for design, expected in avoided.items():
+        for pol, amount in zip(("TN", "TP", "TSS"), expected, strict=True):
+            row = checks[(*design, pol)]
+            assert row["evaluation_seed"] == 4073432155321773930
+            assert row["treatment_kg_yr"] == pytest.approx(amount, rel=1e-9, abs=1e-5)
+            assert row["scenario_export_kg_yr"] + amount == pytest.approx(row["baseline_export_kg_yr"], abs=1e-5)
+    for pol in ("TN", "TP", "TSS"):
+        unit = checks["plet_rusle", "deterministic", "unit_control", pol]
+        huc = checks["plet_rusle", "deterministic", "huc_area", pol]
         assert unit["domain_coverage_pct"] == pytest.approx(38.03, abs=.005)
         assert unit["parcel_count"] == huc["parcel_count"] == 2563
         assert unit["placements"] == huc["placements"] == 20

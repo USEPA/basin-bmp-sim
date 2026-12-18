@@ -50,6 +50,12 @@ the same new landscape seed in all three evaluation files and repeat
 steps 1–3 before running the ranked studies. The independent case can
 keep its fixed shuffle or use a fresh permutation unrelated to the loads.
 
+For several maps, use the [waterway workflow](../../workflows.md).
+Complete the independent studies first. Then use the `ranked` preparation
+step to derive separate assignments from the retained incoming masses
+for each map. Run the studies in `ranked.csv` and collect the results.
+Each order must use exactly the same set of fractions on its own map.
+
 ## What the model holds fixed
 
 The sites occupy positions 149–160 of 309 crop units ranked by increasing

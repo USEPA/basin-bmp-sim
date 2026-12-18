@@ -96,7 +96,7 @@ study separately if needed for comparison.
 ## Change the inputs
 
 The studies are ready to use as supplied. The [optional preparation
-utility](../../../scripts/prepare_east_fork_enrollment.py) derives counts
+utility](../tools/enrollment.py) derives counts
 from uncapped `BMPStrategy` orders, checks matching field IDs and areas
 across practices, and translates the CSV into native eligibility tables.
 The annual studies perform selection, payment accounting and evaluation.
@@ -106,7 +106,7 @@ or prior-use flags, regenerate the study inputs. Keep the same two original
 IDs. For example, create a new folder for a 1,000-acre comparison.
 
 ```bash
-python -m scripts.prepare_east_fork_enrollment outputs/fivemile_1000_inputs --area-acres 1000
+python -m examples.east_fork.tools.enrollment outputs/fivemile_1000_inputs --area-acres 1000
 basin-bmp-run outputs/fivemile_1000_inputs/study_enrollment_1.yaml outputs/fivemile_1000_1
 basin-bmp-report outputs/fivemile_1000_1
 ```
@@ -115,7 +115,7 @@ Repeat for ID 2. To use edited inputs, pass `--source` with a copy of
 this folder containing the updated [study.yaml](study.yaml),
 [evaluation.yaml](evaluation.yaml) and its assets. Run the new folder's
 `study.yaml` for the corresponding unrestricted budgets. New seeds change
-the orders. Prior-use flags stay fixed until you supply a different CSV.
+the orders. Add `--redraw-masks` to update prior-use flags for a changed seed, or supply a new CSV.
 The default 1,400-acre counts apply only to the supplied design. Verify
 them after dependency changes with
-`python -m pytest scripts/test_east_fork_enrollment.py`.
+`python -m pytest examples/east_fork/tests/test_enrollment.py`.

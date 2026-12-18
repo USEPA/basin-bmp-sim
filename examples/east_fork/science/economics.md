@@ -8,19 +8,28 @@ share physical draws and have no assigned probabilities.
 
 ## Run the full comparison
 
-From the repository root after installation, choose a new output folder.
+Choose a new output folder. Run the following from the repository root
+in Bash after installation. The [PowerShell workflow](../workflows.md)
+uses the same list of ordinary studies.
 
 ```bash
-python -m scripts.east_fork_economics outputs/fivemile_prices --all-programs --study-workers 4
-python -m scripts.east_fork_economics outputs/fivemile_prices --verify
+set -e
+root=outputs/fivemile_prices
+python -m examples.east_fork.tools.prices "$root/inputs" --all-programs
+while IFS=$'\t' read -r study output report; do
+    basin-bmp-run "$root/inputs/$study" "$root/runs/$output"
+    if [ "$report" = 1 ]; then basin-bmp-report "$root/runs/$output"; fi
+done < "$root/inputs/studies.tsv"
+python -m examples.east_fork.tools.ledgers "$root"
+python -m examples.east_fork.tools.ledgers "$root" --verify
 ```
 
-Open `outputs/fivemile_prices/report/index.html` or `report/report.pdf`.
-The HTML works offline. Its filters select a single pollutant, scientific
-case, offer rule, constraint and nutrient management payment. A new
-experiment writes ordinary studies to `inputs/`, completed studies to
-`runs/` and the combined review to `report/`. The worker count limits
-concurrent studies and defaults to one.
+The preparation command writes inputs in `inputs/`. The loop saves
+completed studies under `runs/` and requests standard replication reports
+for the budget studies. The ledger command reconciles the results in
+`report/`. Start with `report/primary_tp.csv` for the paired phosphorus
+comparison. To change the experiment, replace `--all-programs` in the
+preparation command with one of the options below.
 
 | Option | Comparison | Full annual evaluations |
 |---|---|---:|
@@ -28,17 +37,19 @@ concurrent studies and defaults to one.
 | `--nutrient-prices` | [Six payments for CPS 590](../demonstration/nutrient_prices.md) and six uniform alternatives | 4,608 |
 | `--all-programs` | [24 alternatives](../demonstration/programs.md) at three payments for CPS 590 | 9,216 |
 
-All modes publish the CSV tables. The expanded mode also produces the
-HTML, PDF, program summary and enrollment comparisons. For a shorter
-check add `--reduced` to a fresh run. It keeps both blocks, both
+All modes publish the CSV tables. The expanded mode adds a program
+summary and enrollment comparisons. For a shorter check add `--reduced`
+to the preparation command. It keeps both blocks, both
 inventories per block and both maps, using one response profile and
 one replicate per map. It uses a quarter of the evaluations above.
 
 To inspect or run individual YAML files with `basin-bmp-run` and
 `basin-bmp-report`, see [price preparation](price_inputs.md). For an
 existing complete `inputs/` and `runs/` tree with the parent budget
-reports, use `--report-only` to create a missing `report/`. It requires
-all four scientific cases and refuses to overwrite a report. The
+reports, run just the two ledger commands above. Reconciliation needs all
+four scientific cases and a fresh `report/` directory. Use `--holdout costs.csv`
+when creating a report to score independent cost records. Without those
+observations, validation stays pending. The
 [decision summaries](decision_metrics.md) can also read individual cases.
 
 ## Follow a phosphorus comparison
@@ -113,7 +124,7 @@ the pollutant and desired MCSE in kg/yr below. The example uses 10 kg/yr
 only to illustrate the command.
 
 ```bash
-python -m scripts.east_fork_economics outputs/fivemile_prices --plan TP 10 > outputs/tp_sizing.csv
+python -m examples.east_fork.tools.ledgers outputs/fivemile_prices --plan TP 10 > outputs/tp_sizing.csv
 ```
 
 For paired block standard deviation *s* and goal *e*, the projection
@@ -125,8 +136,14 @@ no guarantee of resolving a ranking.
 
 ## Compare against saved results
 
-The [archive check](../demonstration/archive_check.md) reconstructs
-the nine original TP gaps and 864 public ratios from the saved-offer
-experiment. Historical offers and newly generated fields can differ.
+Place the three original [Cost 06 ZIPs](../demonstration/archive_check.md)
+in `archives/`. Reconstruct the nine original TP gaps and 864 public ratios
+from the saved-offer experiment with the following command.
+
+```bash
+python -m examples.east_fork.tools.archive cost outputs/check --archives archives
+```
+
+Historical offers and newly generated fields can differ.
 Report each estimate with its own block count and uncertainty. Never
 pool the two experiments.

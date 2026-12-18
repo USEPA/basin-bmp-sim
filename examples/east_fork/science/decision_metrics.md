@@ -9,7 +9,7 @@ root after installation.
 ```bash
 basin-bmp-run examples/east_fork/science/decisions/study_stochastic.yaml outputs/budget/stochastic
 basin-bmp-report outputs/budget/stochastic
-python -m scripts.east_fork_decision_metrics outputs/metrics_one --budget outputs/budget --cases stochastic
+python -m examples.east_fork.tools.decisions outputs/metrics_one --budget outputs/budget --cases stochastic
 ```
 
 To include all 24 programs, complete the remaining budget studies and the
@@ -18,20 +18,30 @@ Supply one set of runs per price. For example, the following command
 combines the four budget studies with the 16 inventory-specific studies.
 
 ```bash
-python -m scripts.east_fork_decision_metrics outputs/metrics --budget outputs/budget --enrollment outputs/fivemile_enrollment
+python -m examples.east_fork.tools.decisions outputs/metrics --budget outputs/budget --enrollment outputs/fivemile_inputs/runs
 ```
 
 Use `--budget-usd` for a different public cap. It must match the amount
 used to generate each capped inventory. Changing this analysis option alone
 cannot re-enroll fields. Use a fresh output directory each time.
 
-## Read the three outputs
+## Read the decision tables
 
 | Output | What to look for |
 |---|---|
 | `block_metrics.csv` | One row per case, independent block, strategy and pollutant. Compare the target, affordable and joint fractions within the same row. |
 | `estimates.csv` | One mean and Monte Carlo standard error (MCSE) per program or paired contrast. A blank right-hand strategy identifies a single program. |
 | `<case>.json` | Framework replication estimates including baseline, scenario, change, per-block means and sample standard deviations in their original sign convention. |
+
+With all four cases and the enrollment studies, the command also writes
+`scores.csv` for practice rankings, ties and regret, `pairs.csv` for
+practice contrasts, and `precision.csv` for changes in each contrast
+between consecutive cases. In `variance_shares.csv` each component's
+mean variance across blocks is divided by the sum of those means. A zero
+total leaves the shares undefined. The 24-program analysis includes
+`enrollment.csv` for targeting rules and prior-use exclusions. Trace
+each observation through `evaluations.csv` using the block, inventory,
+parameter set, replicate, pollutant and run manifest hash.
 
 In the CSVs, avoided mass equals baseline minus scenario. For paired rows,
 **positive favors the left practice**. The native JSON and parent study

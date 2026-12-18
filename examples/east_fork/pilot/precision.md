@@ -97,10 +97,12 @@ weather years would require an additional experiment.
 
 ### Plan a precision check
 
-The [decision review](../demonstration/decisions.md) automates independent
-repeats for paired practice comparisons. It checks the sum of the
-framework variance components against the observed population variance
-and checks the within-map plan spread against the retained draws.
+The [four decision cases](../science/decision_metrics.md) use independent
+replication blocks. In the [24-program comparison](../workflows.md),
+pool the inventory-specific runs inside each block before estimating
+variance. The paired analysis checks the framework variance components
+against the observed population variance and checks the within-map plan
+spread against the retained draws.
 
 The default run reports descriptive results. To assess Monte Carlo error
 for a particular decision, choose a tolerance in kg/yr or percentage
@@ -128,7 +130,7 @@ field and unit delivery. The design does not use the simulated load
 map to admit fields. Under those assumptions the expected TP reduction
 per enrolled hectare is the product of three quantities.
 
-1. The [scaled input curve](../../../scripts/east_fork_framework_inputs.py)
+1. The [scaled input curve](../tools/delivery.py)
    has a mean of 1.3 kg TP/ha/yr.
 2. Failure probability averages 0.15. A failed placement retains one
    quarter of its signed effect. The expected multiplier is
@@ -160,7 +162,7 @@ susceptibility, response and failure. Under this design, changing pathway
 variability or sharing rates among neighbors can change the spread and
 the winning practice on a given draw while preserving expected benefits.
 
-This arithmetic checks the [paired experiment](../demonstration/decisions.md).
+This arithmetic checks the [paired experiment](../science/decision_metrics.md).
 All reported simulations come from the annual evaluator. Distinct
 prices under a common budget change enrolled hectares. Dependence
 between loading and treatment, multiple practices, varying delivery or

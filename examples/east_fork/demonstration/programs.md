@@ -7,9 +7,8 @@ alternatives overlap. Compare them side by side and never add them up.
 
 Start with the [nine budget programs](../equal_budget/readme.md) or run
 the [framework comparison](../science/economics.md) with `--all-programs`
-for the full grid and offline report. Use the commands below to build a
-short preview or extend a decision review. Both workflows use the
-framework's `BMPStrategy` for new enrollment.
+for the full grid and retained result tables. The framework's
+`BMPStrategy` generates new enrollment.
 
 ## The 24 alternatives
 
@@ -34,47 +33,30 @@ a smaller field farther down the list.
 
 ## Run and verify
 
-From the repository root with an installed package, choose fresh folders.
-For a one-draw check of the full program grid, run
+From the repository root with the package installed, choose a fresh
+directory. Prepare all three price schedules and preview enrollment.
 
 ```bash
-python -m scripts.east_fork_cost_comparison outputs/program_preview --all-programs --study-workers 2
-python -m scripts.east_fork_cost_comparison outputs/program_preview --verify
+python -m examples.east_fork.tools.prices outputs/programs/inputs --all-programs --plans-only
 ```
 
-For a repeated comparison, use a complete [decision review](decisions.md)
-with framework-generated enrollment. For the combined demonstration,
-point to its `decisions` subdirectory. To prepare a new source with
-eight independent blocks, run
+Review `inputs/plans/accounting.csv` and the analytical price screen.
+The preview performs no annual evaluations. To continue, run every row
+of `inputs/studies.tsv` as shown in the [workflow guide](../workflows.md),
+using `outputs/programs` as the experiment root. This design uses 60
+native studies and 9,216 annual evaluations.
 
 ```bash
-python -m scripts.east_fork_decisions outputs/choices --all-strategies --seed 12701 --blocks 8 --inventories 2 --landscapes 2 --parameters 2 --replicates 2 --study-workers 2
+python -m examples.east_fork.tools.ledgers outputs/programs
+python -m examples.east_fork.tools.ledgers outputs/programs --verify
 ```
 
-Then check enrollment and run the three schedules.
-
-```bash
-python -m scripts.east_fork_cost_comparison outputs/enrollment --from-review outputs/choices --all-programs --plans-only
-python -m scripts.east_fork_cost_comparison outputs/programs --from-review outputs/choices --all-programs --study-workers 2
-python -m scripts.east_fork_cost_comparison outputs/programs --verify
-```
-
-The first command checks the field orders and costs without new annual runs.
-Its annual file has headers only. The second runs the packaged evaluator
-for the comparison. Both read the original review. A compact summary
-lacks the required physical inventories.
-
-The comparison also accepts a new six-program review. It checks
-the original prices, selected fields, prior-use draws and seeds,
-then generates all 24 county programs using those settings. A complete
-24-program county reference with scenario 370 can be reused directly.
-The manifest records the original `source_design` and the county `design`
-separately. The two share their budget, acreage cap and scientific draws.
-
-Historical reviews based on custom field priorities support replay
-of their original inventories and [read-only checks](archive_check.md).
-They cannot supply new enrollment to this comparison. Keep results
-from the two selection methods separate.
+The archived launcher could expand a six-program review into a
+24-program county reference using the same budget, acreage cap and
+scientific draws. It stored the original `source_design` and county
+`design` separately. Historical reviews based on custom field priorities
+support replay of the original inventories and [read-only checks](archive_check.md).
+Keep historical and freshly generated estimates separate.
 
 ## Which prices change?
 
@@ -94,6 +76,17 @@ must stay within it. Matched area and prior-use alternatives act as
 checks on changes outside the intended comparison.
 
 ## Read the outputs
+
+For the current experiment, start in `report/`. Compare
+`fixed_treatment.csv` with `reenrollment.csv`, then use `practice_gaps.csv`
+and `primary_tp.csv` for paired effects. Keep `annual.csv.gz` and
+`block_means.csv` for independent checks. The analytical price screen is
+under `inputs/plans/` when prepared with `--plans-only`.
+
+### Historical file guide
+
+The archived Cost 06a comparison used these names and shared results
+across schedules when treatments and draws were identical.
 
 - Start with `programs.csv`. Each row summarizes the re-enrolled plans
   for one schedule, rule, limit and practice. `exhausted_eligible`
@@ -126,4 +119,4 @@ checks on changes outside the intended comparison.
 Use the saved annual results to [check ranking uncertainty and plan
 a fresh run](cost_precision.md). The analysis separates the gap between
 practices from the effect of changing a payment.
-Field-level paired checks are in the [diagnostic test](../../../scripts/test_east_fork_price_pairing.py).
+Field-level paired checks are in the [diagnostic test](../tests/test_prices.py).

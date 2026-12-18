@@ -8,22 +8,32 @@ below provide independent checks on retained results.
 
 ## Run the example
 
-From the repository root after installation, choose a fresh destination.
+Use the [published studies](../science/wetland/readme.md) directly.
+For example, run the variable-contact case from the repository root.
 
 ```bash
-python -m scripts.east_fork_wetland outputs/east_fork_wetland
+basin-bmp-run examples/east_fork/science/wetland/fivemile/study_variable.yaml outputs/wetland_variable
+basin-bmp-report outputs/wetland_variable --diagnostics
 ```
 
-Open `outputs/east_fork_wetland/index.html` or `wetland.pdf`. The
-[full demo](readme.md) places the same review in its `wetland` folder.
-Four landscape draws with root seed 901 give a short check. Increase
-`--landscapes` for more paired draws and use `--seed` for an independent
-repeat. The physical inventory stays fixed. To rerun one saved case,
-keep its whole inputs directory together.
+For the full set of mass ledgers or a different seed, prepare all ten
+studies in a fresh directory.
 
 ```bash
-basin-bmp-run outputs/east_fork_wetland/inputs/study_variable.yaml outputs/wetland_replay
+python -m examples.east_fork.tools.cases wetland outputs/pools --landscapes 4 --seed 901
 ```
+
+Run each row of `outputs/pools/studies.csv` using the [batch instructions](../workflows.md).
+Keep the inputs together. Then check the paired results.
+
+```bash
+python -m examples.east_fork.tools.cases wetland outputs/pools --collect
+```
+
+Inspect `paired_contact.csv` for the six contact assumptions. Increase
+`--landscapes` during preparation for more paired draws and use `--seed`
+for an independent repeat. The physical inventory stays fixed.
+The custom `wetland.pdf` and `index.html` belong to archived demonstrations.
 
 ## First check four hectares by hand
 
@@ -52,7 +62,7 @@ its baseline while the wetland still costs money.
 
 ## Then trace seven whole parcels in Fivemile
 
-The [network check](../../../scripts/east_fork_wetland_network.py)
+The [network check](../tools/contact.py)
 traces every contributor to parcel 1374 through the full statistical
 [control](../statistical/deterministic/parcels.gpkg) before screening the
 result. It verifies the six internal links and the original outgoing
@@ -87,7 +97,8 @@ $11,715.99 per pool acre, or $69,453.51 once for the connected wetland.
 The estimate excludes other works, operation, maintenance and land.
 Use `--scenario 12` for earthwork alone or `--scenario 1` for dense
 planting. Use `--legacy-costs` to reproduce the earlier $52,778.33.
-All three options retain the same four contributing parcels.
+Use the same pricing flag during preparation and collection. All three
+options retain the same four contributing parcels.
 
 ## Change only contact
 
@@ -111,8 +122,8 @@ count bypass twice.
 | `full` | One |
 
 The half, beta and variable cases target the same mean,
-since 0.8 × 0.625 = 0.5. The report divides summed exposed TN by summed
-eligible TN across maps. A few maps can yield quite different shares.
+since 0.8 × 0.625 = 0.5. The paired table divides summed exposed TN by
+summed eligible TN across maps. A few maps can yield quite different shares.
 A difference between the two random cases also reflects differences in
 the positive distributions. Neither case is a forecast of bypass frequency.
 These long-term scenarios leave bypassed mass in the residual load. The
@@ -128,7 +139,7 @@ unchanged. No whole-basin percentage follows from this exercise.
 
 ## Audit the retained results
 
-Each network has the same five CSVs. Find the four fixed-contact checks
+Each network has five mass and site tables plus `installation.csv` for the booked pool. Find the four fixed-contact checks
 under `benchmark/`. The Fivemile example adds both random contact cases.
 Use the exact landscape seed as an integer or text when joining files.
 
@@ -141,9 +152,9 @@ Use the exact landscape seed as an integer or text when joining files.
 | `outcomes.csv` | Subtract scenario export from baseline export. Verify zero change above the host and apply downstream delivery once. The inventory cost repeats across rows and must be counted once. |
 
 The original detailed records remain in each case's `runs/wetland`
-folder. The [runner](../../../scripts/east_fork_wetland.py) rejects a
+folder. The [collector](../tools/contact.py) rejects a
 change in contributors, cost, inventory, paired loads or mass balance
-before publishing the review.
+before publishing the paired table.
 
 ## What evidence would support a local estimate?
 

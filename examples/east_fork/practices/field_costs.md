@@ -17,26 +17,27 @@ budget program and 1,400 acres per matched program. The second command
 checks the input schedule and hashes of the saved tables.
 
 ```bash
-python -m scripts.east_fork_field_costs outputs/services --draws 8192
-python -m scripts.east_fork_field_costs outputs/services --verify
+python -m examples.east_fork.tools.field_costs outputs/services --draws 8192
+python -m examples.east_fork.tools.field_costs outputs/services --verify
 ```
 
 To price the six uniform alternatives in every block and inventory of
-a completed [funding comparison](../science/economics.md), supply the
+a [completed funding comparison](../workflows.md), supply the
 directory containing `inputs/`, `runs/` and `report/`.
 
 ```bash
-python -m scripts.east_fork_field_costs outputs/service_review --from-review outputs/fivemile_prices --draws 8192
+python -m examples.east_fork.tools.field_costs outputs/service_review --from-review outputs/fivemile_prices --draws 8192
 ```
 
-The [runner](../../../scripts/east_fork_field_costs.py) verifies the
+The [field budget tool](../tools/field_costs.py) verifies the
 completed studies and joins the county enrollment ledger to the actual
 inventories. It reads a single scientific case because each plan is
 identical across the four cases. Each inventory counts once.
 
-For a [saved decision review](../demonstration/decisions.md), give
+For a [historical decision review](../demonstration/decisions.md), give
 `--from-review` the directory with the original manifest and block
-directories. The example keeps the exact booked fields and prices, even
+directories. A table-only summary lacks the booked inventories.
+The example keeps the exact booked fields and prices, even
 when the historical payment schedule was statewide. No offers are redrawn.
 To compare new county enrollments, use the funding comparison above.
 
@@ -97,10 +98,10 @@ the management case matching the actual baseline. No probabilities are
 assigned to alternative management choices.
 
 ```bash
-python -m scripts.east_fork_field_costs outputs/farm_check --farm my_farm.json
+python -m examples.east_fork.tools.field_costs outputs/farm_check --farm my_farm.json
 ```
 
-The [annual calculations](../../../scripts/east_fork_field_budget.py)
+The [annual calculations](../tools/field_costs.py)
 use straight-line allocations for one-time outlays. Benefiting acres and
 years describe the farm that incurred each cost. They can differ from
 the acres in the simulated program. All per-acre changes use the sign
@@ -142,7 +143,7 @@ variance of that difference.
 
 [Ohio State University Extension, Ohio Farm Custom Rates 2026](https://bpb-us-w2.wpmucdn.com/u.osu.edu/dist/9/29991/files/2026/06/Ohio-Farm-Custom-Rate-Summary-2026-June-29.pdf)
 reports service charges on pages 3, 4 and 9. See the [six survey rows](service_rates.csv)
-and [sampling code](../../../scripts/east_fork_service_quotes.py).
+and [sampling code](../tools/field_costs.py).
 For arithmetic mean m and standard deviation d in USD/ac, lognormal
 log-variance is ln(1 + d²/m²) and log-mean is ln(m) less half that
 variance. The gamma alternative uses shape (m/d)² and scale d²/m.
