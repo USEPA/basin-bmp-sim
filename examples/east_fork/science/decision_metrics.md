@@ -27,7 +27,7 @@ cannot re-enroll fields. Use a fresh output directory each time.
 
 ## Check both nutrient targets
 
-The [EF-10 studies](attainment/readme.md) use the installed commands to
+The [EF-10 studies](../fivemile/attainment/readme.md) use the installed commands to
 compare three payment rates for nutrient management under each offer rule.
 Keep the existing per-evaluation target and cost summaries here. EF-10
 also tests TN and TP together after averaging transient outcomes for

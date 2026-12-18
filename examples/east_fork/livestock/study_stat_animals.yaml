@@ -1,0 +1,10 @@
+schema_version: 1
+evaluation: ../data/sources/evaluation_stat_animals.yaml
+strategies:
+  - name: untreated
+    strategy: ../data/sources/strategy_stat.yaml
+execution:
+  retention: detailed
+  workers: 1
+analysis:
+  analysis_mode: records

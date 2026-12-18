@@ -22,7 +22,7 @@ python -m examples.east_fork.tools.field_costs outputs/services --verify
 ```
 
 To price the six uniform alternatives in every block and inventory of
-a [completed funding comparison](../workflows.md), supply the
+a [completed funding comparison](../research/workflows.md), supply the
 directory containing `inputs/`, `runs/` and `report/`.
 
 ```bash
@@ -34,7 +34,7 @@ completed studies and joins the county enrollment ledger to the actual
 inventories. It reads a single scientific case because each plan is
 identical across the four cases. Each inventory counts once.
 
-For a [historical decision review](../demonstration/decisions.md), give
+For a [historical decision review](../research/demonstration/decisions.md), give
 `--from-review` the directory with the original manifest and block
 directories. A table-only summary lacks the booked inventories.
 The example keeps the exact booked fields and prices, even

@@ -63,5 +63,5 @@ Without `--pairs`, preparation uses 24 draws per strategy,
 disk space. Keep the checkout that the prepared studies reference.
 Use `--legacy-costs` for archived expected rates on new draws, or add
 `--replay path/to/inventories.json` to the preparation command to retain
-the original placements and booked costs. See the [two-revision procedure](../../verification.md)
+the original placements and booked costs. See the [two-revision procedure](../../research/verification.md)
 for the decision thresholds, matching rules and historical price options.

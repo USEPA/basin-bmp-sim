@@ -19,7 +19,7 @@ After [installation](../../../readme.md#install), choose a fresh directory
 and run from the repository root. All inputs are local. The following
 PowerShell commands prepare 21 ordinary studies, run them through the
 framework and check the retained records before calculating contrasts.
-See [workflows](../workflows.md) for the other study groups.
+See [workflows](../research/workflows.md) for the other study groups.
 
 ```powershell
 $root = "outputs/east_fork_practices"
@@ -39,7 +39,7 @@ This standalone ten-host study defaults to `statewide_standard` to preserve
 the historical comparison below. For a separate comparison, choose
 `county_standard` or `county_hu` with `--payment-schedule` during preparation. Check
 `inputs/pricing.json` for the [rates](costs.md) used in each run. The
-[Fivemile pilot](../pilot/readme.md#choose-prices-and-limits) defaults
+[Fivemile pilot](../research/pilot/readme.md#choose-prices-and-limits) defaults
 to `county_standard`.
 
 Start with `benefits.csv` for the three ten-unit studies. The

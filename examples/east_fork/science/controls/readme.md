@@ -63,5 +63,5 @@ that fraction. TN and TSS remain unchanged between these paired cases.
 The fixed and regional parcel packages and nominal response table come
 from the archived Fivemile pathway review (East Fork 03). They preserve
 the physical crop units used by the [enrollment study](../../equal_budget/enrollment.md).
-See the [pilot assumptions](../../pilot/readme.md#can-pathway-shares-reverse-a-ranking)
-and [susceptibility rationale](../../pilot/readme.md#nutrient-management-and-shallow-phosphorus).
+See the [pilot assumptions](../../research/pilot/readme.md#can-pathway-shares-reverse-a-ranking)
+and [susceptibility rationale](../../research/pilot/readme.md#nutrient-management-and-shallow-phosphorus).

@@ -30,9 +30,9 @@ of fields enrolled by 590 without changing its response coefficients.
 
 | Preparation option | Payment and funding assumptions | Programs per schedule |
 |---|---|---:|
-| Default | [Six funding cases](../demonstration/funding.md), including higher assistance, a coverage target and gross cost stress | 6 |
-| `--nutrient-prices` | [Six nutrient management payments](../demonstration/nutrient_prices.md) with county payments for the other two practices | 6 |
-| `--all-programs` | [Three schedules](../demonstration/programs.md) with 590 payments of $25.22, $28.64 and $33.14 per acre | 24 |
+| Default | [Six funding cases](../research/demonstration/funding.md), including higher assistance, a coverage target and gross cost stress | 6 |
+| `--nutrient-prices` | [Six nutrient management payments](../research/demonstration/nutrient_prices.md) with county payments for the other two practices | 6 |
+| `--all-programs` | [Three schedules](../research/demonstration/programs.md) with 590 payments of $25.22, $28.64 and $33.14 per acre | 24 |
 
 Use either flag on its own. Add `--cases susceptible` to prepare one
 science case or list any subset of `stochastic combined clustered susceptible`.
@@ -97,6 +97,6 @@ synthetic-only treatment and $32.07/ac resource benchmark.
 A fixed-treatment ledger asks what it costs to pay for the original
 fields under the alternative schedule. The studies here answer how many
 fields a fresh program can afford. Use the signed avoided export of the
-re-enrolled plans for [cost per kilogram](../demonstration/cost_report.md).
+re-enrolled plans for [cost per kilogram](../research/demonstration/cost_report.md).
 The archived offer experiment used different selection rules. Keep
 those historical and fresh results separate.

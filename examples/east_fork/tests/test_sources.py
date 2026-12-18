@@ -48,9 +48,11 @@ WATER_POLLUTANTS = ("tn", "tp", "tss")
 
 ROOT = Path(__file__).resolve().parents[1] / "plet_rusle"
 
-STUDIES = records_ROOT / "science/sources"
-
 CASES = ("stat", "stat_animals", "plet", "plet_animals", "managed")
+STUDIES = {
+    case: records_ROOT / ("science/sources" if case == "managed" else "livestock") / f"study_{case}.yaml"
+    for case in CASES
+}
 
 
 @dataclass
@@ -582,7 +584,7 @@ def _untreated(case, output):
     Baseline
         Saved annual metrics, diagnostic tables and physical input metadata.
     """
-    run_study(STUDIES / f"study_{case}.yaml", output)
+    run_study(STUDIES[case], output)
     run = load_retained_stream_results(output / "runs/untreated")
     record, = run.records
     tables = record["diagnostics"]["tables"]
@@ -591,7 +593,9 @@ def _untreated(case, output):
     areas = {row["pid"]: row["area_ha"] for row in run.strategy["parcels"]}
 
     # The independent accounting checks need the original delivery and feedlot assumptions.
-    path = STUDIES / run.configuration["input_files"]["model_config"]
+    study = STUDIES[case]
+    evaluation = study.parent / yaml.safe_load(study.read_bytes())["evaluation"]
+    path = evaluation.parent / run.configuration["input_files"]["model_config"]
     cfg = read_config(path)
     parcels = (path.parent / cfg["parcels"]).resolve()
     with closing(sqlite3.connect(parcels.as_uri() + "?mode=ro", uri=True)) as db:
@@ -887,7 +891,7 @@ def test_retained_source_studies(report):
         folder = report / "studies" / case
         plan, _ = load_completed_study(folder)
         assert plan["execution"]["retention"] == "detailed"
-        assert (folder / "study.yaml").read_bytes() == (STUDIES / f"study_{case}.yaml").read_bytes()
+        assert (folder / "study.yaml").read_bytes() == STUDIES[case].read_bytes()
         assert yaml.safe_load((folder / "analysis.yaml").read_text(encoding="utf-8"))["analysis_mode"] == "records"
         result = load_retained_stream_results(folder / "runs/untreated")
         assert result.configuration["factory"] == "basin_bmp_sim.science.annual.evaluator:create_evaluator"

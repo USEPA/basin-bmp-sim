@@ -54,7 +54,7 @@ basis are available.
 The [cost comparison](../tools/structures.py) reads the booked schedule
 and measured dimensions from the retained inventory of each completed study.
 The seven comparison rows require no new annual evaluations. For a new
-booking, see [workflows](../workflows.md). During waterway or wetland
+booking, see [workflows](../research/workflows.md). During waterway or wetland
 preparation and collection, use the same `--scenario` number for that
 practice or use `--legacy-costs` for the [earlier components](legacy/deterministic.csv).
 The comparison still prices all seven FY 2025 alternatives. To change

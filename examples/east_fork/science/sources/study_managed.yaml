@@ -1,8 +1,8 @@
 schema_version: 1
-evaluation: evaluation_managed.yaml
+evaluation: ../../data/sources/evaluation_managed.yaml
 strategies:
   - name: untreated
-    strategy: strategy_stat.yaml
+    strategy: ../../data/sources/strategy_stat.yaml
 execution:
   retention: detailed
   workers: 1

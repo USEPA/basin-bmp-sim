@@ -1,0 +1,15 @@
+# Where the studies get their inputs
+
+Each study resolves its paths relative to the YAML file that declares them.
+Keep the East Fork directory together when using the short examples.
+
+| Study | Inputs |
+|---|---|
+| [Watershed](../watershed/study.yaml) | The [preview evaluation](../watershed/evaluation.yaml) uses the original [stochastic formulation](../statistical/stochastic/formulation.yaml) and its local parcel, cost and response data. |
+| [Fivemile](../fivemile/study.yaml) | Three existing [strategies](../science/strategies/) use the [equal-budget evaluation](../equal_budget/evaluation.yaml), crop units and [payments](../equal_budget/payments.csv). |
+| [Livestock](../livestock/readme.md) | The [shared source inputs](sources/) reference the fixed statistical and PLET/RUSLE data. The separate [managed case](../science/sources/study_managed.yaml) uses the same statistical strategy with a [modified parcel input](sources/managed_parcels.gpkg). |
+
+The [decision register](../evidence/decision_register.csv) identifies
+assumptions and supporting sources. The [input manifest](../demonstration/inputs.csv)
+and [baseline files](../evidence/baseline_files.csv) retain the original paths
+for reproducibility. No external data assembly is required for the four runs.

@@ -9,8 +9,8 @@ missing. Actual capacity could be greater than zero.
 
 Run from the repository root after [installation](../../../readme.md#install).
 Choose a new output directory each time. The calculations use local files.
-For the narrower crop-unit and tile screens, see the [pilot design](../pilot/land.md)
-and [workflows](../workflows.md).
+For the narrower crop-unit and tile screens, see the [pilot design](../research/pilot/land.md)
+and [workflows](../research/workflows.md).
 
 ```bash
 python -m examples.east_fork.tools.land outputs/east_fork_landscape
@@ -137,7 +137,7 @@ avoid subtracting prior management twice.
 ## D05–D07 · What the outlet and HUC totals cover
 
 The [landscape script](../tools/land.py) uses
-[deterministic PLET/RUSLE inputs](../plet_rusle/deterministic/) as the
+[deterministic PLET/RUSLE inputs](../plet_rusle/deterministic) as the
 spatial reference. The [baseline inventory](../evidence/baseline_files.csv)
 identifies the exact files. `domain.gpkg`, `huc_parameters.gpkg` and
 `parcels.gpkg` define the polygons. All overlays use WGS 84 / UTM zone 17N

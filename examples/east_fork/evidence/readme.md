@@ -38,7 +38,7 @@ individual evaluations. In the decision studies a replicate resamples
 placement outcomes while preserving the field map, practice effects
 and failure probability. Average these replicates within each cell to
 estimate expected performance under those assumptions. The
-[EF-10 design](../science/attainment/readme.md) isolates each plan in a
+[EF-10 design](../fivemile/attainment/readme.md) isolates each plan in a
 block so its parameter-set means provide those averages. Reliability
 across weather years is a separate question (E8).
 
@@ -70,7 +70,7 @@ noise. Use matched experiments to isolate individual mechanisms.
 Compare paired differences and ranking changes under explicit area or cost
 constraints. Set a decision-relevant precision goal before the full run.
 Preserve shared draws and complete replicate blocks when estimating
-[Monte Carlo error](../monte_carlo.md). Increasing replicates alone cannot
+[Monte Carlo error](../research/monte_carlo.md). Increasing replicates alone cannot
 resolve uncertainty in a mean sampled just a few times.
 
 ## From design questions to results
@@ -95,7 +95,7 @@ guide points to the actual inputs. E8 is future work.
 
 ## What the controls actually vary
 
-The [four study designs](../verification.md#published-designs) have seven
+The [four study designs](../research/verification.md#published-designs) have seven
 strategies and 3,021 evaluations in total. Generation uses base seed 42 and
 evaluation uses 901. Deterministic science still permits different placements.
 Each pair reports annual export at outlet 1. The stored `change` is scenario
@@ -114,7 +114,7 @@ minus baseline, so a benefit of at least 100 kg/yr corresponds to
   Conditional variation in loading or response remains mixed. The
   Fivemile decision studies share practice effects through a
   response seed and field rates through a landscape seed.
-- The [matched field experiment](../verification.md#matched-field-experiment)
+- The [matched field experiment](../research/verification.md#matched-field-experiment)
   uses 24 common host draws, three single-practice alternatives and six
   scientific cases, or 432 evaluations per revision. It fixes failure at zero.
   The separate [delivery check](../delivery.md#deterministic-checks) reuses
@@ -136,10 +136,10 @@ reliability or farm participation.
 | PLET/RUSLE, deterministic | 20 | 3/3 | 0/3 |
 | PLET/RUSLE, stochastic | 20 | 12/12 | 0/12 |
 
-Use the [three short published controls](../studies.md) to check these
+Use the [three short published controls](../docs/watershed_reference.md#choose-a-study) to check these
 counts. To reconstruct the decisions from individual records, stage copies
 with detailed retention, then run each row of `studies.csv` using the
-[batch instructions](../workflows.md). Provide the same subset when
+[batch instructions](../research/workflows.md). Provide the same subset when
 collecting the results.
 
 ```bash
@@ -211,7 +211,7 @@ and the original SWAT endpoint before deriving any local removal fraction.
 For the same hectare, both [fixed](../statistical/deterministic/bmp_cost.csv)
 and [stochastic](../statistical/stochastic/bmp_cost.csv) studies use
 $83.80/ac divided by 0.40468564224 ha/ac, or about $207.07/ha. The
-[archived components](../verification.md#reproduce-the-earlier-cost-tables)
+[archived components](../research/verification.md#reproduce-the-earlier-cost-tables)
 gave $95/ha in the fixed case and $163.30/ha in expectation. That comparison
 changed the center of the cost distribution as well as its spread.
 
@@ -245,7 +245,7 @@ benchmark is common to both scientific parameterizations.
 
 ## D24–D27 · How much can we learn from a paired pilot?
 
-The [Fivemile pilot](../pilot/readme.md) uses the framework's
+The [Fivemile pilot](../research/pilot/readme.md) uses the framework's
 `BMPStrategy` to generate new enrollment. It saves those inventories
 for replay across its scientific cases. Replaying a plan preserves
 the fields. Count the plan once when measuring enrollment variation.
@@ -283,7 +283,7 @@ block differences determine the Monte Carlo standard error for each row.
 These results provide an illustration of precision with one degree of
 freedom. They cannot establish a robust policy ranking.
 
-The [original cost review](../demonstration/archive_check.md) used eight
+The [original cost review](../research/demonstration/archive_check.md) used eight
 blocks and saved offers. Removing prior users from an existing queue
 preserves the order of the remaining offers. Drawing from the eligible
 pool can change that order even under the same seed. Check old results
@@ -322,4 +322,4 @@ YAML in the baseline inventory. Hash all other bytes as supplied. A difference c
 the affected inputs with their decisions. Even an equivalent GeoPackage
 rebuild can change file bytes. Keep experimental alternatives outside these
 control directories. The check runs offline and cannot establish the quality
-of an external source. For model reruns use the [verification commands](../verification.md).
+of an external source. For model reruns use the [verification commands](../research/verification.md).

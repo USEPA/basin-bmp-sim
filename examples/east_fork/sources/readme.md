@@ -19,7 +19,7 @@ After [installation](../../../readme.md#install), run any of the
 root. This example evaluates the statistical background without operations.
 
 ```bash
-basin-bmp-run examples/east_fork/science/sources/study_stat.yaml outputs/source_stat
+basin-bmp-run examples/east_fork/livestock/study_stat.yaml outputs/source_stat
 basin-bmp-report --diagnostics outputs/source_stat
 ```
 
@@ -33,7 +33,7 @@ python -m pytest examples/east_fork/tests/test_sources.py
 The tests run each published study through the framework and reconstruct
 the water, rainfall, sediment and livestock balances from the detailed
 records. The tables discussed below are test artifacts. See the
-[workflow guide](../workflows.md#sources-matched-inventories-and-delivery)
+[workflow guide](../research/workflows.md#sources-matched-inventories-and-delivery)
 for how to keep them. Start with `source_balance.csv` for all five cases.
 Use `land_classes.csv` for differences between land classes and
 `managed_comparison.csv` for the managed surface sensitivities.
@@ -122,7 +122,7 @@ The pooled case increases modeled annual TN by 13,997.64 kg and TP by
 watershed. `managed_comparison.csv` shows the four independent substitutions
 by arithmetic. The [managed study](../science/sources/study_managed.yaml)
 runs the pooled substitution using the [prepared statistical
-formulation](../science/sources/formulation_managed.yaml). The package uses
+formulation](../data/sources/formulation_managed.yaml). The package uses
 explicit pathways and excludes illustrative animal operations. Treat this
 as a baseline sensitivity only. Existing management would need to be
 reconciled with eligibility before using the package for new placements.

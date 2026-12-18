@@ -21,7 +21,7 @@ python -m examples.east_fork.tools.cases transport outputs/transport
 
 Preparation writes 10 whole-host and 24 statistical crop study definitions.
 Run each row of `outputs/transport/studies.csv` with `basin-bmp-run`.
-Use the [batch instructions](../workflows.md#sources-matched-inventories-and-delivery)
+Use the [batch instructions](../research/workflows.md#sources-matched-inventories-and-delivery)
 with `root=outputs/transport`. The framework retains inventories, paired
 values, placement effects and diagnostics under `whole/` and
 `crop_studies/runs/`. Keep the input and output directories in place.

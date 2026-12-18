@@ -54,7 +54,7 @@ The scenario descriptions determine which operations the comparison can represen
   The model keeps the same loads and response assumptions for a given field.
 
 Brown and Clermont list identical payments for these designs. The
-[pilot](../pilot/readme.md#choose-prices-and-limits) assumes all treated
+[pilot](../research/pilot/readme.md#choose-prices-and-limits) assumes all treated
 acres qualify at one selected rate. The historically underserved (HU)
 schedule describes an [eligibility category](https://www.nrcs.usda.gov/getting-assistance/payment-schedules)
 (S47). Use it as a separate scenario. Check the applicable county,
@@ -87,7 +87,7 @@ by treated hectares. Count each practice once on its treatment area, even
 when reporting several pollutants. Repricing leaves the locations and
 responses fixed. Replanning under a binding budget can also change
 the selected fields. Compare `fixed_treatment.csv` with `reenrollment.csv`
-in the [funding workflow](../workflows.md) to separate the two effects.
+in the [funding workflow](../research/workflows.md) to separate the two effects.
 
 The historical ten-unit study uses `statewide_standard` and scenario 370.
 Per-hectare values below are rounded independently.
@@ -101,7 +101,7 @@ Per-hectare values below are rounded independently.
 - `legacy_fixed` sums the [original components](legacy/deterministic.csv),
   each at its stochastic fifth percentile. `legacy_mean` integrates the
   [archived curves](legacy/stochastic.csv) and adds their expectations.
-  Both support [historical comparisons](../verification.md).
+  Both support [historical comparisons](../research/verification.md).
   Their price year and payer split are unresolved, so payment and residual stay empty.
 - `fy25_unassisted` sets the public payment to zero.
   `fy25_eqip` assigns the scheduled payment to the program.

@@ -62,7 +62,7 @@ $11,715.99 per pool acre. The 2.399 ha Fivemile pool costs $69,453.51 once.
 The four contributing parcels cover 45.85 ha. The gross estimate excludes
 land, maintenance and additional structures.
 
-To rebuild the two networks, follow the [wetland workflow](../../workflows.md).
+To rebuild the two networks, follow the [wetland workflow](../../research/workflows.md).
 The collector checks route contributions at all three outlets and records
 the disconnected branch separately. Check the candidate flow paths again
 if the geography changes.

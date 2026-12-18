@@ -482,13 +482,32 @@ def test_evidence_covers_all_design_decisions():
         assert f"D{i:02} ·" in evidence
 
 
-def test_published_study_index():
-    """Bind the runnable list to all published inputs and reproduce the evaluation counts."""
-    rows = _rows(EXAMPLE / "studies.csv")
+def test_published_study_index(tmp_path):
+    """Preflight the four examples and check both catalogs against the study files.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Fresh output paths for the framework's study preparation.
+    """
+    primary = _rows(EXAMPLE / "studies.csv")
+    assert [(r["scope"], r["study"], int(r["evaluations"])) for r in primary] == [
+        ("watershed", "examples/east_fork/watershed/study.yaml", 36),
+        ("fivemile", "examples/east_fork/fivemile/study.yaml", 48),
+        ("livestock", "examples/east_fork/livestock/study_stat.yaml", 1),
+        ("livestock", "examples/east_fork/livestock/study_stat_animals.yaml", 1),
+    ]
+    for row in primary:
+        _, _, plan, assets, _ = prepare_study(ROOT / row["study"], tmp_path / row["output"])
+        assert len(plan["strategies"]) == int(row["strategies"])
+        if row["scope"] == "livestock":
+            assert ("evaluation:animal_operations" in assets) == row["study"].endswith("_animals.yaml")
+
+    rows = primary + _rows(EXAMPLE / "research/studies.csv")
     paths = {ROOT / r["study"] for r in rows}
     assert paths == set(EXAMPLE.rglob("study*.yaml"))
-    assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 65
-    assert sum(r["retention"] == "detailed" for r in rows) == 61
+    assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 67
+    assert sum(r["retention"] == "detailed" for r in rows) == 62
     counts = Counter()
     for row in rows:
         source = ROOT / row["study"]
@@ -526,7 +545,7 @@ def test_nutrient_attainment_design(tmp_path):
     tmp_path : pathlib.Path
         Unused output paths for native study preflight.
     """
-    folder = EXAMPLE / "science/attainment"
+    folder = EXAMPLE / "fivemile/attainment"
     inputs = yaml.safe_load((folder / "evaluation.yaml").read_bytes())
     base = yaml.safe_load((EXAMPLE / "equal_budget/evaluation.yaml").read_bytes())
     assert inputs["targets"] == base["targets"][:2]
@@ -638,7 +657,7 @@ def test_factorial_studies(tmp_path):
     tmp_path : pathlib.Path
         Fresh destinations for study preflight.
     """
-    folder = EXAMPLE / "science/factorial"
+    folder = EXAMPLE / "fivemile/factorial"
     rows = _rows(folder / "contrasts.csv")
     expected = {f"L{a}P{b}E{c}" for a, b, c in product((0, 1), repeat=3)}
     assert len(rows) == 8 and {row["case"] for row in rows} == expected
@@ -665,10 +684,10 @@ def test_factorial_studies(tmp_path):
         model = yaml.safe_load((folder / evaluation["input_files"]["model_config"]).read_bytes())
         load, pathway, exposure = bits
         control = "variable" if exposure else "half"
-        rule = yaml.safe_load((folder.parent / f"controls/formulation_{control}.yaml").read_bytes())["bmp_exposure"]
+        rule = yaml.safe_load((EXAMPLE / f"science/controls/formulation_{control}.yaml").read_bytes())["bmp_exposure"]
         expected_model = dict(reference, bmp_exposure=rule)
         if not load:
-            expected_model["parcels"] = "../controls/parcels_fixed.gpkg"
+            expected_model["parcels"] = "../../science/controls/parcels_fixed.gpkg"
         if pathway:
             expected_model["pathway_uncertainty"] = uncertainty
         assert model == expected_model

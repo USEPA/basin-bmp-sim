@@ -72,24 +72,23 @@ The example's input files have distinct roles:
 | `evaluation.yaml` | The model to call, its scientific inputs, reported quantities and units, parameter sets, replicates and targets. |
 | `formulation.yaml` | The bundled annual model's equations, process options and input datasets. Other scientific models can use their own input formats. |
 
-See the [configuration guide](docs/study_execution.md#configuration-roles) for how these files connect. The [East Fork tutorial](examples/east_fork/readme.md) includes four water-quality configurations and a larger 3,000-evaluation experiment. The [independent tutorial](examples/independent/readme.md) uses a two-parcel recharge example and compares fixed deterministic, parameter-perturbed deterministic and stochastic responses on the same saved inventories.
+See the [configuration guide](docs/study_execution.md#configuration-roles) for how these files connect. The [East Fork tutorial](examples/east_fork/readme.md) starts with a 36-evaluation watershed preview and links to the full 3,000-evaluation experiment. The [independent tutorial](examples/independent/readme.md) uses a two-parcel recharge example and compares fixed deterministic, parameter-perturbed deterministic and stochastic responses on the same saved inventories.
 
 ### Explore the East Fork planning demonstration
 
-Compare no-till, cover crops and nutrient management under equal public
-funding on the 309 Fivemile crop units. After installation, run the nine
-budget programs from the repository root.
+The [four short runs](examples/east_fork/studies.md) demonstrate watershed
+uncertainty, Fivemile Creek enrollment and livestock source accounting in
+86 annual evaluations. For example, compare no-till, cover crops and
+nutrient management under the same $87,990 budget on 309 Fivemile crop units.
 
 ```bash
-basin-bmp-run examples/east_fork/equal_budget/study.yaml outputs/fivemile_budget
-basin-bmp-report outputs/fivemile_budget
+basin-bmp-run examples/east_fork/fivemile/study.yaml outputs/east_fork/fivemile
+basin-bmp-report outputs/east_fork/fivemile
 ```
 
-The [study list](examples/east_fork/studies.md) covers all 65 published
-designs. The [optional workflows](examples/east_fork/workflows.md) explain
-how to prepare new draws, check evidence and compare payments or practices
-across studies. See the [evidence review](examples/east_fork/demonstration/evidence.md)
-before interpreting crop-source changes as watershed benefits.
+See the [research guide](examples/east_fork/research/readme.md) for larger
+studies and the [evidence review](examples/east_fork/demonstration/evidence.md)
+for the limits of transferring crop-source results to the watershed.
 
 ## Framework guides
 
@@ -118,7 +117,7 @@ The two bundled formulations estimate annual pollutant loads from parcels and at
 - **Statistical formulation:** uses supplied pollutant export rates or their distributions, BMP efficiency assumptions and parcel-to-outlet delivery coefficients.
 - **PLET/RUSLE formulation:** uses annual runoff and infiltration calculations based on the Pollutant Load Estimation Tool (PLET), pollutant concentrations and applicable Revised Universal Soil Loss Equation (RUSLE) erosion calculations.
 
-These implementations demonstrate how the framework can support different scientific representations. Application-specific input preparation and scientific evaluation are needed for their use in a watershed. Their supported parameter settings, stochastic inputs and limitations are documented below. Both run through the same fixed-inventory evaluator. Optional scientific diagnostics retain detailed tables and the actual sequence of modeled BMP effects. Set `diagnostics: true` in the evaluation definition and keep detailed records to inspect parcel loads, BMP effects and animal/manure accounting through the same result-analysis tools. The [East Fork diagnostic walkthrough](examples/east_fork/readme.md#inspect-scientific-tables-and-actual-ordered-effects) gives a small runnable example.
+These implementations demonstrate how the framework can support different scientific representations. Application-specific input preparation and scientific evaluation are needed for their use in a watershed. Their supported parameter settings, stochastic inputs and limitations are documented below. Both run through the same fixed-inventory evaluator. Optional scientific diagnostics retain detailed tables and the actual sequence of modeled BMP effects. Set `diagnostics: true` in the evaluation definition and keep detailed records to inspect parcel loads, BMP effects and animal/manure accounting through the same result-analysis tools. The [East Fork diagnostic walkthrough](examples/east_fork/docs/watershed_reference.md#inspect-scientific-tables-and-actual-ordered-effects) gives a small runnable example.
 
 | Guide | Scope |
 |---|---|

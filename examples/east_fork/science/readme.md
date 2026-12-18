@@ -6,7 +6,7 @@ The installed framework generates the inventories, evaluates them with
 the packaged statistical annual model and reports the results. Each
 study has one evaluation definition. A case can be run on its own.
 
-The [reproduction guide](verification.md) connects the experiment
+The [reproduction guide](../research/reproduction.md) connects the experiment
 matrix to the study commands, enrollment inputs and retained results.
 
 Use the [funding and decision comparison](economics.md) for the complete
@@ -21,7 +21,7 @@ and [connected wetland](wetland/readme.md) track contact, bypass and
 removal. Each uses its own scientific assumptions and reporting domain.
 
 For a matched comparison of all eight combinations of field loads, nutrient
-pathways and shallow TP susceptibility, run the [EF-08 factorial studies](factorial/readme.md).
+pathways and shallow TP susceptibility, run the [EF-08 factorial studies](../fivemile/factorial/readme.md).
 
 ## Four paired decision cases
 
@@ -53,7 +53,7 @@ the [equal-budget formulation](../equal_budget/formulation.yaml). Its
 first block reproduces that study. Susceptibility has a 20% chance of
 zero, otherwise a beta draw with mean 0.625 and concentration 12. Only
 CPS 590 TP should change from the clustered case. See the
-[scientific rationale](../demonstration/decisions.md#what-changes-across-the-four-cases).
+[scientific rationale](../research/demonstration/decisions.md#what-changes-across-the-four-cases).
 The four cases have no assigned probabilities.
 
 Each program has its own $87,990 public cap. The nine [strategy files](strategies)
@@ -149,7 +149,7 @@ count would reuse obsolete acreage limits and eligibility lists.
 
 The archived [first](../equal_budget/prior_use.csv) and
 [second](decisions/prior_use_block_2.csv) sets of flags are the complements
-of the corresponding available ID lists in the [24-program review](../demonstration/programs.md)
+of the corresponding available ID lists in the [24-program review](../research/demonstration/programs.md)
 (Cost 06a, `review/offers.csv.gz`). These are hypothetical histories.
 The generator redraws from eligible fields, so the prior-use contrast
 includes the change in offer order. For a different block count, supply

@@ -30,7 +30,7 @@ python -m examples.east_fork.tools.cases balance outputs/balance
 ```
 
 Run each row of `outputs/balance/studies.csv` with `basin-bmp-run` using
-the [batch instructions](workflows.md#sources-matched-inventories-and-delivery).
+the [batch instructions](research/workflows.md#sources-matched-inventories-and-delivery).
 Both paths in each row are relative to `outputs/balance`. After all six
 runs finish, reconcile the 18 pollutant results and inspect one case.
 
