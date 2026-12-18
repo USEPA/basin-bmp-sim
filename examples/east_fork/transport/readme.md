@@ -301,6 +301,10 @@ boundaries before resolving the discrepancy. CLC appears twice, and
 partial watersheds need particular care. Records used for tuning that
 model cannot independently validate it.
 
+The [Fivemile monitoring study](../monitoring/readme.md) pairs the
+2012 Blue Sky Park Road samples by date and shows how a provisional
+reporting boundary changes the estimated benefits of cover crops.
+
 For a monitoring comparison match contributing area, reporting period,
 flow, constituent form, laboratory methods and high-flow coverage. Keep
 independent sites or years for evaluation. Use [source guide](../evidence/source_guide.csv)

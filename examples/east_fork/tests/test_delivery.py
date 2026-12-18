@@ -306,6 +306,91 @@ def test_field_geometry_and_stations(report):
                                [11650.59651, 9182.57932], atol=.01)
 
 
+def test_monitoring_evidence_and_groups():
+    """Keep observed chemistry separate from the provisional crop memberships."""
+    root = STAT.parents[1]
+    folder = root / "data/monitoring"
+    sites = pd.read_csv(folder / "stations.csv", dtype=str).set_index("key")
+    assert pd.isna(sites.at["headwater", "ohio_id"])
+    assert sites.at["blue_sky_upper", "ohio_id"] == "301895"
+    assert sites.at["blue_sky_lower", "ohio_id"] == "M04S49"
+    assert sites.at["blue_sky_lower", "ord_id"] == "FVC"
+    assert sites.at["blue_sky_lower", "datum"] == "NAD27"
+    samples = pd.read_csv(folder / "chemistry_2012.csv")
+    tp = samples.pivot(index="date", columns="ohio_id", values="tp_mg_l")
+    assert tp.shape == (6, 2) and (tp["301895"] < tp["M04S49"]).all()
+    assert tp.median().to_dict() == pytest.approx({"301895": .3705, "M04S49": .437})
+    assert samples.nox_qualifier.eq("<").sum() == 1
+    assert samples.tss_qualifier.eq("<").sum() == 7
+
+    package = folder / "reporting.gpkg"
+    with closing(sqlite3.connect(package.as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("ATTACH DATABASE ? AS source", ((STAT / "parcels.gpkg").as_uri() + "?mode=ro",))
+        db.execute("ATTACH DATABASE ? AS crop", ((root / "equal_budget/parcels.gpkg").as_uri() + "?mode=ro",))
+        for table in ("parcels", "input_pollutant_load_rate"):
+            assert db.execute(f"SELECT * FROM main.{table} ORDER BY pid").fetchall() == db.execute(
+                f"SELECT * FROM crop.{table} ORDER BY pid"
+            ).fetchall()
+        assert not db.execute("SELECT 1 FROM sqlite_master WHERE name='outlet_stats'").fetchall()
+        groups = {}
+        for pid, oid in db.execute("SELECT pid, oid FROM parcel_outlets"):
+            groups.setdefault(oid, set()).add(pid)
+        for label, node in (("upper", 2331), ("middle", 2361), ("lower", 1500)):
+            # Follow all parent links before restricting membership to the crop footprint.
+            rows = db.execute("""
+                WITH RECURSIVE upstream(pid) AS (
+                    SELECT ? UNION SELECT d.pid FROM source.parcel_down d
+                    JOIN upstream u ON d.pid_down = u.pid
+                )
+                SELECT pid FROM upstream JOIN crop.parcels USING(pid)
+            """, (node,))
+            assert groups[label] == {pid for pid, in rows}
+        assert groups["upper"] < groups["middle"] < groups["lower"] < groups["all_crops"]
+        assert groups["added_middle"] == groups["middle"] - groups["upper"]
+        assert groups["added_lower"] == groups["lower"] - groups["middle"]
+        assert groups["other_crops"] == groups["all_crops"] - groups["lower"]
+        assert groups["all_crops"] == {pid for pid, in db.execute("SELECT pid FROM main.parcels")}
+        assert groups["lower"] == {pid for pid, in db.execute("SELECT pid FROM lower_340 WHERE cps=340")}
+    assert [len(groups[k]) for k in ("upper", "middle", "lower", "all_crops")] == [35, 61, 75, 309]
+
+
+def test_monitoring_source_accounting(tmp_path):
+    """Check overlapping boundaries, shared draws and the restricted cover crop program.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Fresh comparison output directory.
+    """
+    out = tmp_path / "monitoring"
+    root = STAT.parents[1]
+    run_study(root / "monitoring/study.yaml", out)
+    package = root / "data/monitoring/reporting.gpkg"
+    with closing(sqlite3.connect(package.as_uri() + "?mode=ro", uri=True)) as db:
+        eligible = {str(pid) for pid, in db.execute("SELECT pid FROM lower_340")}
+    paired = {}
+    for name in ("uniform_budget_329", "uniform_budget_340", "uniform_budget_590", "lower_only_340"):
+        result = load_retained_stream_results(out / "runs" / name)
+        assert len(result.records) == 16
+        for plan in result.inventories.values():
+            assert plan["stop_reason"] == "budget_limit" and plan["total_cost_usd"] <= 87990
+            if name == "lower_only_340":
+                assert {p["pid"] for p in plan["placements"]} <= eligible
+        for record in result.records:
+            for metric, values in record["values"].items():
+                for loc, value in values.items():
+                    key = (record["evaluation_seed"], metric, loc)
+                    assert value["baseline"] == paired.setdefault(key, value["baseline"])
+                for q in ("baseline", "scenario", "change"):
+                    for a, b, total in (("upper", "added_middle", "middle"),
+                                        ("middle", "added_lower", "lower"),
+                                        ("lower", "other_crops", "all_crops")):
+                        assert values[a][q] + values[b][q] == pytest.approx(values[total][q], abs=1e-7)
+                if name == "lower_only_340":
+                    assert abs(values["other_crops"]["change"]) < 1e-9
+    assert len(paired) == 16 * 3 * 7
+
+
 def test_pathway_and_delivery_experiments(report):
     """Verify the signed response, contrasted areas and separate reporting boundaries.
 

@@ -45,6 +45,7 @@ To compare single practices with a mixed program, try the
 whether the apparent benefit of targeting persists across independent draws.
 
 - How does targeting change enrollment? Try the [nine budget programs](../equal_budget/readme.md).
+- Where do benefits occur? Compare [nested crop groups and Fivemile monitoring records](../monitoring/readme.md).
 - What changes on identical land or after excluding prior users? See [enrollment](../equal_budget/enrollment.md).
 - Which assumptions affect rankings? Compare the [paired cases](../science/readme.md) or [eight uncertainty combinations](factorial/readme.md).
 - How often does one plan meet both nutrient targets? See [joint attainment](attainment/readme.md).

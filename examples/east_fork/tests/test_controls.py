@@ -506,8 +506,8 @@ def test_published_study_index(tmp_path):
     rows = primary + _rows(EXAMPLE / "research/studies.csv")
     paths = {ROOT / r["study"] for r in rows}
     assert paths == set(EXAMPLE.rglob("study*.yaml"))
-    assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 80
-    assert sum(r["retention"] == "detailed" for r in rows) == 75
+    assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 81
+    assert sum(r["retention"] == "detailed" for r in rows) == 76
     counts = Counter()
     for row in rows:
         source = ROOT / row["study"]
@@ -536,6 +536,7 @@ def test_published_study_index(tmp_path):
     assert counts["afo_treatment"] == counts["afo_recovery"] == 4
     assert counts["afo_coverage"] == 96
     assert counts["afo_inventory"] == 80
+    assert counts["monitoring"] == 64
     assert counts["watershed_uncertainty"] == 100
     assert counts["attainment"] == 1920
     assert counts["controls"] == 69 and counts["original"] == 3021

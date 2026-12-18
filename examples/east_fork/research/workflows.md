@@ -1,6 +1,6 @@
 # Optional East Fork workflows
 
-The [four introductory studies](../studies.md) and [76 optional studies](studies.csv) run with the installed
+The [four introductory studies](../studies.md) and [77 optional studies](studies.csv) run with the installed
 framework. Use these tools only for new designs, independent checks or
 comparisons that span multiple studies. Work at the repository root after
 installation. The commands write inputs or inspect verified results.

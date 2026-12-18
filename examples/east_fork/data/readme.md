@@ -13,6 +13,7 @@ For the expanded [watershed experiments](../watershed/uncertainty.md),
 see [adoption, load groups, prices and delivery](watershed/readme.md).
 The [Fivemile program comparison](../fivemile/decisions.md) adds
 [mixed offers and two prior-use scenarios](fivemile/readme.md).
+The [monitoring study](../monitoring/readme.md) adds [crop groups and stream samples](monitoring/readme.md).
 The [livestock BMP studies](../livestock/treatment.md) isolate animal
 sources using [five teaching parcels and fixed treatment sites](livestock/readme.md).
 
