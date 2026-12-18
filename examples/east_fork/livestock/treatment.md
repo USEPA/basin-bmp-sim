@@ -58,6 +58,10 @@ effect of field treatment on the extra manure.
 
 ## AFO-5 · What if the program misses an operation?
 
+This comparison varies which sites receive treatment. To see what
+happens when a herd is missing from the source inventory itself, use
+the [separate inventory comparison](inventory.md).
+
 ```bash
 basin-bmp-run examples/east_fork/livestock/study_coverage.yaml outputs/east_fork/livestock_coverage
 basin-bmp-report --diagnostics outputs/east_fork/livestock_coverage

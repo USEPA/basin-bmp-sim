@@ -43,7 +43,7 @@ operation input. [recovery.gpkg](recovery.gpkg) adds
 The model applies that fraction to the uncollected remainder. Separate
 inputs for runoff treatment and recovery allow the two effects to be tested.
 
-## Incomplete inventory and uncertainty
+## Treatment coverage and uncertainty
 
 [coverage.gpkg](coverage.gpkg) adds `AFO_EXTRA` on 6, with its own field
 as the explicit receiver. The second original operation keeps its host
@@ -71,6 +71,10 @@ profile and failure probability (5–25%) for each parameter set. Animal
 inputs, handling, receivers, recovery and failure events can vary by
 replicate. The ranges around the teaching values are sensitivity assumptions.
 They have no calibration to surveyed operations.
+
+The [missing-herd studies](../../livestock/inventory.md) reuse these
+treatment plans and the same scientific seeds. They change the extra
+herd's inputs and report its receiving parcel separately.
 
 ## Limits of the local inventory
 

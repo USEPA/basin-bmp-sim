@@ -1,0 +1,13 @@
+# Run the three inventory studies in their catalog directories first.
+schema_version: 1
+analysis_mode: records
+strategies:
+  - {name: omitted_combined, results_dir: ../../../outputs/east_fork/livestock_inventory_omitted/runs/combined}
+  - {name: small_combined, results_dir: ../../../outputs/east_fork/livestock_inventory_small/runs/combined}
+  - {name: small_all_sites, results_dir: ../../../outputs/east_fork/livestock_inventory_small/runs/all_sites}
+  - {name: large_combined, results_dir: ../../../outputs/east_fork/livestock_inventory_large/runs/combined}
+  - {name: large_all_sites, results_dir: ../../../outputs/east_fork/livestock_inventory_large/runs/all_sites}
+# Both annual loads must meet illustrative limits in the same evaluation.
+targets:
+  - {name: total_TN_limit, metric: TN_export, location: total, quantity: scenario, operator: '<=', threshold: 140}
+  - {name: total_TP_limit, metric: TP_export, location: total, quantity: scenario, operator: '<=', threshold: 35}

@@ -1,0 +1,21 @@
+schema_version: 1
+evaluation_base_seed: 1234
+factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
+input_files:
+  model_config: formulation_large.yaml
+parameters: {feedlot_practice_codes: [313]}
+diagnostics: true
+metrics:
+  - {name: TN_export, unit: kg/yr, spatial_support: outlet, location_ids: [total, field_6], temporal_support: annual, paired_baseline: true}
+  - {name: TP_export, unit: kg/yr, spatial_support: outlet, location_ids: [total, field_6], temporal_support: annual, paired_baseline: true}
+  - {name: TSS_export, unit: kg/yr, spatial_support: outlet, location_ids: [total, field_6], temporal_support: annual, paired_baseline: true}
+experiment:
+  parameter_sets: 4
+  replicates: 4
+  parameter_draws:
+    response_seed: {classification: epistemic, distribution: seed}
+    bmp_fail_rate: {classification: epistemic, distribution: uniform, low: 0.05, high: 0.25}
+# A local check for increases in the receiving parcel's contribution.
+targets:
+  - {name: no_local_TN_increase, metric: TN_export, location: field_6, quantity: change, operator: '<=', threshold: 0}
+  - {name: no_local_TP_increase, metric: TP_export, location: field_6, quantity: change, operator: '<=', threshold: 0}

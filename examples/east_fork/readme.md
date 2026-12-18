@@ -46,6 +46,6 @@ portable configurations retain their original inputs.
 - [Watershed uncertainty](watershed/uncertainty.md) with fixed-plan, fixed-science and model comparisons
 - [Fivemile program comparison](fivemile/decisions.md) with mixed practices, prior use, matched land and a check on targeting
 - [Fivemile uncertainty interactions](fivemile/factorial/readme.md) and [joint nutrient targets](fivemile/attainment/readme.md)
-- [Livestock BMPs](livestock/treatment.md) at facilities and on receiving fields, including missing operations
+- [Livestock BMPs](livestock/treatment.md) at facilities and on receiving fields, and [sensitivity to missing herds](livestock/inventory.md)
 - [Input locations](data/readme.md), [scientific evidence](evidence/readme.md) and [interpretation limits](demonstration/evidence.md)
 - [Optional studies and previous experiments](research/readme.md)

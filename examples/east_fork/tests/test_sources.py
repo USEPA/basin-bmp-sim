@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import sqlite3
 from collections import defaultdict
@@ -20,6 +21,7 @@ from basin_bmp_sim.common.io import read_config
 from basin_bmp_sim.common.random_streams import experiment_evaluation_seed
 from basin_bmp_sim.config.annual.geopackage_schema import GPKG_DELIVERY_RATIO_TABLES
 from basin_bmp_sim.config.study import prepare_study
+from basin_bmp_sim.execution.analyze_inventory import analyze_strategies
 from basin_bmp_sim.execution.study import run_study
 from basin_bmp_sim.outputs.inventory_sources import load_inventory_source
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
@@ -992,6 +994,71 @@ def test_livestock_programs(tmp_path, case):
                     assert point["baseline"] == pytest.approx(baseline, abs=1e-9)
     assert (len(assignments) > 1) == coverage
     assert len({seed for seed, *_ in paired}) == (16 if coverage else 1)
+
+
+def test_missing_herd_and_shared_receiver(tmp_path):
+    """Separate omission of one herd from omission of its receiving parcel.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Fresh study and combined report destinations.
+    """
+    source = records_ROOT / "livestock"
+    analysis = tmp_path / "examples/east_fork/livestock/inventory_analysis.yaml"
+    analysis.parent.mkdir(parents=True)
+    shutil.copyfile(source / analysis.name, analysis)
+    shared, inventories, production = {}, {}, {}
+    passes = {}
+    for case, head in (("omitted", 0), ("small", 15), ("large", 28)):
+        out = tmp_path / "outputs/east_fork" / f"livestock_inventory_{case}"
+        run_study(source / f"study_inventory_{case}.yaml", out)
+        for plan in (["combined", "all_sites"] if head else ["combined"]):
+            run = load_retained_stream_results(out / "runs" / plan)
+            assert len(run.records) == 16
+            assert run.inventories == inventories.setdefault(plan, run.inventories)
+            local_increases = successes = 0
+            for r in run.records:
+                seed = r["evaluation_seed"]
+                t = r["diagnostics"]["tables"]
+                locations = t["afo_manure_assignments"]
+                assert locations == shared.setdefault((seed, "assignment"), locations)
+                budgets = {b["afo_id"]: b for b in t["afo_operation_budgets"]}
+                extra = budgets["AFO_EXTRA"]
+                tn, tp = (r["values"][p + "_export"] for p in ("TN", "TP"))
+                successes += tn["total"]["scenario"] <= 140 and tp["total"]["scenario"] <= 35
+                local_increases += tn["field_6"]["change"] > 0 or tp["field_6"]["change"] > 0
+                for pol, values in (("tn", tn), ("tp", tp)):
+                    mass = extra[f"{pol}_produced_kg"]
+                    if head:
+                        assert mass / head == pytest.approx(production.setdefault((seed, pol), mass / head))
+                    else:
+                        assert mass == 0
+                    for boundary, when in (("baseline", "baseline"), ("scenario", "final")):
+                        local = fsum(b[f"{when}_{part}_surface_kg_yr"] for b in t["afo_load_components"]
+                                     if b["pid"] == "6" and b["pollutant"] == pol.upper()
+                                     for part in ("direct_feedlot", "manure_field"))
+                        assert values["field_6"][boundary] == pytest.approx(local, abs=1e-9)
+                        prefix = "" if boundary == "baseline" else "final_"
+                        total = fsum(b[f"{prefix}{pol}_{part}_kg"] for b in budgets.values()
+                                     for part in ("direct_runoff", "exported"))
+                        assert values["total"][boundary] == pytest.approx(total, abs=1e-9)
+                    if plan == "combined":
+                        # Only the extra herd's own release disappears when it is omitted.
+                        missing = extra[f"{pol}_direct_runoff_kg"] + extra[f"{pol}_exported_kg"]
+                        for point in ("total", "field_6"):
+                            key = (seed, pol, point)
+                            ref = shared.setdefault(key, values[point])
+                            for quantity in ("baseline", "scenario"):
+                                delta = values[point][quantity] - ref[quantity]
+                                assert delta == pytest.approx(missing, abs=1e-9)
+            assert local_increases == (7 if plan == "combined" else 0)
+            passes[f"{case}_{plan}"] = successes
+    assert len(production) == 32
+    report = analyze_strategies(analysis, tmp_path / "decision_report.json")
+    results = json.loads(report.read_text(encoding="utf-8"))["strategies"]
+    assert {s["name"]: s["decisions"]["all_targets"]["attained"] for s in results} == passes
+    assert passes["omitted_combined"] > passes["small_combined"] > passes["large_combined"]
 
 
 def test_annual_export_and_animal_displacement(report):
