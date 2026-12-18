@@ -1,7 +1,7 @@
 # Optional East Fork research
 
 Use the [four introductory runs](../studies.md) for the demonstration.
-The [research catalog](studies.csv) lists 70 additional studies. Choose
+The [research catalog](studies.csv) lists 73 additional studies. Choose
 a question below and run only the relevant rows. Each row gives a
 repository-relative study, a suggested fresh output path and an evaluation count.
 
@@ -12,6 +12,7 @@ repository-relative study, a suggested fresh output path and an evaluation count
 | How do [sources](../science/sources/readme.md), [mass balance](../delivery.md), [delivery](../science/transport/readme.md) and [matched plans](../science/matched/readme.md) affect estimates? | `sources`, `balance`, `transport`, `matched` | 14 |
 | Does [targeting or enrollment](../equal_budget/enrollment.md) change the practice comparison? | `enrollment` | 3 |
 | How do [mixed programs and targeting](../fivemile/decisions.md) perform across draws? | `fivemile_programs`, `fivemile_targeting` | 2 |
+| What changes with [facility treatment, manure recovery and incomplete inventories](../livestock/treatment.md)? | `afo_treatment`, `afo_recovery`, `afo_coverage` | 3 |
 | Which [assumptions](../science/controls/readme.md) matter for [paired decisions](../science/readme.md)? | `controls`, `decisions` | 13 |
 | How do loads, pathways and susceptibility interact on identical land? [EF-08](../fivemile/factorial/readme.md) | `factorial` | 8 |
 | How often does one plan meet both nutrient targets? [EF-10](../fivemile/attainment/readme.md) | `attainment` | 3 |
@@ -24,8 +25,8 @@ All 65 original studies remain available. Two untreated statistical source
 studies now form the [livestock pair](../livestock/readme.md) in the
 default list. The watershed and Fivemile introductions are smaller designs
 that reuse the original inputs. EF-08 and EF-10 are under `fivemile/`.
-The four livestock comparison studies are under `livestock/`. The fifth source
-study, for the managed crop area, remains in `science/sources/`.
+The four original animal-source controls and three optional BMP studies
+are under `livestock/`. The managed crop study remains in `science/sources/`.
 
 ## Run one comparison
 

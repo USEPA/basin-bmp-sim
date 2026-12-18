@@ -909,6 +909,91 @@ def test_retained_source_studies(report):
             assert ledger.at[(*labels, pol), "model_kg_yr"] == pytest.approx(point["baseline"], rel=1e-12)
 
 
+@pytest.mark.parametrize("case", ["treatment", "recovery", "coverage"])
+def test_livestock_programs(tmp_path, case):
+    """Reconcile animal sources, paired inputs and the actual treatment footprint.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Fresh output directory for the installed annual model.
+    case : str
+        Direct treatment, additional collection or incomplete coverage.
+    """
+    output = tmp_path / case
+    run_study(records_ROOT / "livestock" / f"study_{case}.yaml", output)
+    coverage = case == "coverage"
+    hosts = {"1": "AFO_DEMO_01", "3": "AFO_DEMO_02"}
+    receivers = {"1", "3", "4"}
+    plans = {"untreated": ({}, set()), "facilities": (hosts, set()),
+             "fields": ({}, receivers), "combined": (hosts, receivers)}
+    if coverage:
+        expanded = {**hosts, "6": "AFO_EXTRA"}
+        plans["combined_three_lots"] = (expanded, receivers)
+        plans["all_sites"] = (expanded, receivers | {"6"})
+    paired, failures, recoveries, assignments = {}, {}, {}, set()
+    for name, (lots, fields) in plans.items():
+        result = load_retained_stream_results(output / "runs" / name)
+        placements = result.inventories[1]["placements"]
+        assert len(placements) == len(lots) + len(fields)
+        assert {p["pid"]: p["feature_id"] for p in placements if p["cps"] == 313} == lots
+        assert {p["pid"] for p in placements if p["cps"] == 590} == fields
+        assert len(result.records) == (16 if coverage else 1)
+        for record in result.records:
+            seed = record["evaluation_seed"]
+            tables = record["diagnostics"]["tables"]
+            budgets = {b["afo_id"]: b for b in tables["afo_operation_budgets"]}
+            assert set(budgets) == set(hosts.values()) | ({"AFO_EXTRA"} if coverage else set())
+            allocation = {(r["afo_id"], r["receiving_pid"]) for r in tables["afo_manure_assignments"]}
+            if not coverage:
+                assert {pid for _, pid in allocation} == receivers
+            assignments.add(frozenset(allocation))
+            assert allocation == paired.setdefault((seed, "receivers"), allocation)
+            for bmp in tables["bmps"]:
+                key = (seed, bmp["pid"], bmp["cps"])
+                assert bmp["failed"] == failures.setdefault(key, bmp["failed"])
+            for effect in tables.get("afo_manure_bmp_effects", []):
+                fraction = effect["recovery_fraction"]
+                assert fraction == recoveries.setdefault((seed, effect["afo_id"]), fraction)
+            for op, b in budgets.items():
+                if op not in lots.values() or case == "treatment":
+                    assert b["final_collection_fraction"] == b["collection_fraction"]
+                elif case == "recovery":
+                    assert b["final_collection_fraction"] == pytest.approx(0.9)
+                else:
+                    assert b["collection_fraction"] < b["final_collection_fraction"] < 1
+            assert record["values"]["TSS_export"]["1"]["scenario"] == 0
+            for pol, direct, field in [("tn", .65, .30), ("tp", .60, .40)]:
+                point = record["values"][pol.upper() + "_export"]["1"]
+                for op, b in budgets.items():
+                    for item in ("produced", "applied", "direct_runoff", "exported"):
+                        v = b[f"{pol}_{item}_kg"]
+                        assert v == paired.setdefault((seed, op, pol, item), v)
+                    if op not in lots.values():
+                        assert b[f"final_{pol}_direct_runoff_kg"] == b[f"{pol}_direct_runoff_kg"]
+                    if op == "AFO_EXTRA" and "6" not in lots:
+                        assert b[f"final_{pol}_exported_kg"] == pytest.approx(b[f"{pol}_exported_kg"], abs=1e-10)
+                for prefix, quantity in (("", "baseline"), ("final_", "scenario")):
+                    mass = fsum(b[f"{prefix}{pol}_{part}_kg"] for b in budgets.values()
+                                for part in ("direct_runoff", "exported"))
+                    assert point[quantity] == pytest.approx(mass, abs=1e-9)
+                    assert all(abs(b[f"{prefix}{pol}_unexplained_kg"]) < 1e-9 for b in budgets.values())
+                if not coverage:
+                    # Both lots are supply limited. Recovery halves uncollected mass.
+                    recovery = case == "recovery" and bool(lots)
+                    lot_mass = fsum(b[f"{pol}_direct_runoff_kg"] for b in budgets.values())
+                    field_mass = fsum(b[f"{pol}_exported_kg"] for b in budgets.values())
+                    lot_mass *= (0.5 if recovery else 1) * (1 - direct if lots else 1)
+                    field_mass *= (0.9 / 0.8 if recovery else 1) * (1 - field if fields else 1)
+                    assert point["scenario"] == pytest.approx(lot_mass + field_mass)
+                    rate, retained, exported = (.34, .75, .05) if pol == "tn" else (.092, .95, .02)
+                    produced = (20 + 8) * 360 / 1000 * 365 * rate
+                    baseline = produced * (.2 + .8 * .9 * retained * exported)
+                    assert point["baseline"] == pytest.approx(baseline, abs=1e-9)
+    assert (len(assignments) > 1) == coverage
+    assert len({seed for seed, *_ in paired}) == (16 if coverage else 1)
+
+
 def test_annual_export_and_animal_displacement(report):
     """Compare absolute scales and both signs of animal displacement.
 

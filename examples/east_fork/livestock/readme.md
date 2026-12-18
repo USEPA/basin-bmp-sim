@@ -5,6 +5,10 @@ use the same 2,563 parcels, statistical model and unit delivery. Both
 strategies place zero BMPs. The comparison isolates the assumed animal
 sources before any treatment. It cannot estimate a facility BMP benefit.
 
+For a separate treatment comparison, go directly to [facility and field
+BMPs](treatment.md). It takes four evaluations to compare the untreated
+sources, waste storage, nutrient management and the two practices together.
+
 ## Compare the baselines
 
 Follow the [two run commands and their reports](../studies.md#livestock).
