@@ -25,7 +25,7 @@ from basin_bmp_sim.config.strategy import resolve_strategy
 from basin_bmp_sim.config.study import prepare_study
 from examples.east_fork.tools.archive import compare, grid, summarize
 from examples.east_fork.tools.rates import quantile_mean, resolve_pricing
-from examples.east_fork.tools.records import STUDIES, footprint
+from examples.east_fork.tools.records import STUDIES, footprint, huc_delivery
 from examples.east_fork.tools.structures import prices
 from examples.east_fork.tools.verify import (
     REQUIRED_RESULTS,
@@ -506,8 +506,8 @@ def test_published_study_index(tmp_path):
     rows = primary + _rows(EXAMPLE / "research/studies.csv")
     paths = {ROOT / r["study"] for r in rows}
     assert paths == set(EXAMPLE.rglob("study*.yaml"))
-    assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 67
-    assert sum(r["retention"] == "detailed" for r in rows) == 62
+    assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 72
+    assert sum(r["retention"] == "detailed" for r in rows) == 67
     counts = Counter()
     for row in rows:
         source = ROOT / row["study"]
@@ -532,9 +532,120 @@ def test_published_study_index(tmp_path):
         count = blocks * inventories * experiment.get("parameter_sets", 1) * experiment.get("replicates", 1)
         assert count == int(row["evaluations"]), source
         counts[row["scope"]] += count
+    assert counts["watershed_uncertainty"] == 100
     assert counts["attainment"] == 1920
     assert counts["controls"] == 69 and counts["original"] == 3021
     assert counts["factorial"] == 768
+
+
+def test_watershed_uncertainty_design(tmp_path):
+    """Keep the fixed plan, variable plans and two model controls comparable.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Unused destinations for native framework preflight.
+    """
+    folder = EXAMPLE / "watershed"
+    studies, evaluations = {}, {}
+    for case in ("implementation", "science", "combined", "plet", "delivery"):
+        path = folder / f"study_{case}.yaml"
+        _, _, plan, _, _ = prepare_study(path, tmp_path / case)
+        studies[case] = yaml.safe_load(path.read_bytes())["strategies"]
+        evaluations[case] = yaml.safe_load(Path(plan["evaluation"]).read_bytes())
+
+    combined = studies["combined"]
+    assert [row["name"] for row in combined] == ["mixed_100", "mixed_300", "cover_300"]
+    assert studies["implementation"][:3] == combined
+    assert studies["science"] == [combined[1]]
+    science = evaluations["science"]
+    assert science["experiment"].pop("inventory_ids") == [1]
+    assert science == evaluations["combined"]
+    experiment = science["experiment"]
+    assert (experiment["parameter_sets"], experiment["replicates"]) == (4, 2)
+    draws = experiment["parameter_draws"]
+    assert draws["landscape_seed"]["distribution"] == "crossed"
+    assert len(set(draws["landscape_seed"]["values"])) == 2
+    assert draws["response_seed"]["distribution"] == "seed"
+    assert evaluations["implementation"]["experiment"] == {"parameter_sets": 1, "replicates": 1}
+    assert evaluations["implementation"]["targets"] == science["targets"]
+
+    # Reassess the same completed runs, preserving targets and benefit units.
+    analysis = yaml.safe_load((folder / "analysis_700k.yaml").read_bytes())
+    main = yaml.safe_load((folder / "study_combined.yaml").read_bytes())["analysis"]
+    assert main["budget_usd"] == 600000
+    assert analysis["targets"] == science["targets"]
+    assert analysis["cost_effectiveness"] == main["cost_effectiveness"]
+    assert analysis["budget_usd"] == 700000 and analysis["analysis_mode"] == "records"
+    catalog = _rows(EXAMPLE / "research/studies.csv")
+    dest, = [r["output"] for r in catalog if r["study"].endswith("/watershed/study_combined.yaml")]
+    assert [(s["name"], (folder / s["results_dir"]).resolve()) for s in analysis["strategies"]] == [
+        (s["name"], ROOT / dest / "runs" / s["name"]) for s in combined
+    ]
+
+    # Only the cost table changes between these two strategies.
+    ref = yaml.safe_load((folder / "strategy_mixed_300.yaml").read_bytes())
+    shock = yaml.safe_load((folder / "strategy_price_up.yaml").read_bytes())
+    original = {int(r["cps"]): float(r["value"]) for r in _rows(folder / ref.pop("cost_table"))}
+    higher = {int(r["cps"]): float(r["value"]) for r in _rows(folder / shock.pop("cost_table"))}
+    assert ref == shock
+    assert higher == pytest.approx({cps: 1.1 * original[cps] for cps in (329, 340, 590)})
+
+    balance = EXAMPLE / "science/balance"
+    reference = yaml.safe_load((balance / "evaluation.yaml").read_bytes())
+    reference.pop("input_files")
+    strategy = yaml.safe_load((balance / "study.yaml").read_bytes())["strategies"][0]
+    for case in ("plet", "delivery"):
+        entry, = studies[case]
+        assert entry["name"] == strategy["name"]
+        assert (folder / entry["strategy"]).resolve() == (balance / strategy["strategy"]).resolve()
+        evaluations[case].pop("input_files")
+        assert evaluations[case] == reference
+
+
+def test_watershed_fields_and_delivery():
+    """Check adoption masks, shared rate distributions and the single erosion adjustment."""
+    data = EXAMPLE / "data/watershed"
+    variable = yaml.safe_load((EXAMPLE / "watershed/formulation_variable.yaml").read_bytes())
+    assert (EXAMPLE / "watershed" / variable["parcels"]).resolve() == data / "fields.gpkg"
+    assert variable["load_group_probability"] == 0.7
+    with closing(sqlite3.connect((data / "fields.gpkg").as_uri() + "?mode=ro", uri=True)) as db:
+        full = set(db.execute("SELECT pid,cps FROM field_eligibility_mixed"))
+        prior = set(db.execute("SELECT pid,cps FROM eligible_after_prior"))
+        willing = set(db.execute("SELECT pid,cps FROM eligible_participants"))
+        assert willing < prior < full
+        assert Counter(c for _, c in full) == {329: 2433, 340: 2433, 590: 2433}
+        assert Counter(c for _, c in prior) == {329: 957, 340: 2272, 590: 2433}
+        participants = {pid for pid, _ in willing}
+        assert len(participants) == 1234
+        assert willing == {(pid, cps) for pid, cps in prior if pid in participants}
+
+        base = EXAMPLE / "statistical/stochastic/parcels.gpkg"
+        db.execute("ATTACH DATABASE ? AS original", (base.as_uri() + "?mode=ro",))
+        columns = "pollutant,value,mean,sd,min,p05,p10,p25,p50,p75,p90,p95,max,units"
+        curves = set(db.execute(f"SELECT {columns} FROM original.input_pollutant_load_rate"))
+        assert set(db.execute(f"SELECT DISTINCT {columns} FROM input_pollutant_load_rate")) == curves
+        groups = db.execute(
+            "SELECT r.pid, r.pollutant, r.sample_group, h.huc_id FROM input_pollutant_load_rate r "
+            "JOIN original.parcel_huc h ON h.pid = r.pid"
+        ).fetchall()
+        assert len(groups) == 2563 * 3
+        assert len({g for _, _, g, _ in groups}) == 18 * 3
+        assert all(g == f"{h}:{pol}" for _, pol, g, h in groups)
+
+    ratios = huc_delivery()
+    with closing(sqlite3.connect((data / "delivery.gpkg").as_uri() + "?mode=ro", uri=True)) as db:
+        rows = db.execute(
+            "SELECT h.huc_id, l.value, s.value FROM parcel_huc h JOIN input_land_cover l USING(pid) "
+            "LEFT JOIN input_sediment_delivery_ratio s USING(pid)"
+        ).fetchall()
+        assert len(rows) == 2563 and sum(cover == "urban" for _, cover, _ in rows) == 24
+        assert db.execute("SELECT value FROM input_sediment_delivery_ratio WHERE pid IS NULL").fetchall() == [(1.,)]
+        for huc, cover, value in rows:
+            if cover == "urban":
+                assert value is None
+            else:
+                assert value == pytest.approx(ratios[huc]["delivery_ratio"])
 
 
 def test_nutrient_attainment_design(tmp_path):

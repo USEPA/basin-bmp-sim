@@ -1,5 +1,10 @@
 # How much can field placement and BMP performance change East Fork exports?
 
+For the full [watershed uncertainty experiment](uncertainty.md), start
+with the 72-evaluation combined study. It varies field plans, spatially
+shared loads, nutrient pathways, treatment exposure, performance and
+failure. The companion studies examine adoption, prices and delivery.
+
 Run this [36-evaluation preview](study.yaml) from the repository root after
 installation. Choose a fresh output directory.
 

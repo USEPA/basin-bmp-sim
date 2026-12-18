@@ -9,6 +9,9 @@ Keep the East Fork directory together when using the short examples.
 | [Fivemile](../fivemile/study.yaml) | Three existing [strategies](../science/strategies/) use the [equal-budget evaluation](../equal_budget/evaluation.yaml), crop units and [payments](../equal_budget/payments.csv). |
 | [Livestock](../livestock/readme.md) | The [shared source inputs](sources/) reference the fixed statistical and PLET/RUSLE data. The separate [managed case](../science/sources/study_managed.yaml) uses the same statistical strategy with a [modified parcel input](sources/managed_parcels.gpkg). |
 
+For the expanded [watershed experiments](../watershed/uncertainty.md),
+see [adoption, load groups, prices and delivery](watershed/readme.md).
+
 The [decision register](../evidence/decision_register.csv) identifies
 assumptions and supporting sources. The [input manifest](../demonstration/inputs.csv)
 and [baseline files](../evidence/baseline_files.csv) retain the original paths

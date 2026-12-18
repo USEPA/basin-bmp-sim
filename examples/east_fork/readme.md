@@ -43,6 +43,7 @@ portable configurations retain their original inputs.
 
 ## Go further
 
+- [Watershed uncertainty](watershed/uncertainty.md) with fixed-plan, fixed-science and model comparisons
 - [Fivemile uncertainty interactions](fivemile/factorial/readme.md) and [joint nutrient targets](fivemile/attainment/readme.md)
 - [Input locations](data/readme.md), [scientific evidence](evidence/readme.md) and [interpretation limits](demonstration/evidence.md)
 - [Optional studies and previous experiments](research/readme.md)

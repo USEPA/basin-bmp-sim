@@ -1,0 +1,37 @@
+# Use the same record keys and diagnostic settings as the statistical balance control.
+schema_version: 1
+factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
+evaluation_base_seed: 1234
+input_files:
+  model_config: formulation_delivery.yaml
+parameters:
+  feedlot_practice_codes:
+  - 313
+diagnostics: true
+experiment:
+  inventory_ids:
+  - 1
+  parameter_sets: 1
+  replicates: 1
+metrics:
+- name: TN_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true
+- name: TP_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true
+- name: TSS_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true

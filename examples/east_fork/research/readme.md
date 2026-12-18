@@ -1,12 +1,13 @@
 # Optional East Fork research
 
 Use the [four introductory runs](../studies.md) for the demonstration.
-The [research catalog](studies.csv) lists 63 additional studies. Choose
+The [research catalog](studies.csv) lists 68 additional studies. Choose
 a question below and run only the relevant rows. Each row gives a
 repository-relative study, a suggested fresh output path and an evaluation count.
 
 | Question | Catalog scope | Studies |
 |---|---|---:|
+| Which [watershed uncertainties](../watershed/uncertainty.md) affect the decision? EF-4 also uses the existing statistical balance control. | `watershed_uncertainty` | 5 |
 | How do [input assumptions and model formulations](../docs/watershed_reference.md) affect the watershed comparison? | `original` | 4 |
 | How do [sources](../science/sources/readme.md), [mass balance](../delivery.md), [delivery](../science/transport/readme.md) and [matched plans](../science/matched/readme.md) affect estimates? | `sources`, `balance`, `transport`, `matched` | 14 |
 | Does [targeting or enrollment](../equal_budget/enrollment.md) change the practice comparison? | `enrollment` | 3 |
@@ -15,7 +16,10 @@ repository-relative study, a suggested fresh output path and an evaluation count
 | How often does one plan meet both nutrient targets? [EF-10](../fivemile/attainment/readme.md) | `attainment` | 3 |
 | How much load reaches [treatment sites](../science/load_contact/readme.md), [waterways](../science/waterway/readme.md) and [wetlands](../science/wetland/readme.md)? | `load_contact`, `waterway`, `wetland` | 18 |
 
-All 65 earlier studies remain available. Two untreated statistical source
+The five new watershed runs total 100 evaluations. The existing balance
+control supplies EF-4's statistical reference. Count it once.
+
+All 65 original studies remain available. Two untreated statistical source
 studies now form the [livestock pair](../livestock/readme.md) in the
 default list. The watershed and Fivemile introductions are smaller designs
 that reuse the original inputs. EF-08 and EF-10 are under `fivemile/`.

@@ -1,0 +1,20 @@
+# Common seed and inventory IDs across the statistical experiments.
+schema_version: 1
+base_seed: 42
+n_realizations: 3
+parcel_source:
+  path: ../data/watershed/fields.gpkg
+  parcel_table: parcels
+  domain_path: ../statistical/stochastic/domain.gpkg
+  weight_table: input_selection_weight
+  downstream_table: parcel_down
+  eligibility_table: field_eligibility_mixed
+cost_table: ../statistical/stochastic/bmp_cost.csv
+max_placements: 300
+practices:
+- cps: 340
+  weight: 1
+- cps: 329
+  weight: 1
+- cps: 590
+  weight: 1
