@@ -482,8 +482,8 @@ def test_evidence_covers_all_design_decisions():
         assert f"D{i:02} ·" in evidence
 
 
-def test_published_study_index(tmp_path):
-    """Preflight the four examples and check both catalogs against the study files.
+def test_run_guide(tmp_path):
+    """Match the documented commands and input boundaries to the two catalogs.
 
     Parameters
     ----------
@@ -497,13 +497,32 @@ def test_published_study_index(tmp_path):
         ("livestock", "examples/east_fork/livestock/study_stat.yaml", 1),
         ("livestock", "examples/east_fork/livestock/study_stat_animals.yaml", 1),
     ]
-    for row in primary:
+    by_study = {r["study"]: r for r in _rows(EXAMPLE / "research/studies.csv")}
+    comparisons = [
+        by_study["examples/east_fork/watershed/study_combined.yaml"],
+        by_study["examples/east_fork/monitoring/study.yaml"],
+        by_study["examples/east_fork/livestock/study_treatment.yaml"],
+    ]
+    assert [int(r["evaluations"]) for r in comparisons] == [72, 64, 4]
+
+    # Keep the copyable command pairs in sync with the two catalogs.
+    guide = (EXAMPLE / "studies.md").read_text(encoding="utf-8")
+    commands = [line.split() for line in guide.splitlines() if line.startswith("basin-bmp-")]
+    expected = []
+    for row in primary + comparisons:
         _, _, plan, assets, _ = prepare_study(ROOT / row["study"], tmp_path / row["output"])
         assert len(plan["strategies"]) == int(row["strategies"])
-        if row["scope"] == "livestock":
-            assert ("evaluation:animal_operations" in assets) == row["study"].endswith("_animals.yaml")
+        animals = row["scope"] in {"watershed", "afo_treatment"} or row["study"].endswith("_animals.yaml")
+        assert ("evaluation:animal_operations" in assets) == animals
+        diagnostics = ["--diagnostics"] if row["scope"] in {"livestock", "afo_treatment"} else []
+        expected.append(["basin-bmp-run", row["study"], row["output"]])
+        expected.append(["basin-bmp-report", *diagnostics, row["output"]])
+    assert commands == expected
 
-    rows = primary + _rows(EXAMPLE / "research/studies.csv")
+
+def test_published_study_index():
+    """Check both catalogs against the study files and recompute evaluation counts."""
+    rows = _rows(EXAMPLE / "studies.csv") + _rows(EXAMPLE / "research/studies.csv")
     paths = {ROOT / r["study"] for r in rows}
     assert paths == set(EXAMPLE.rglob("study*.yaml"))
     assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 81

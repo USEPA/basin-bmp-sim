@@ -92,9 +92,11 @@ two others. Four blocks leave the ranking unresolved.
 
 ## Where do the results apply?
 
-Outlet `1` sums modeled crop exports with unit delivery. Predicting loads
-at the two monitoring sites would require verified station locations,
-contributing areas and routing. For a separate illustration, the existing
+Outlet `1` sums modeled crop exports with unit delivery. The
+[monitoring comparison](../monitoring/readme.md) shows how targeting
+changes the benefit within a smaller group of fields. Predicting loads
+at monitoring sites requires verified station locations, contributing
+areas and routing. For a separate illustration, the existing
 [seven-parcel wetland study](../science/wetland/readme.md) places treatment
 between two reporting points. Under variable contact, mean TN change is
 zero upstream and −168.78 kg/yr downstream. Those points share sources.

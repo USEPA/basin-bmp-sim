@@ -1,7 +1,9 @@
 # Optional East Fork research
 
-Use the [four introductory runs](../studies.md) for the demonstration.
-The [research catalog](studies.csv) lists 77 additional studies. Choose
+The [three BMP comparisons](../studies.md#three-bmp-comparisons) use
+three rows of this catalog. They can be run independently of the
+[four introductory runs](../studies.md#four-short-runs).
+The [research catalog](studies.csv) lists 77 studies in total. Choose
 a question below and run only the relevant rows. Each row gives a
 repository-relative study, a suggested fresh output path and an evaluation count.
 

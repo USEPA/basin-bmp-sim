@@ -1,18 +1,21 @@
 # East Fork BMP examples
 
-Start with one question. Each example uses the installed framework and
-packaged annual models. The studies run independently from the repository
-root. The [run guide](studies.md) covers all four runs in the [default list](studies.csv).
+Choose one question or work down one column. The [four short runs](studies.md#four-short-runs)
+introduce the framework in 86 annual evaluations. For a demonstration of
+BMP decisions, go straight to the [three comparisons](studies.md#three-bmp-comparisons)
+in 140 evaluations. Each comparison runs independently with the packaged
+annual model. The livestock introduction uses two runs.
 
-| Question | What changes? | Evaluations |
-|---|---|---:|
-| [Watershed](watershed/readme.md) · How much can modeled exports vary? | Placement limit, practice mix, field loads, failures and BMP response | 36 |
-| [Fivemile Creek](fivemile/readme.md) · What does the same budget buy? | No-till, cover crops or nutrient management on 309 crop units | 48 |
-| [Livestock](livestock/readme.md) · How do animal sources enter the load balance? | Two untreated baselines, with and without illustrative operations | 1 + 1 |
+| Area | Introduction · [default list](studies.csv) | BMP decision · [selected research studies](research/studies.csv) |
+|---|---|---|
+| East Fork | [How much can modeled exports vary?](watershed/readme.md) · 36 | [Which plans meet both nutrient targets within budget?](watershed/uncertainty.md) · 72 |
+| Fivemile Creek | [What does the same payment cap buy?](fivemile/readme.md) · 48 | [Does targeting help locally and across all crops?](monitoring/readme.md) · 64 |
+| Livestock | [How much do animal sources add?](livestock/readme.md) · 1 + 1 | [Treat facility runoff, receiving fields or both?](livestock/treatment.md) · 4 |
 
 ## Run the watershed preview
 
-After [installation](../../readme.md#install), choose a fresh output directory.
+After [installation](../../readme.md#install), run from the repository
+root using a fresh output directory.
 
 ```bash
 basin-bmp-run examples/east_fork/watershed/study.yaml outputs/east_fork/watershed
@@ -43,10 +46,8 @@ portable configurations retain their original inputs.
 
 ## Go further
 
-- [Watershed uncertainty](watershed/uncertainty.md) with fixed-plan, fixed-science and model comparisons
 - [Fivemile program comparison](fivemile/decisions.md) with mixed practices, prior use, matched land and a check on targeting
-- [Fivemile monitoring](monitoring/readme.md) with paired stream samples and a comparison of local and total benefits from cover crops
 - [Fivemile uncertainty interactions](fivemile/factorial/readme.md) and [joint nutrient targets](fivemile/attainment/readme.md)
-- [Livestock BMPs](livestock/treatment.md) at facilities and on receiving fields, and [sensitivity to missing herds](livestock/inventory.md)
+- [Livestock inventory uncertainty](livestock/inventory.md) and sensitivity to missing herds
 - [Input locations](data/readme.md), [scientific evidence](evidence/readme.md) and [interpretation limits](demonstration/evidence.md)
 - [Optional studies and previous experiments](research/readme.md)
