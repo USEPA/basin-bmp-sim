@@ -55,4 +55,4 @@ footprint of 0.3711 ha costs **$3,617.62** at the FY 2025 Ohio scenario 2
 gross rate of $3,944.73 per installed acre without checks. Charge that
 footprint once, regardless of the contributing area or number of evaluations.
 See the [cost source](../../practices/cost_inputs.csv) and the
-[contact assumptions](../../research/pilot/readme.md#surface-sediment-and-a-grassed-waterway).
+[contact assumptions](../../pilot/readme.md#surface-sediment-and-a-grassed-waterway).

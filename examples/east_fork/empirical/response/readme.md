@@ -100,7 +100,7 @@ reference use `basin-bmp-report --diagnostics <output>`.
 |---|---|---|
 | Reduce shallow TP benefit | [Weak response](../cases/weak.yaml) | [Uniform offers](../../fivemile/study.yaml) |
 | Transfer published cell efficiency | [Cell](../cases/cell.yaml) | [Variable contact](../../science/wetland/fivemile/study_variable.yaml) |
-| Transfer measured aggregate contact and cell efficiency | [Cell mass](cell_mass.yaml) | Same wetland |
+| Transfer measured aggregate contact and cell efficiency | [Cell mass](../cases/cell_mass.yaml) | Same wetland |
 
 The [paired crop results](paired_checks.md) revisit EF-08 and EF-10.
 For the wetland coefficient change, compare TP at the host before

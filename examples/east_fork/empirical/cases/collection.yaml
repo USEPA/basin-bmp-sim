@@ -1,5 +1,5 @@
 schema_version: 1
-evaluation: collection_evaluation.yaml
+evaluation: ../livestock/evaluation_collection.yaml
 strategies:
   - {name: untreated, strategy: ../../data/livestock/untreated.yaml}
   - {name: facilities, strategy: ../../data/livestock/facilities.yaml}

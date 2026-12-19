@@ -21,6 +21,11 @@ studies isolate the effects of susceptible mass and hydraulic contact.
 The [whole-host comparison](../science/transport/readme.md) evaluates
 PLET/RUSLE on ten original hosts with their own input data.
 
+For public data used in the sensitivity cases, see the
+[empirical evidence register](../empirical/evidence.csv), the
+[original sources](../empirical/sources.csv) and the
+[monitoring boundaries](../empirical/boundaries/readme.md).
+
 ## Three confirmed decisions
 
 **D29 · Long-term average annual benefit.** Compare each intervention with
@@ -245,7 +250,7 @@ benchmark is common to both scientific parameterizations.
 
 ## D24–D27 · How much can we learn from a paired pilot?
 
-The [Fivemile pilot](../research/pilot/readme.md) uses the framework's
+The [Fivemile pilot](../pilot/readme.md) uses the framework's
 `BMPStrategy` to generate new enrollment. It saves those inventories
 for replay across its scientific cases. Replaying a plan preserves
 the fields. Count the plan once when measuring enrollment variation.
@@ -283,7 +288,7 @@ block differences determine the Monte Carlo standard error for each row.
 These results provide an illustration of precision with one degree of
 freedom. They cannot establish a robust policy ranking.
 
-The [original cost review](../research/demonstration/archive_check.md) used eight
+The [original cost review](../demonstration/archive_check.md) used eight
 blocks and saved offers. Removing prior users from an existing queue
 preserves the order of the remaining offers. Drawing from the eligible
 pool can change that order even under the same seed. Check old results

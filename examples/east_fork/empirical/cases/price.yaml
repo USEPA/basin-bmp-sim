@@ -1,0 +1,54 @@
+# Sensitivity to nominal obligations per reported acre, keeping no-till unchanged.
+schema_version: 1
+evaluation: ../../equal_budget/evaluation.yaml
+strategy_defaults:
+  schema_version: 1
+  base_seed: 12701
+  n_realizations: 2
+  deterministic_design: true
+  max_placements: 309
+  budget_usd: 87990
+  cost_table: ../fivemile/obligation_rates.csv
+strategies:
+- name: uniform_budget_329
+  practices:
+  - cps: 329
+    weight: 1
+  parcel_source:
+    path: ../../equal_budget/parcels.gpkg
+    domain_path: ../../equal_budget/domain.gpkg
+    downstream_table: parcel_down
+    default_eligible_cps:
+    - 329
+- name: uniform_budget_340
+  practices:
+  - cps: 340
+    weight: 1
+  parcel_source:
+    path: ../../equal_budget/parcels.gpkg
+    domain_path: ../../equal_budget/domain.gpkg
+    downstream_table: parcel_down
+    default_eligible_cps:
+    - 340
+- name: uniform_budget_590
+  practices:
+  - cps: 590
+    weight: 1
+  parcel_source:
+    path: ../../equal_budget/parcels.gpkg
+    domain_path: ../../equal_budget/domain.gpkg
+    downstream_table: parcel_down
+    default_eligible_cps:
+    - 590
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+  budget_usd: 87990
+plots:
+  metric: TP_export
+  kinds:
+  - distribution
+  - variance

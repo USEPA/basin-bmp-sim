@@ -22,7 +22,7 @@ area may exceed cropped area.
 | `eligible_participants` | 501 | 1,149 | 1,234 |
 
 The [six-county inputs](../../landscape/county_practices.csv) and
-[earlier prior-use design](../../research/pilot/readme.md#d24-and-d26--how-a-plan-is-built)
+[earlier prior-use design](../../pilot/readme.md#d24-and-d26--how-a-plan-is-built)
 supply acreage proxies. Divide no-till acres (338,061) or cover crop acres
 (39,576) by total reported tillage acres (565,251). Use these fractions as
 illustrative exclusion probabilities for 329 and 340. Retain 590 because

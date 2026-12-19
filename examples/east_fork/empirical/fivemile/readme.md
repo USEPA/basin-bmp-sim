@@ -1,7 +1,7 @@
 # Fivemile enrollment and drainage checks
 
 Review dated 18 December 2026. These tables test the geography and price
-assumptions behind the three uniform programs. The [optional price run](price.yaml)
+assumptions behind the three uniform programs. The [optional price run](../cases/price.yaml)
 uses the original annual evaluator and budget with a separate payment table.
 All control inputs are unchanged.
 
@@ -17,7 +17,7 @@ The runs do not establish a statistically reliable winner.
 From the repository root, with a fresh output directory, run
 
 ```bash
-basin-bmp-run examples/east_fork/empirical/fivemile/price.yaml outputs/east_fork/empirical/price
+basin-bmp-run examples/east_fork/empirical/cases/price.yaml outputs/east_fork/empirical/price
 basin-bmp-report outputs/east_fork/empirical/price
 ```
 

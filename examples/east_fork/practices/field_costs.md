@@ -34,7 +34,7 @@ completed studies and joins the county enrollment ledger to the actual
 inventories. It reads a single scientific case because each plan is
 identical across the four cases. Each inventory counts once.
 
-For a [historical decision review](../research/demonstration/decisions.md), give
+For a [historical decision review](../demonstration/decisions.md), give
 `--from-review` the directory with the original manifest and block
 directories. A table-only summary lacks the booked inventories.
 The example keeps the exact booked fields and prices, even

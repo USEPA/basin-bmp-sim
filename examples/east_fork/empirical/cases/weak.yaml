@@ -1,6 +1,6 @@
 # Use the three uniform-offer programs from the nine-program budget study.
 schema_version: 1
-evaluation: weak_evaluation.yaml
+evaluation: ../response/evaluation_weak.yaml
 strategies:
   - name: uniform_budget_329
     strategy: ../../science/strategies/uniform_budget_329.yaml

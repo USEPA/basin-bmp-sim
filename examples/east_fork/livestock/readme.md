@@ -40,3 +40,5 @@ be mistaken for an animal contribution.
 The operations, animal counts and manure destinations are illustrative.
 A farm-specific treatment study would need verified facility locations,
 animal inventories, lot areas, manure handling and receiving fields.
+
+Test [local rainfall, alternative diets and different herd sizes](../empirical/livestock/climate/readme.md) with the same treatment strategies.

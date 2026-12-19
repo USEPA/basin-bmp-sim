@@ -54,7 +54,7 @@ The scenario descriptions determine which operations the comparison can represen
   The model keeps the same loads and response assumptions for a given field.
 
 Brown and Clermont list identical payments for these designs. The
-[pilot](../research/pilot/readme.md#choose-prices-and-limits) assumes all treated
+[pilot](../pilot/readme.md#choose-prices-and-limits) assumes all treated
 acres qualify at one selected rate. The historically underserved (HU)
 schedule describes an [eligibility category](https://www.nrcs.usda.gov/getting-assistance/payment-schedules)
 (S47). Use it as a separate scenario. Check the applicable county,

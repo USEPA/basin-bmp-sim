@@ -13,7 +13,7 @@ From the repository root, run any entry in the table. For example, the
 two commands below use the host watershed climate in the coverage case.
 
 ```bash
-basin-bmp-run examples/east_fork/empirical/livestock/climate/coverage.yaml outputs/east_fork/empirical/livestock/coverage
+basin-bmp-run examples/east_fork/empirical/cases/coverage.yaml outputs/east_fork/empirical/livestock/coverage
 basin-bmp-report --diagnostics outputs/east_fork/empirical/livestock/coverage
 ```
 
@@ -27,14 +27,14 @@ climate treatment case as their immediate control.
 
 | Case | Evaluations | What to compare |
 |---|---:|---|
-| [treatment](treatment.yaml) | 4 | Direct facility treatment and receiving-field treatment |
-| [recovery](recovery.yaml) | 4 | Collection increases from 80% to 90% at treated sites |
-| [coverage](coverage.yaml) | 96 | Six programs, all with the same three operations |
-| [inventory_omitted](inventory_omitted.yaml) | 16 | Two active lots with the third footprint retained |
-| [inventory_small](inventory_small.yaml) | 32 | Add 15 cattle and compare original and expanded coverage |
-| [inventory_large](inventory_large.yaml) | 32 | Repeat with 28 cattle |
-| [energy_750](energy_750.yaml) and [energy_1100](energy_1100.yaml) | 4 each | High-energy ration at two live weights in lb |
-| [forage_750](forage_750.yaml) and [forage_1100](forage_1100.yaml) | 4 each | High-forage ration at the same weights |
+| [treatment](../../cases/treatment.yaml) | 4 | Direct facility treatment and receiving-field treatment |
+| [recovery](../../cases/recovery.yaml) | 4 | Collection increases from 80% to 90% at treated sites |
+| [coverage](../../cases/coverage.yaml) | 96 | Six programs, all with the same three operations |
+| [inventory_omitted](../../cases/inventory_omitted.yaml) | 16 | Two active lots with the third footprint retained |
+| [inventory_small](../../cases/inventory_small.yaml) | 32 | Add 15 cattle and compare original and expanded coverage |
+| [inventory_large](../../cases/inventory_large.yaml) | 32 | Repeat with 28 cattle |
+| [energy_750](../../cases/energy_750.yaml) and [energy_1100](../../cases/energy_1100.yaml) | 4 each | High-energy ration at two live weights in lb |
+| [forage_750](../../cases/forage_750.yaml) and [forage_1100](../../cases/forage_1100.yaml) | 4 each | High-forage ration at the same weights |
 
 After running the three inventory rows, use the [analysis](inventory_analysis.yaml)
 to count joint hits against the original teaching limits of 140 kg TN

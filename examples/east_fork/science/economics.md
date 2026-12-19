@@ -37,9 +37,9 @@ preparation command with one of the options below.
 
 | Option | Comparison | Full annual evaluations |
 |---|---|---:|
-| No experiment flag | [Six funding cases](../research/demonstration/funding.md) and six uniform alternatives | 4,608 |
-| `--nutrient-prices` | [Six payments for CPS 590](../research/demonstration/nutrient_prices.md) and six uniform alternatives | 4,608 |
-| `--all-programs` | [24 alternatives](../research/demonstration/programs.md) at three payments for CPS 590 | 9,216 |
+| No experiment flag | [Six funding cases](../demonstration/funding.md) and six uniform alternatives | 4,608 |
+| `--nutrient-prices` | [Six payments for CPS 590](../demonstration/nutrient_prices.md) and six uniform alternatives | 4,608 |
+| `--all-programs` | [24 alternatives](../demonstration/programs.md) at three payments for CPS 590 | 9,216 |
 
 All modes publish the CSV tables. The expanded mode adds a program
 summary and enrollment comparisons. For a shorter check add `--reduced`
@@ -101,7 +101,7 @@ farm costs remain unknown without independent cost records.
 **signed** reduction. Adverse draws stay in the denominator. A zero,
 near-zero or negative mean has no reported ratio. This answers a
 different question from averaging ratios over beneficial outcomes.
-See [cost per kilogram](../research/demonstration/cost_report.md#how-the-estimates-work)
+See [cost per kilogram](../demonstration/cost_report.md#how-the-estimates-work)
 for the paired first-order calculation. `block_means.csv` retains the
 independent inputs, and mean regret measures the average shortfall
 from the best realized practice on each draw.
@@ -140,7 +140,7 @@ no guarantee of resolving a ranking.
 
 ## Compare against saved results
 
-Place the three original [Cost 06 ZIPs](../research/demonstration/archive_check.md)
+Place the three original [Cost 06 ZIPs](../demonstration/archive_check.md)
 in `archives/`. Reconstruct the nine original TP gaps and 864 public ratios
 from the saved-offer experiment with the following command.
 

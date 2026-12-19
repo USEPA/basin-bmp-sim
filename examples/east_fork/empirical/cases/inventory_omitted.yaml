@@ -1,0 +1,13 @@
+schema_version: 1
+evaluation: ../livestock/climate/evaluation_inventory_omitted.yaml
+strategies:
+  - {name: combined, strategy: ../../data/livestock/combined.yaml}
+execution:
+  retention: detailed
+  workers: 1
+analysis:
+  analysis_mode: records
+plots:
+  metric: TP_export
+  location: field_6
+  kinds: [distribution]

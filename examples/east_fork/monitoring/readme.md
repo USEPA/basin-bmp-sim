@@ -74,3 +74,5 @@ between the crossings.
 
 See [station records, sample data and group selection](../data/monitoring/readme.md)
 for the source tables and what to verify before comparing model output to observations.
+
+Check the [station records](../empirical/boundaries/monitoring.md) and [crop unit drainage screen](../empirical/fivemile/readme.md) before interpreting group totals.

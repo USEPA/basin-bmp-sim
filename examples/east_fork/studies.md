@@ -131,3 +131,5 @@ Keep each output directory together. Confirm `status` is `complete` in
 evaluation counts and SHA-256 digests of the study and evaluation YAML
 with LF line endings. The [research guide](research/readme.md) links to
 additional sensitivity tests, including incomplete livestock inventories.
+For the [20 empirical cases](empirical/readme.md), use the separate
+[case catalog](empirical/cases.csv) with report flags and model digests.

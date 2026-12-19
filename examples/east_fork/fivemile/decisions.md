@@ -2,7 +2,7 @@
 
 Start with the [48-evaluation example](readme.md) for a quick comparison
 of three practices. The two optional studies below use the same
-[309 crop units](../research/pilot/land.md) and annual model. Either
+[309 crop units](../pilot/land.md) and annual model. Either
 study runs on its own from the repository root in a fresh output directory.
 
 ## Compare programs

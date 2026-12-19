@@ -96,11 +96,11 @@ coverage testing. These records cannot establish transfer to another site.
 From the repository root, use an unused output path.
 
 ```bash
-basin-bmp-run examples/east_fork/empirical/response/cell_mass.yaml outputs/cell_mass
+basin-bmp-run examples/east_fork/empirical/cases/cell_mass.yaml outputs/cell_mass
 basin-bmp-report --diagnostics outputs/cell_mass
 ```
 
-The [formulation](cell_formulation.yaml) places the same conditional
+The [formulation](formulation_cell_mass.yaml) places the same conditional
 contact fraction on each eligible route. Divide I/S by the eligible mass
 share of 0.70 for TN and TP, or 1.00 for TSS. This reproduces the observed
 aggregate ratio while keeping deep bypass. This allocation across pathways

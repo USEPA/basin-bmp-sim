@@ -64,9 +64,9 @@ produce baseline loads. There is no prior-use scenario for 590.
 `prior_329_2`, for example, 1 means prior no-till in the second scenario
 and 0 means available. The CSV transcribes the complement of
 `available_329_pids` and `available_340_pids` in block 1 of the archived
-[24-program comparison](../research/demonstration/programs.md) (Cost 06a,
+[24-program comparison](../demonstration/programs.md) (Cost 06a,
 `review/offers.csv.gz`, seed 12701). The original simulation used
-[six-county adoption proxies](../research/pilot/readme.md#d24-and-d26--how-a-plan-is-built)
+[six-county adoption proxies](../pilot/readme.md#d24-and-d26--how-a-plan-is-built)
 of about 59.81% and 7.00%. These are illustrative scenarios. Actual
 field histories are unknown.
 

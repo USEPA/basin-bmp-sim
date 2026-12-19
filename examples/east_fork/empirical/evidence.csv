@@ -4,8 +4,8 @@ package,source,type,group,period,measure,statistic,unit,estimate,denominator,lim
 1,OH26 + GIS,geometry,eight upstream and local units,overlay,area,represented fraction,percent,56.26,union of mapped hectares,partial source coverage,geographic check,boundaries/geography.md
 1,Ohio EPA Appendix A-1,local observations,301895 and M04S49,summer 2012,TP,median lower minus upper,mg/L,0.0945,six dates,non-synchronous sampling and no paired flow,context,boundaries/monitoring.md
 2,FM21,SWAT,priority land in two subwatersheds,Mar 2021,TN TP,median of 100 model runs per BMP,kg/yr,1947.27 and 1255.09,1400 planning acres,project boundaries and routing differ,comparison only,fivemile/project_1a.csv
-2,OH26,administrative,Fivemile 340,FY18–23 label,payment,obligations / reported area,USD/ac,58.16641046,10278.2 reported ac,renewal and practice mix unknown,price scenario,fivemile/price.yaml
-2,OH26,administrative,Fivemile 590,FY18–23 label,payment,obligations / reported area,USD/ac,31.98564304,8260.8 reported ac,window ambiguous and participation unknown,price scenario,fivemile/price.yaml
+2,OH26,administrative,Fivemile 340,FY18–23 label,payment,obligations / reported area,USD/ac,58.16641046,10278.2 reported ac,renewal and practice mix unknown,price scenario,cases/price.yaml
+2,OH26,administrative,Fivemile 590,FY18–23 label,payment,obligations / reported area,USD/ac,31.98564304,8260.8 reported ac,window ambiguous and participation unknown,price scenario,cases/price.yaml
 3,MAN,managed monitoring,Coshocton 109 113 118 123,1990–2005,surface TN TP,equal-site mean,kg/ha/yr,11.35 and 0.825,4 watersheds with rye and contour farming,one study with crop phases,pooled reference,loads/manage.md
 3,MAN,managed monitoring,Coshocton 109,1990–2005,surface TN TP,mean over two crop phases,kg/ha/yr,3.20 and 0.850,"1 watershed, group B, 13% slope",same study as pooled,group_b sensitivity,loads/rotation_sites.csv
 3,ECQ ECC ECM,monitoring,B and C,2015–22 full years,TN TP,median same-day flow fraction,fraction,0.654 surface and 0.629 tile,20 outlet-years each,composite timing and different areas,coverage screen,loads/ecb_mass.csv
@@ -19,4 +19,4 @@ package,source,type,group,period,measure,statistic,unit,estimate,denominator,lim
 5,Ohio State Bulletin 604,extension reference,beef cattle,Table 1,N and P2O5,daily excretion by ration and live weight,lb/head/day,0.38 to 0.61 N and 0.14 to 0.21 P2O5,750 or 1100 lb animals,"no verified local herd, convert P2O5 to P",diet sensitivities,livestock/climate/readme.md
 5,K06 E00,external pen trials,Nebraska,feeding periods,N P,runoff / excretion,fraction,see trial rows,per animal per feeding period,different climate and handling,threshold check,livestock/pen_comparisons.csv
 5,designed,assumption,two synthetic lots,annual,manure,collection,fraction,0.99,excreted nutrient,stress case only,collection sensitivity,livestock/readme.md
-6,R10,simulation,three placement rules,8 blocks per rule,TP,paired 590 minus 329,kg/yr,see block tables,16 evaluations per block per strategy,Monte Carlo error only,precision check,precision.csv
+6,R10,simulation,three placement rules,8 blocks per rule,TP,paired 590 minus 329,kg/yr,see block tables,16 evaluations per block per strategy,Monte Carlo error only,precision check,results/price_precision.csv

@@ -49,3 +49,5 @@ whether the apparent benefit of targeting persists across independent draws.
 - What changes on identical land or after excluding prior users? See [enrollment](../equal_budget/enrollment.md).
 - Which assumptions affect rankings? Compare the [paired cases](../science/readme.md) or [eight uncertainty combinations](factorial/readme.md).
 - How often does one plan meet both nutrient targets? See [joint attainment](attainment/readme.md).
+
+Compare [historical obligations per acre](../empirical/fivemile/readme.md) or [weaker shallow phosphorus removal](../empirical/response/paired_checks.md) against the original runs.

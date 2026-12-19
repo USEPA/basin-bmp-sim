@@ -1,5 +1,5 @@
 schema_version: 1
-evaluation: cell_evaluation.yaml
+evaluation: ../response/evaluation_cell.yaml
 strategies:
 - name: wetland
   strategy: ../../science/wetland/fivemile/strategy.yaml

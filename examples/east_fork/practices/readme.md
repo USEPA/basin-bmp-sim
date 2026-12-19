@@ -39,7 +39,7 @@ This standalone ten-host study defaults to `statewide_standard` to preserve
 the historical comparison below. For a separate comparison, choose
 `county_standard` or `county_hu` with `--payment-schedule` during preparation. Check
 `inputs/pricing.json` for the [rates](costs.md) used in each run. The
-[Fivemile pilot](../research/pilot/readme.md#choose-prices-and-limits) defaults
+[Fivemile pilot](../pilot/readme.md#choose-prices-and-limits) defaults
 to `county_standard`.
 
 Start with `benefits.csv` for the three ten-unit studies. The

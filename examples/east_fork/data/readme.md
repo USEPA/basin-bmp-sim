@@ -17,6 +17,12 @@ The [monitoring study](../monitoring/readme.md) adds [crop groups and stream sam
 The [livestock BMP studies](../livestock/treatment.md) isolate animal
 sources using [five teaching parcels and fixed treatment sites](livestock/readme.md).
 
+For the [empirical comparisons](../empirical/readme.md), start with
+[one case](../empirical/cases/) and follow its paths to the relevant
+[load](../empirical/loads/readme.md), [response](../empirical/response/readme.md),
+[payment](../empirical/fivemile/readme.md) or [livestock](../empirical/livestock/readme.md)
+inputs. Each case uses the original control inputs wherever possible.
+
 The [decision register](../evidence/decision_register.csv) identifies
 assumptions and supporting sources. The [input manifest](../demonstration/inputs.csv)
 and [baseline files](../evidence/baseline_files.csv) retain the original paths

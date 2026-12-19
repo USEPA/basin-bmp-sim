@@ -1,7 +1,7 @@
 # Optional East Fork workflows
 
-The [four introductory studies](../studies.md) and [77 optional studies](studies.csv) run with the installed
-framework. Use these tools only for new designs, independent checks or
+The [four introductory studies](../studies.md), [77 research studies](studies.csv)
+and [20 empirical cases](../empirical/readme.md) run with the installed framework. Use these tools only for new designs, independent checks or
 comparisons that span multiple studies. Work at the repository root after
 installation. The commands write inputs or inspect verified results.
 Use `basin-bmp-run` for each simulation and `basin-bmp-report` for standard

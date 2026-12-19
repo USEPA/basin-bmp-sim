@@ -1,16 +1,19 @@
 # East Fork BMP examples
 
-Choose one question or work down one column. The [four short runs](studies.md#four-short-runs)
-introduce the framework in 86 annual evaluations. For a demonstration of
-BMP decisions, go straight to the [three comparisons](studies.md#three-bmp-comparisons)
-in 140 evaluations. Each comparison runs independently with the packaged
-annual model. The livestock introduction uses two runs.
+Start with the [four short runs](studies.md#four-short-runs) to learn how to read
+a report, or choose one of the [three BMP comparisons](studies.md#three-bmp-comparisons).
+The numbers below count annual evaluations. All seven runs use the installed
+framework and packaged annual model.
 
 | Area | Introduction · [default list](studies.csv) | BMP decision · [selected research studies](research/studies.csv) |
 |---|---|---|
 | East Fork | [How much can modeled exports vary?](watershed/readme.md) · 36 | [Which plans meet both nutrient targets within budget?](watershed/uncertainty.md) · 72 |
 | Fivemile Creek | [What does the same payment cap buy?](fivemile/readme.md) · 48 | [Does targeting help locally and across all crops?](monitoring/readme.md) · 64 |
 | Livestock | [How much do animal sources add?](livestock/readme.md) · 1 + 1 | [Treat facility runoff, receiving fields or both?](livestock/treatment.md) · 4 |
+
+The introductions total 86 evaluations. The three comparisons total 140
+and are included in the research catalog. For the effects of different
+assumptions, see the [empirical findings and cases](empirical/readme.md).
 
 ## Run the watershed preview
 
@@ -33,22 +36,42 @@ watershed. Adding the two results would double count sources. The animal
 operations are illustrative. These examples demonstrate a method and
 do not predict monitoring station loads.
 
+## Find a study
+
+| I want to… | Guide | Catalog | Runs |
+|---|---|---|---:|
+| Try the examples | [Commands and expected results](studies.md) | [studies.csv](studies.csv) | 4 |
+| Compare designs, controls and uncertainty | [Research questions](research/readme.md) | [research/studies.csv](research/studies.csv) | 77 |
+| Test alternative inputs against the same designs | [Empirical checks](empirical/readme.md) | [empirical/cases.csv](empirical/cases.csv) | 20 |
+
+Pass the path in `study` or `configuration` to `basin-bmp-run`. Use the
+corresponding `output` for both commands and any `report_flags` for
+`basin-bmp-report`. The [empirical cases](empirical/cases/) each contain
+one runnable configuration. The remaining YAML files outside the catalogs
+define inputs or analyze existing output.
+
 ## Four original controls
 
 The [watershed reference](docs/watershed_reference.md) covers diagnostics,
 retention, inventory reuse and the larger uncertainty experiment. The four
-portable configurations retain their original inputs.
+portable configurations each include the files needed to run that folder
+on its own. Keep their local reference documents and data together. The
+[baseline manifest](evidence/baseline_files.csv) records the role and
+checksum of each control file.
 
 | Model | Fixed inputs | Stochastic inputs |
 |---|---|---|
 | Statistical | [Study](statistical/deterministic/study.yaml) · [Formulation](statistical/deterministic/formulation.yaml) | [Study](statistical/stochastic/study.yaml) · [Formulation](statistical/stochastic/formulation.yaml) |
 | PLET/RUSLE | [Study](plet_rusle/deterministic/study.yaml) · [Formulation](plet_rusle/deterministic/formulation.yaml) | [Study](plet_rusle/stochastic/study.yaml) · [Formulation](plet_rusle/stochastic/formulation.yaml) |
 
-## Go further
+## Directory guide
 
-- [Evidence and 20 optional case configurations](empirical/readme.md) covering payments, field loads, practice response, wetlands and livestock
-- [Fivemile program comparison](fivemile/decisions.md) with mixed practices, prior use, matched land and a check on targeting
-- [Fivemile uncertainty interactions](fivemile/factorial/readme.md) and [joint nutrient targets](fivemile/attainment/readme.md)
-- [Livestock inventory uncertainty](livestock/inventory.md) and sensitivity to missing herds
-- [Input locations](data/readme.md), [scientific evidence](evidence/readme.md) and [interpretation limits](demonstration/evidence.md)
-- [Optional studies and previous experiments](research/readme.md)
+| Task | Where to look |
+|---|---|
+| Run a scenario | [Watershed](watershed/readme.md), [Fivemile](fivemile/readme.md), [monitoring](monitoring/readme.md) or [livestock](livestock/readme.md) |
+| Compare enrollment rules | [Equal budgets](equal_budget/readme.md), [mixed programs](fivemile/decisions.md), [matched fields](fivemile/factorial/readme.md) and [joint targets](fivemile/attainment/readme.md) |
+| Trace a model input | [Shared data](data/readme.md), [eligibility](eligibility.md), [load and response experiments](science/readme.md) and [delivery](delivery.md) |
+| Check an assumption | [Decision register](evidence/readme.md), [landscape](landscape/readme.md), [sources](sources/readme.md), [transport](transport/readme.md) and [practice costs](practices/readme.md) |
+| Compare sensitivity results | [Input evidence](empirical/evidence.csv), [reported means](empirical/results/sensitivity.csv), [budget and price checks](empirical/results/price_precision.md) and [livestock inventory](livestock/inventory.md) |
+| Reproduce earlier work | [Fivemile pilot](pilot/readme.md), [demonstration](demonstration/readme.md), [interpretation limits](demonstration/evidence.md) and [archive checks](demonstration/archive_check.md) |
+| Prepare a new design or run checks | [Optional workflows](research/workflows.md) explain the [tools](tools/). Run the [tests](tests/) from the repository root with `python -m pytest examples/east_fork/tests`. |

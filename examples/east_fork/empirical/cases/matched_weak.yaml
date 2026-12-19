@@ -1,6 +1,6 @@
 # Common field order and scientific streams across all eight EF-08 cases.
 schema_version: 1
-evaluation: matched_evaluation.yaml
+evaluation: ../response/evaluation_matched_weak.yaml
 strategies:
 - name: uniform_matched_329
   strategy: ../../fivemile/factorial/matched_329.yaml

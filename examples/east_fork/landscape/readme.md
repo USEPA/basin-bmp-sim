@@ -9,7 +9,7 @@ missing. Actual capacity could be greater than zero.
 
 Run from the repository root after [installation](../../../readme.md#install).
 Choose a new output directory each time. The calculations use local files.
-For the narrower crop-unit and tile screens, see the [pilot design](../research/pilot/land.md)
+For the narrower crop-unit and tile screens, see the [pilot design](../pilot/land.md)
 and [workflows](../research/workflows.md).
 
 ```bash

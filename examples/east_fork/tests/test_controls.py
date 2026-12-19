@@ -42,8 +42,6 @@ EXAMPLE = ROOT / "examples/east_fork"
 
 EVIDENCE = EXAMPLE / "evidence"
 
-EXAMPLE_ROOT = Path(__file__).resolve().parents[1]
-
 
 def _rows(path):
     """Read a table without converting identifiers or accepting ragged records.
@@ -246,8 +244,8 @@ def test_east_fork_field_hosts_and_treated_areas(model, mode, tmp_path):
     tmp_path : pathlib.Path
         Isolated location for study preflight.
     """
-    folder = EXAMPLE_ROOT / model / mode
-    reference = EXAMPLE_ROOT / "plet_rusle" / mode / "parcels.gpkg"
+    folder = EXAMPLE / model / mode
+    reference = EXAMPLE / "plet_rusle" / mode / "parcels.gpkg"
     with closing(sqlite3.connect(reference.as_uri() + "?mode=ro", uri=True)) as db:
         land = dict(db.execute("SELECT CAST(pid AS TEXT), value FROM input_land_cover"))
         links = dict(db.execute("SELECT CAST(pid AS TEXT), CAST(pid_down AS TEXT) FROM parcel_down"))
@@ -520,6 +518,49 @@ def test_run_guide(tmp_path):
     assert commands == expected
 
 
+def _check_catalog_row(row, key):
+    """Check digests and independently derive the annual evaluation count.
+
+    Parameters
+    ----------
+    row : dict
+        One record from a published catalog.
+    key : str
+        Column containing the repository-relative entry point.
+
+    Returns
+    -------
+    int
+        Number of annual evaluations across all strategies and blocks.
+    """
+    source = ROOT / row[key]
+    study = yaml.safe_load(source.read_bytes())
+    evaluation = source.parent / study["evaluation"]
+    for column, path in ((key, source), ("evaluation", evaluation)):
+        assert _digest(path, normalize=True) == row[column + "_sha256"], path
+    settings = yaml.safe_load(evaluation.read_bytes())
+    assert settings["factory"] == "basin_bmp_sim.science.annual.evaluator:create_evaluator"
+    assert row["retention"] == study["execution"]["retention"]
+    assert int(row["strategies"]) == len(study["strategies"])
+    blocks = study.get("independent_replications", {}).get("count", 1)
+    assert int(row["blocks"]) == blocks
+    experiment = settings.get("experiment", {})
+    inventories = 0
+    for entry in study["strategies"]:
+        config = dict(study.get("strategy_defaults", {}))
+        config.update(yaml.safe_load((source.parent / entry["strategy"]).read_bytes())
+                      if "strategy" in entry else entry)
+        inventories += (len(experiment["inventory_ids"]) if "inventory_ids" in experiment
+                        else config["n_realizations"])
+    count = blocks * inventories * experiment.get("parameter_sets", 1) * experiment.get("replicates", 1)
+    assert count == int(row["evaluations"]), source
+    if key == "configuration":
+        model = evaluation.parent / settings["input_files"]["model_config"]
+        assert _digest(model, normalize=True) == row["model_sha256"], model
+        assert row["report_flags"] == ("--diagnostics" if settings.get("diagnostics") else "")
+    return count
+
+
 def test_published_study_index():
     """Check both catalogs against the study files and recompute evaluation counts."""
     rows = _rows(EXAMPLE / "studies.csv") + _rows(EXAMPLE / "research/studies.csv")
@@ -529,28 +570,7 @@ def test_published_study_index():
     assert sum(r["retention"] == "detailed" for r in rows) == 76
     counts = Counter()
     for row in rows:
-        source = ROOT / row["study"]
-        study = yaml.safe_load(source.read_bytes())
-        evaluation = source.parent / study["evaluation"]
-        for key, path in (("study", source), ("evaluation", evaluation)):
-            assert sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == row[key + "_sha256"]
-        settings = yaml.safe_load(evaluation.read_bytes())
-        assert settings["factory"] == "basin_bmp_sim.science.annual.evaluator:create_evaluator"
-        assert row["retention"] == study["execution"]["retention"]
-        assert int(row["strategies"]) == len(study["strategies"])
-        blocks = study.get("independent_replications", {}).get("count", 1)
-        assert int(row["blocks"]) == blocks
-        experiment = settings.get("experiment", {})
-        inventories = 0
-        for entry in study["strategies"]:
-            config = dict(study.get("strategy_defaults", {}))
-            config.update(yaml.safe_load((source.parent / entry["strategy"]).read_bytes())
-                          if "strategy" in entry else entry)
-            inventories += (len(experiment["inventory_ids"]) if "inventory_ids" in experiment
-                            else config["n_realizations"])
-        count = blocks * inventories * experiment.get("parameter_sets", 1) * experiment.get("replicates", 1)
-        assert count == int(row["evaluations"]), source
-        counts[row["scope"]] += count
+        counts[row["scope"]] += _check_catalog_row(row, "study")
     assert counts["fivemile_programs"] == 272 and counts["fivemile_targeting"] == 192
     assert counts["afo_treatment"] == counts["afo_recovery"] == 4
     assert counts["afo_coverage"] == 96
@@ -560,6 +580,31 @@ def test_published_study_index():
     assert counts["attainment"] == 1920
     assert counts["controls"] == 69 and counts["original"] == 3021
     assert counts["factorial"] == 768
+
+
+def test_empirical_case_index(tmp_path):
+    """Check optional entry points, referenced inputs and evidence links.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Fresh output paths for study preparation without model execution.
+    """
+    folder = EXAMPLE / "empirical"
+    rows = _rows(folder / "cases.csv")
+    entries = {ROOT / row["configuration"] for row in rows}
+    assert entries == set((folder / "cases").rglob("*.yaml"))
+    assert len(entries) == len(rows) == len({r["output"] for r in rows}) == 20
+    total = 0
+    for row in rows:
+        path = ROOT / row["configuration"]
+        assert path == folder / "cases" / (row["case"] + ".yaml")
+        assert Path(row["output"]).is_relative_to("outputs/east_fork/empirical")
+        total += _check_catalog_row(row, "configuration")
+        prepare_study(path, tmp_path / row["case"])
+    assert total == 965
+    for row in _rows(folder / "evidence.csv"):
+        assert (folder / row["details"]).is_file(), row["details"]
 
 
 def test_watershed_uncertainty_design(tmp_path):

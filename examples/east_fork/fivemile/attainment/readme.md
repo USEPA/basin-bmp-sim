@@ -57,7 +57,7 @@ done
 
 The [uniform](study_uniform.yaml), [area](study_area.yaml) and
 [drainage](study_drainage.yaml) studies use the same 309 crop units
-and [offer rules](../../research/demonstration/programs.md). Each alternative
+and [offer rules](../../demonstration/programs.md). Each alternative
 enrolls whole fields in order until the next field would exceed its
 own $87,990 cap. The analysis budget checks the actual amount paid.
 
@@ -158,7 +158,7 @@ assumptions. A small MCSE does not establish materiality or local validity.
 The eight fresh blocks use new physical, response and map seeds. Keep
 them separate from the [earlier payment studies](../../science/economics.md) and
 the saved-offer experiment. See [independent replications](../../../../docs/independent_replications.md)
-for adding blocks and [precision planning](../../research/demonstration/cost_precision.md)
+for adding blocks and [precision planning](../../demonstration/cost_precision.md)
 for estimating the cost of a separate run.
 
 ## Reproduce the default checks

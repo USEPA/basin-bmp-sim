@@ -50,3 +50,5 @@ more draws.
 
 - Statistical formulation · [fixed inputs](../statistical/deterministic/study.yaml) and [3,000-evaluation stochastic study](../statistical/stochastic/study.yaml)
 - PLET/RUSLE · [fixed inputs](../plet_rusle/deterministic/study.yaml) and [stochastic inputs](../plet_rusle/stochastic/study.yaml)
+
+See [TMDL boundaries](../empirical/boundaries/readme.md) and [the contributing area](../empirical/boundaries/geography.md) before comparing modeled mass with published allocations.

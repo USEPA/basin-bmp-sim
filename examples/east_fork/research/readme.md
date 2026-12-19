@@ -22,15 +22,10 @@ repository-relative study, a suggested fresh output path and an evaluation count
 | How often does one plan meet both nutrient targets? [EF-10](../fivemile/attainment/readme.md) | `attainment` | 3 |
 | How much load reaches [treatment sites](../science/load_contact/readme.md), [waterways](../science/waterway/readme.md) and [wetlands](../science/wetland/readme.md)? | `load_contact`, `waterway`, `wetland` | 18 |
 
-The five new watershed runs total 100 evaluations. The existing balance
-control supplies EF-4's statistical reference. Count it once.
-
-All 65 original studies remain available. Two untreated statistical source
-studies now form the [livestock pair](../livestock/readme.md) in the
-default list. The watershed and Fivemile introductions are smaller designs
-that reuse the original inputs. EF-08 and EF-10 are under `fivemile/`.
-The four original animal-source controls and six optional BMP studies
-are under `livestock/`. The managed crop study remains in `science/sources/`.
+The five watershed uncertainty runs total 100 evaluations. EF-4 also
+uses the statistical balance control, which appears once under `balance`.
+The [four introductory runs](../studies.csv) and [20 empirical cases](../empirical/cases.csv)
+have separate catalogs. They use the same framework commands.
 
 ## Run one comparison
 
@@ -74,41 +69,18 @@ done < examples/east_fork/research/studies.csv
 
 ## Previous experiments and verification
 
-The [earlier demonstration](demonstration/readme.md) and [optional workflows](workflows.md)
-cover pilot preparation, price sensitivity and comparisons across saved studies.
-The [reproduction guide](reproduction.md), [watershed checks](verification.md)
-and [Monte Carlo notes](monte_carlo.md) describe independent checks and sampling error.
+| Question | Guide |
+|---|---|
+| Which land is represented? | [Watershed coverage](../landscape/readme.md) and [Fivemile crop units and spatial groups](../pilot/land.md) |
+| How are loads and delivery compared? | [Annual sources](../sources/readme.md) and [transport on ten hosts](../transport/readme.md) |
+| Which practices and prices apply? | [Cultivated area](../practices/readme.md), [field evidence](../practices/field_evidence.md) and [Ohio prices](../practices/costs.md) |
+| What does the pilot hold fixed? | [Matched land and equal budgets](../pilot/readme.md), [pathways](../pilot/readme.md#can-pathway-shares-reverse-a-ranking) and [load bypass](../pilot/load_contact.md) |
+| How do I repeat an earlier comparison? | [Demonstration](../demonstration/readme.md), [pilot replay](workflows.md#prepare-and-audit-the-fivemile-pilot) and [other workflows](workflows.md) |
+| How do I check a result? | [Reproduction](reproduction.md), [watershed checks](verification.md) and [Monte Carlo uncertainty](monte_carlo.md) |
 
-The [landscape and field review](../landscape/readme.md) measures coverage in each
-subwatershed and checks how much Fivemile land could support additional cover
-crops. It runs offline without changing any of the four studies.
-
-The [annual source comparison](../sources/readme.md) traces TN, TP and TSS to
-modeled land, separates the illustrative livestock operations and tests
-managed surface losses on the Fivemile corn and soybean footprint.
-
-The [transport comparison](../transport/readme.md) evaluates additional
-cover crops, no-till and nutrient management on the same ten hosts.
-It follows the reductions through alternative pathways and checks likely
-tile area, sediment delivery and the Harsha Lake boundary. In an additive
-comparison, any outside load delivered unchanged in both scenarios cancels
-from the absolute benefit. Whole-watershed percentages need a matching
-baseline for the entire watershed.
-
-The [practice and cost comparison](../practices/readme.md) builds a separate
-runnable study using only the cultivated parts of those ten hosts. Compare
-how the assumed response changes practice rankings and how much land a
-fixed public budget covers. [Field evidence](../practices/field_evidence.md)
-and [Ohio prices](../practices/costs.md) describe the conditions for each
-transfer. The four original controls below keep their existing inputs.
-
-The [Fivemile pilot](pilot/readme.md) compares **identical enrolled land**
-with **equal public budgets**. The studies retain all inventories,
-paired loads and framework variance components. The mapped drainage screen
-influences enrollment only. The [sensitivity studies](pilot/readme.md#can-pathway-shares-reverse-a-ranking)
-vary nutrient pathways, [spatial sharing](pilot/neighborhoods.md) and
-[the relationship between loading and bypass](pilot/load_contact.md) separately.
-See the [pilot preparation and replay instructions](workflows.md#prepare-and-audit-the-fivemile-pilot).
+In an additive comparison, an outside load delivered unchanged in both
+scenarios cancels from the absolute benefit. Percentages for the entire
+watershed require a matching whole-watershed baseline.
 
 ## What to retain
 
@@ -124,6 +96,6 @@ crop units and the 2,563 parcels covering 38.03% of the watershed have different
 source boundaries.
 
 Reference revision [b04a638](https://github.com/GreyREvenson/basin-bmp-sim/tree/b04a638ff40e524a6b05913c59e3dd895d5bbfa5)
-preserves the earlier commands and rendering code. Study and evaluation digests
-in both lists use LF line endings. Keep earlier review archives with their own
+preserves the earlier commands and rendering code. All three catalogs use LF line endings
+for YAML digests. Keep earlier review archives with their own
 input and output manifests. Never substitute a fresh report for saved evidence.

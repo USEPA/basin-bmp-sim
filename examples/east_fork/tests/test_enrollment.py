@@ -649,7 +649,7 @@ def test_area_and_funding_limits_are_independent(tmp_path):
     results = []
     for area, dollars in ((2.1, 65.91), (2.1, 131.82), (1.1, 131.82)):
         design = Design(inventories=1, area_limit_acres=area, public_budget_usd=dollars)
-        fields, cap = candidate_table(land, public_budget_usd=design.public_budget_usd)
+        fields, _ = candidate_table(land, public_budget_usd=design.public_budget_usd)
         _, details, order, _ = generate_plans(tmp_path, design, fields, resolve_pricing(), publish=False)
         example = details.query("rule == 'uniform' and cps == 340").set_index("limit")
         results.append((example.at["matched", "count"], example.at["budget", "count"]))
