@@ -266,6 +266,8 @@ def verify_portability(study_path, *, workers=2) -> dict:
             'completed_resume_unchanged': original == resumed,
             'report_completed': (
                 verified and report.get('status') == 'complete'
+                and report.get('qa_findings_sha256') == sha256_file(report_root / 'qa_findings.csv')
+                and report.get('qa_report_sha256') == sha256_file(report_root / 'qa_report.json')
                 and report.get('study_manifest_sha256') == sha256_file(parallel_root / 'study_manifest.json')
             ),
             'report_preserved_run_files': all(after_reporting.get(name) == digest for name, digest in resumed.items()),

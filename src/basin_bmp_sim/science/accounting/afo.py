@@ -1,8 +1,9 @@
 """AFO source accounting and conservation checks owned by the scientific model."""
 from __future__ import annotations
 
-from math import fsum, isclose
+from math import fsum, isclose, isfinite
 
+from basin_bmp_sim.common.quality import check
 from basin_bmp_sim.science.annual.state import AnnualResponseState
 
 
@@ -53,10 +54,14 @@ def _operation_totals(op_id, operation, *, baseline=None):
             applied = fsum(s["applied_kg"] for s in sources)
             exported = fsum(s["current_rate"] * s["area_ha"] for s in sources)
         destinations = fsum((offsite, handling_loss, applied, runoff, treated, residual))
-        if not isclose(available, applied, rel_tol=1e-10, abs_tol=1e-8):
-            raise AssertionError(f"AFO {op_id}: non-conserved {label} allocation")
-        if residual < -1e-8 or not isclose(produced, destinations, rel_tol=1e-10, abs_tol=1e-8):
-            raise AssertionError(f"AFO {op_id}: unexplained {label} mass {produced - destinations} kg")
+        if not isfinite(available) or not isclose(available, applied, rel_tol=1e-10, abs_tol=1e-8):
+            check(f"annual.afo_balance.{nutrient}", "ERROR",
+                  f"AFO {op_id}: non-conserved {label} allocation, available={available}, applied={applied} kg")
+        if (not isfinite(produced) or residual < -1e-8
+                or not isclose(produced, destinations, rel_tol=1e-10, abs_tol=1e-8)):
+            check(f"annual.afo_balance.{nutrient}", "ERROR",
+                  f"AFO {op_id}: unexplained {label} mass {produced - destinations} kg, "
+                  f"uncollected residual {residual} kg")
         flows = dict(
             produced_kg=produced, collected_kg=collected, offsite_kg=offsite,
             handling_loss_kg=handling_loss, available_kg=available, applied_kg=applied,
@@ -71,8 +76,8 @@ def _operation_totals(op_id, operation, *, baseline=None):
     return result
 
 
-def record_operation_states(response_state, step, placement_id=None):
-    """Snapshot the baseline or the completed response to one placement.
+def record_operation_states(response_state, step, placement_id=None, *, retain=True, report_balance=True):
+    """Reconcile the source accounts, optionally retaining a diagnostic snapshot.
 
     Parameters
     ----------
@@ -82,27 +87,37 @@ def record_operation_states(response_state, step, placement_id=None):
         Zero for the baseline, then one-based inventory order.
     placement_id : int or None, optional
         Placement that produced this state, absent for the baseline.
+    retain : bool, optional
+        Keep a complete record only when diagnostic tables are requested.
+    report_balance : bool, optional
+        Emit quantitative QA observations for the baseline and final state.
+        Intermediate diagnostic snapshots still enforce all checks.
     """
     afo = response_state.afo
     # Reconcile the independent operation accounts to the parcel arrays
     # used for load generation, including overlapping receiver assignments.
     for index, sources in afo.direct_by_cell.items():
-        if not isclose(fsum(s.rate for s in sources), afo.feedlot_pathway_rates[index],
-                       rel_tol=1e-10, abs_tol=1e-10):
-            raise AssertionError(f"Direct runoff mismatch at {index}, step {step}")
+        direct = fsum(s.rate for s in sources)
+        if not isfinite(direct) or not isclose(direct, afo.feedlot_pathway_rates[index],
+                                               rel_tol=1e-10, abs_tol=1e-10):
+            check("annual.afo_direct", "ERROR", f"Direct runoff mismatch at {index}, step {step}")
     for idx, sources in afo.sources_by_parcel.items():
         totals = {}
         for source in sources:
             key = (idx, source["pol_idx"], source["path_idx"])
             totals[key] = totals.get(key, 0.) + source["current_rate"]
         for index, rate in totals.items():
-            if not isclose(rate, afo.manure_pathway_rates[index], rel_tol=1e-10, abs_tol=1e-10):
-                raise AssertionError(f"Manure export mismatch at {index}, step {step}")
+            if not isfinite(rate) or not isclose(rate, afo.manure_pathway_rates[index], rel_tol=1e-10, abs_tol=1e-10):
+                check("annual.afo_manure", "ERROR", f"Manure export mismatch at {index}, step {step}")
     for op_id, operation in afo.operations.items():
-        afo.budget_states.append(dict(
-            afo_id=op_id, step=step, placement_id=placement_id,
-            **_operation_totals(op_id, operation),
-        ))
+        totals = _operation_totals(op_id, operation)
+        if report_balance:
+            for nutrient in ("TN", "TP"):
+                check(f"annual.afo_balance.{nutrient}", "PASS", "AFO absolute nutrient budget residual",
+                      value=abs(float(totals[f"{nutrient.lower()}_unexplained_kg"])), unit="kg/yr",
+                      context=dict(afo_id=str(op_id), step=step, pollutant=nutrient))
+        if retain:
+            afo.budget_states.append(dict(afo_id=op_id, step=step, placement_id=placement_id, **totals))
 
 
 def build_operation_budget_rows(ctx, sid: int, manure_df, *, response_state: AnnualResponseState) -> list[dict]:

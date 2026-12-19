@@ -69,6 +69,7 @@ def calculate_plet_pathway_load_rates(
     pollutants: Sequence[str],
     *,
     process_methods=None,
+    observe_water=None,
 ) -> np.ndarray:
     """Calculate the two PLET/RUSLE pathways: surface and subsurface.
 
@@ -91,6 +92,9 @@ def calculate_plet_pathway_load_rates(
     process_methods : PletProcessMethods or None, optional
         Resolved runoff, infiltration, sediment, and nutrient kernels; ``None``
         selects the registered PLET/RUSLE implementations.
+    observe_water : callable or None, optional
+        Receive the resolved parameters and realized annual runoff and
+        infiltration depths in inches for the baseline hydrology screen.
 
     Returns
     -------
@@ -113,7 +117,10 @@ def calculate_plet_pathway_load_rates(
     depths, infiltration, sediment = _runoff_and_kernels(parameters, process_methods)
     _, _, _, annual_runoff_in = depths
     runoff_l_ha = annual_runoff_in * INCH_OVER_HA_TO_LITERS
-    infiltration_l_ha = infiltration(parameters) * INCH_OVER_HA_TO_LITERS
+    annual_infiltration_in = infiltration(parameters)
+    infiltration_l_ha = annual_infiltration_in * INCH_OVER_HA_TO_LITERS
+    if observe_water is not None:
+        observe_water(parameters, annual_runoff_in, annual_infiltration_in)
     has_rusle, sediment_load_rate_kg_ha_yr = _rusle_load(parameters, sediment)
     enrichment_ratio = validate_parameter_value(
         "enrichment_ratio", parameters["enrichment_ratio"]

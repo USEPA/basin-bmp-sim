@@ -7,9 +7,12 @@ respecting optional bounds for loads and preserving signed BMP effects.
 
 from __future__ import annotations
 
+from math import erfc, sqrt
+
 import numpy as np
 from typing import Any, Dict, Optional
 
+from basin_bmp_sim.common.quality import check, collecting
 from basin_bmp_sim.common.distributions import _percentile_number, _sampling_statistics
 from basin_bmp_sim.common.parameter_bounds import (
     ParameterBounds,
@@ -105,6 +108,15 @@ def _trunc_normal(
             )
         return np.full(n, mean, dtype=float)
 
+    if collecting() and (low is not None or high is not None):
+        # Probability removed from the parent distribution, independent of
+        # proposal batching and of the sampler's narrow-interval algorithm.
+        below = .5 * erfc(((mean - low) / sd) / sqrt(2)) if low is not None else 0.
+        above = .5 * erfc(((high - mean) / sd) / sqrt(2)) if high is not None else 0.
+        loss = min(1., below + above)
+        if loss > .25:
+            check("sampling.truncation", "WARNING", "Over 25% of parent normal probability excluded.",
+                  value=loss, unit="fraction", context=dict(mean=mean, sd=sd, low=low, high=high))
     narrow = False
     if low is not None and high is not None:
         if low == high:

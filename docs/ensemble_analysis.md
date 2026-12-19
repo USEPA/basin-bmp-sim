@@ -166,7 +166,7 @@ equivalence tolerance.
 
 `decisions_by_parameter_set` contains conditional decision summaries. Sampled parameter values accompany them in `sampled_parameters`. Inspect these alongside pooled summaries to assess whether conclusions persist across parameter assumptions. Formulation comparisons use separate evaluations of identical physical inventories with compatible responses.
 
-For matched contrasts, `basin_bmp_sim.analysis.experiment_analysis.compare_matched_evaluations` accepts two lists of verified records and metric declarations parsed with `parse_metrics`. It checks matching metric definitions, experiment IDs, inventory hashes and seeds, then summarizes right-minus-left responses. The caller verifies manifests and result hashes and establishes meaningful scientific pairing. Different strategies generally produce different inventories; matching numeric IDs alone does not pair their implementations.
+For matched contrasts, `basin_bmp_sim.analysis.experiment_analysis.compare_matched_evaluations` accepts two lists of verified records and metric declarations parsed with `parse_metrics`. It checks matching metric definitions, experiment IDs, inventory hashes and seeds, then summarizes **left minus right**, matching independent replications. Earlier releases used the reverse sign. Pass `contrast="right_minus_left"` to reproduce that convention and check the returned `contrast` before combining reports. The caller verifies manifests and result hashes and establishes meaningful scientific pairing. Different strategies generally produce different inventories; matching numeric IDs alone does not pair their implementations.
 
 ## Plot families and the plot index
 

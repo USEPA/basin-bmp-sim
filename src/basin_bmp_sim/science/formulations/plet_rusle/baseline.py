@@ -7,6 +7,7 @@ import numpy as np
 
 from basin_bmp_sim.science.formulations.plet_rusle.parameters import PLET_PATHWAY_VALUES
 from basin_bmp_sim.science.annual.state import AnnualResponseState
+from basin_bmp_sim.science.accounting.plausibility import HydrologyScreen
 from basin_bmp_sim.science.afo.concentration_increment import initialize_concentration_increment_baseline
 from basin_bmp_sim.science.afo.mass_balance import initialize_mass_balance
 
@@ -59,6 +60,12 @@ def initialize_plet_rusle_state(ctx: Any, *, process_methods=None) -> Tuple[np.n
     pathway_load_rates = np.zeros((len(parcel_ids), len(ctx.inputs.pollutants), len(PLET_PATHWAY_VALUES)), dtype=float)
     hydrology_cache: Dict[Tuple[str, str], float] = {}
     hydrology_rows = _HydrologyRowIndex(ctx) if parcel_ids else None
+    nutrient_method = process_methods.nutrients if process_methods is not None else calculate_plet_pathway_load_rates
+    options = {"process_methods": process_methods} if process_methods is not None else {}
+    water_screen = None
+    if nutrient_method is calculate_plet_pathway_load_rates:
+        water_screen = HydrologyScreen()
+        options["observe_water"] = water_screen.observe
     for i, pid in enumerate(parcel_ids):
         # Input completeness and concentration coverage are validated once in
         # input_config before scenario workers start.
@@ -81,16 +88,12 @@ def initialize_plet_rusle_state(ctx: Any, *, process_methods=None) -> Tuple[np.n
                 process_methods=process_methods,
             )
         parameters.append(combined)
-        nutrient_method = (
-            process_methods.nutrients if process_methods is not None
-            else calculate_plet_pathway_load_rates
-        )
         parcel_pathway_load_rates = nutrient_method(
             combined,
             concentrations[i],
             groundwater_concentrations[i],
             ctx.inputs.pollutants,
-            **({"process_methods": process_methods} if process_methods is not None else {}),
+            **options,
         )
         pathway_load_rates[i, :, :] = parcel_pathway_load_rates
         load_rates[i, :] = np.sum(pathway_load_rates[i, :, :], axis=1)
@@ -106,6 +109,7 @@ def initialize_plet_rusle_state(ctx: Any, *, process_methods=None) -> Tuple[np.n
         baseline_concentrations=[dict(values) for values in concentrations],
         baseline_groundwater_concentrations=[dict(values) for values in groundwater_concentrations],
         baseline_pathway_load_rates=pathway_load_rates.copy(),
+        water_screen=water_screen,
     )
     return load_rates, state
 

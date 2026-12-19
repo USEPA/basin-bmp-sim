@@ -4,10 +4,12 @@ from __future__ import annotations
 import csv
 from io import StringIO
 
+from basin_bmp_sim.analysis.precision import precision_report
 from basin_bmp_sim.analysis.replications import summarize_replications
 from basin_bmp_sim.common.json_io import publish_bytes, publish_json
 from basin_bmp_sim.common.paths import confined_child
 from basin_bmp_sim.common.provenance import _file_content_sha256
+from basin_bmp_sim.outputs.quality import publish_qa, study_checks
 from basin_bmp_sim.outputs.streaming import load_streaming_summary
 from basin_bmp_sim.outputs.studies import load_completed_study
 
@@ -64,21 +66,40 @@ def publish_replication_report(root, out, plan, manifest):
         Completion record for the JSON summary and CSV estimates.
     """
     settings = plan['independent_replications']
-    result = summarize_replications(_verified_summaries(root, plan, manifest), settings['comparisons'])
+    groups, decisions = [], []
+
+    def verified():
+        """Capture QA from the exact summaries consumed for the estimates.
+
+        Yields
+        ------
+        dict
+            Verified strategy summaries for one independent repeat.
+        """
+        for index, summaries in enumerate(_verified_summaries(root, plan, manifest), 1):
+            groups.append(study_checks(summaries, index))
+            decisions.append({name: {'decisions': row['decisions'], 'n_evaluations': row['n_evaluations']}
+                              for name, row in summaries.items()})
+            yield summaries
+
+    result = summarize_replications(verified(), settings['comparisons'])
+    precision = precision_report(decisions, result, settings.get('precision'))
     report = dict(schema_version=1, kind='bmp_replication_summary', **result,
                   replication_seeds=plan['replication_seeds'],
                   redraw_crossed_seed=settings['redraw_crossed_seed'],
                   fixed_inventory_sources=[row['name'] for row in plan['strategies'] if 'inventory_source' in row])
     buffer = StringIO(newline='')
-    writer = csv.DictWriter(buffer, fieldnames=['left', 'right', 'metric', 'location', 'quantity',
+    writer = csv.DictWriter(buffer, fieldnames=['left', 'right', 'contrast', 'metric', 'location', 'quantity',
                                                 'unit', 'n_replications', 'mean', 'sample_sd', 'mcse'],
                             extrasaction='ignore')
     writer.writeheader()
     for row in result['estimates']:
-        writer.writerow(dict(row, n_replications=result['n_replications']))
+        writer.writerow(dict(row, n_replications=result['n_replications'],
+                             contrast=result['contrast'] if row['right'] is not None else ''))
     if load_completed_study(root) != (plan, manifest):
         raise ValueError('Study changed during reporting')
     out.mkdir(parents=True, exist_ok=False)
+    qa_digests = publish_qa(out, groups, precision)
     publish_json(out / 'replication_summary.json', report)
     publish_bytes(out / 'replication_estimates.csv', buffer.getvalue().encode('utf-8'))
     destination = out / 'report_manifest.json'
@@ -86,6 +107,7 @@ def publish_replication_report(root, out, plan, manifest):
         'schema_version': 1, 'kind': 'bmp_replication_report', 'status': 'complete',
         'study_manifest_sha256': _file_content_sha256(root / 'study_manifest.json'),
         'replication_summary_sha256': _file_content_sha256(out / 'replication_summary.json'),
+        **qa_digests,
         'replication_estimates_sha256': _file_content_sha256(out / 'replication_estimates.csv'),
     })
     return destination

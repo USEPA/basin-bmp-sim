@@ -154,8 +154,8 @@ def summarize_experiment(results, metrics, inventory_ids, parameter_sets, replic
     return summary
 
 
-def compare_matched_evaluations(left, right, left_metrics, right_metrics):
-    """Describe right-minus-left contrasts for matching inventory/seed experiments.
+def compare_matched_evaluations(left, right, left_metrics, right_metrics, *, contrast="left_minus_right"):
+    """Describe directionally explicit contrasts for matching inventory/seed experiments.
 
     Callers supply verified evaluation records and their respective metric
     declarations. Matching seed IDs is a reproducibility check, not evidence
@@ -175,13 +175,18 @@ def compare_matched_evaluations(left, right, left_metrics, right_metrics):
     right_metrics : sequence of MetricSpec
         Declared scalar metrics, including units, spatial locations and
         paired-baseline support.
+    contrast : str, optional
+        Use left_minus_right to match independent replications. Specify
+        right_minus_left to reproduce the former convention.
 
     Returns
     -------
     dict
-        Right-minus-left descriptive contrasts for identically indexed
+        Signed descriptive contrasts for identically indexed
         inventories and seeds.
     """
+    if contrast not in ("left_minus_right", "right_minus_left"):
+        raise ValueError("Unknown comparison direction")
     if not left or not right or not left_metrics or set(left_metrics) != set(right_metrics):
         raise ValueError("Comparison requires nonempty results and matching metric declarations")
 
@@ -216,12 +221,13 @@ def compare_matched_evaluations(left, right, left_metrics, right_metrics):
     for key in a:
         if any(a[key][k] != b[key][k] for k in ("inventory_sha256", "evaluation_seed")):
             raise ValueError("Comparison requires identical inventory contents and evaluation seeds")
+    minuend, subtrahend = (a, b) if contrast == "left_minus_right" else (b, a)
     result = {}
     for metric in left_metrics:
         result[metric.name] = {location: {
-            quantity: statistics([finite(b[key]["values"][metric.name][location][quantity]
-                                         - a[key]["values"][metric.name][location][quantity], "comparison difference")
+            quantity: statistics([finite(minuend[key]["values"][metric.name][location][quantity]
+                                         - subtrahend[key]["values"][metric.name][location][quantity], "comparison difference")
                                   for key in a])
             for quantity in (("scenario", "baseline", "change") if metric.paired_baseline else ("scenario",))}
             for location in metric.location_ids}
-    return {"n_matched_evaluations": len(a), "contrast": "right_minus_left", "metrics": result}
+    return {"n_matched_evaluations": len(a), "contrast": contrast, "metrics": result}

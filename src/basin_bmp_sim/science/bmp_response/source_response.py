@@ -1,7 +1,9 @@
 """Apply each physical design to eligible source loads, accounting for partial exposure."""
 from __future__ import annotations
 
+from basin_bmp_sim.common.quality import check
 from basin_bmp_sim.common.validation import finite
+from basin_bmp_sim.science.accounting.coverage import track_exposure
 from basin_bmp_sim.science.bmp_response.pathway_efficiency import (
     _apply_pathway_reduction, _get_current_total_load_rate, _get_pathway_load_rates,
 )
@@ -30,12 +32,13 @@ def _source_response(ctx, idx, pollutant, record, rates, effects, area, coverage
     Returns
     -------
     tuple
-        Effective signed fractions on design mass and signed removal rates in
-        kg/ha/yr per design hectare, both indexed by pathway. Only explicitly
-        configured entries have an independently identified exposed mass.
+        Effective signed fractions on design mass, signed removal rates in
+        kg/ha/yr per design hectare and matched exposure rules by pathway.
+        Only configured entries have an independently identified exposed mass.
     """
     adjusted = dict(effects)
     removed = {}
+    matched = {}
     for path, rate in rates.items():
         key = dict(source_pid=str(ctx.inputs.parcel_ids[idx]), host_pid=str(record["pid"]),
                    cps=record["cps"], pollutant=pollutant, pathway=path)
@@ -47,6 +50,7 @@ def _source_response(ctx, idx, pollutant, record, rates, effects, area, coverage
         fraction = finite(value, "exposure fraction")
         if basis not in ("contact", "susceptible") or not 0. <= fraction <= 1.:
             raise ValueError("Expected contact or susceptible exposure fraction in [0, 1]")
+        matched[path] = basis, fraction
         adjusted[path] *= fraction
         removed[path] = rate * adjusted[path]
         if ctx.exposure_rows is not None:
@@ -62,7 +66,7 @@ def _source_response(ctx, idx, pollutant, record, rates, effects, area, coverage
                 unaffected_kg_yr=other if basis == "susceptible" else None,
                 removed_kg_yr=change, residual_kg_yr=eligible - change,
             ))
-    return adjusted, removed
+    return adjusted, removed, matched
 
 
 def _apply_source_response(
@@ -97,14 +101,21 @@ def _apply_source_response(
     area = float(ctx.inputs.parcel_area_ha[idx])
     design_area = area * coverage
     use_exposure = not targets_feedlot and getattr(ctx, "exposure", None) is not None
+    audited = not targets_feedlot and hasattr(ctx, "coverage_totals")
+    # A treatment cannot modify source multipliers above its own location.
+    protected = {}
+    if audited and receiving_outlets is not None:
+        protected = {oid: load.remaining.copy() for oid, load in response_state.upstream.links.get(idx, {}).items()
+                     if oid not in receiving_outlets}
     for pol_idx, pollutant in enumerate(ctx.inputs.pollutants):
         total = float(load_rates[idx, pol_idx])
         rates = _get_pathway_load_rates(
             ctx, idx, pol_idx, total, response_state=response_state, targets_feedlot=targets_feedlot,
         )
         effects = eff_maps[pol_idx]
+        matched = {}
         if use_exposure:
-            effects, removed = _source_response(ctx, idx, pollutant, record, rates, effects, area, coverage)
+            effects, removed, matched = _source_response(ctx, idx, pollutant, record, rates, effects, area, coverage)
             change = design_area * sum(removed.values())
         else:
             change = design_area * sum(rate * effects[path] for path, rate in rates.items())
@@ -122,3 +133,12 @@ def _apply_source_response(
         load_rates[idx, pol_idx] = _get_current_total_load_rate(
             ctx, idx, pol_idx, total - change / area, response_state=response_state,
         )
+        if audited:
+            after = _get_pathway_load_rates(
+                ctx, idx, pol_idx, float(load_rates[idx, pol_idx]), response_state=response_state,
+            )
+            track_exposure(ctx, record, pollutant, rates, eff_maps[pol_idx], matched, area, coverage, after)
+    for oid, before in protected.items():
+        if not (response_state.upstream.links[idx][oid].remaining == before).all():
+            check("spatial.upstream_treatment", "ERROR",
+                  f"Downstream BMP at {record['pid']} altered source {ctx.inputs.parcel_ids[idx]} at gauge {oid}")

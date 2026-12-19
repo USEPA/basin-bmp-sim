@@ -6,8 +6,41 @@ from pathlib import Path
 from basin_bmp_sim.common.io import decode_yaml
 from basin_bmp_sim.common.provenance import read_verified_bytes
 from basin_bmp_sim.common.random_streams import scoped_seed
-from basin_bmp_sim.common.validation import fields, integer, list_value, text
+from basin_bmp_sim.common.validation import fields, finite, integer, list_value, text
 from basin_bmp_sim.config.strategy import absolute_strategy_paths
+
+
+def validate_precision(settings, metric_names):
+    """Check prespecified absolute MCSE tolerances before launching a study.
+
+    Parameters
+    ----------
+    settings : dict
+        Explicit independent_replications.precision mapping.
+    metric_names : iterable of str
+        Metric names declared by the evaluator configuration.
+
+    Returns
+    -------
+    dict
+        Normalized minimum count and any specified tolerances. A missing
+        tolerance leaves its quantities descriptive.
+    """
+    fields(settings, (), ('minimum_replications', 'metric_mcse', 'probability_mcse'), 'precision')
+    validated = dict(minimum_replications=integer(
+        settings.get('minimum_replications', 2), 'precision.minimum_replications', 2,
+    ))
+    if 'metric_mcse' in settings:
+        limits = fields(settings['metric_mcse'], (), set(metric_names), 'precision.metric_mcse')
+        validated['metric_mcse'] = {m: finite(x, f'precision.metric_mcse.{m}') for m, x in limits.items()}
+        if not limits or any(x <= 0 for x in validated['metric_mcse'].values()):
+            raise ValueError('precision.metric_mcse requires one or more positive limits')
+    if 'probability_mcse' in settings:
+        limit = finite(settings['probability_mcse'], 'precision.probability_mcse')
+        if not 0 < limit <= 1:
+            raise ValueError('precision.probability_mcse must be in (0, 1]')
+        validated['probability_mcse'] = limit
+    return validated
 
 
 def parse_replications(value, evaluation, strategies):
@@ -27,7 +60,7 @@ def parse_replications(value, evaluation, strategies):
     dict
         Replication count, ordered comparisons and optional crossed seed name.
     """
-    fields(value, {'count'}, {'comparisons', 'redraw_crossed_seed'}, 'independent_replications')
+    fields(value, {'count'}, {'comparisons', 'redraw_crossed_seed', 'precision'}, 'independent_replications')
     count = integer(value['count'], 'independent_replications.count', 1)
     names = {row['name'] for row in strategies}
     comparisons = list_value(value.get('comparisons', []), 'independent_replications.comparisons')
@@ -46,7 +79,10 @@ def parse_replications(value, evaluation, strategies):
         draws = evaluation.get('experiment', {}).get('parameter_draws', {})
         if draws.get(redraw, {}).get('distribution') != 'crossed':
             raise ValueError('redraw_crossed_seed must name a crossed parameter')
-    return dict(count=count, comparisons=comparisons, redraw_crossed_seed=redraw)
+    parsed = dict(count=count, comparisons=comparisons, redraw_crossed_seed=redraw)
+    if 'precision' in value:
+        parsed['precision'] = validate_precision(value['precision'], [m['name'] for m in evaluation['metrics']])
+    return parsed
 
 
 def _replication_seed(seed, domain, index):

@@ -7,6 +7,8 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
+from basin_bmp_sim.science.accounting.plausibility import HydrologyScreen
+
 
 @dataclass
 class PletRusleState:
@@ -40,6 +42,8 @@ class PletRusleState:
         Snapshot of the original groundwater concentrations.
     baseline_pathway_load_rates : numpy.ndarray or None
         Snapshot of the original pathway-specific load_rates.
+    water_screen : HydrologyScreen or None
+        Compact baseline depth summary from the native nutrient calculation.
     """
 
     parcel_ids: List[str]
@@ -52,6 +56,7 @@ class PletRusleState:
     baseline_concentrations: List[Dict[str, float]] = field(default_factory=list)
     baseline_groundwater_concentrations: List[Dict[str, float]] = field(default_factory=list)
     baseline_pathway_load_rates: Optional[np.ndarray] = None
+    water_screen: Optional[HydrologyScreen] = None
 
     @property
     def index_by_pid(self) -> Dict[str, int]:

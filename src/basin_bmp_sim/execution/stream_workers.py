@@ -11,6 +11,7 @@ from multiprocessing.connection import wait
 from multiprocessing.reduction import ForkingPickler
 
 from basin_bmp_sim.bmp_generation.strategy import BMPStrategy
+from basin_bmp_sim.common.quality import capture
 from basin_bmp_sim.common.json_io import artifact_json_bytes
 from basin_bmp_sim.config.evaluation import EvaluationPlan
 from basin_bmp_sim.config.experiments import draw_parameter_set
@@ -86,6 +87,23 @@ class InventoryWorker:
             exited.
         """
         return self._resources.__exit__(*exc_info)
+
+    def evaluate_checked(self, i):
+        """Collect each inventory's QA evidence inside its owning process.
+
+        Parameters
+        ----------
+        i : int
+            Physical inventory ID.
+
+        Returns
+        -------
+        tuple
+            Original inventory, evaluations and RNG policy, plus bounded checks.
+        """
+        with capture() as checks:
+            result = self.evaluate(i)
+        return (*result, checks)
 
     def evaluate(self, i):
         """Read or generate one fixed inventory and evaluate its complete scientific grid.
@@ -203,7 +221,7 @@ def _run_worker_session(index, args):
                 realization_id = connection.recv()
                 if realization_id is None:
                     return
-                _send_session_message(connection, (realization_id, worker.evaluate(realization_id)))
+                _send_session_message(connection, (realization_id, worker.evaluate_checked(realization_id)))
 
 
 def _await_sessions(pairs, sessions):
@@ -378,12 +396,12 @@ def evaluation_workers(args, workers):
     ------
     callable
         Batch evaluator accepting ordered inventory IDs and returning an
-        iterator of inventory/results/RNG-policy tuples. All prepared evaluator
+        iterator of inventory/results/RNG-policy/QA tuples. All prepared evaluator
         sessions close on context exit.
     """
     if workers == 1:
         with InventoryWorker(*args) as local:
-            yield lambda ids: map(local.evaluate, ids)
+            yield lambda ids: map(local.evaluate_checked, ids)
         return
     context = multiprocessing.get_context('spawn')
     with ExitStack() as resources:

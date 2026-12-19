@@ -11,6 +11,7 @@ import logging
 import numpy as np
 from pathlib import Path
 
+from basin_bmp_sim.common.quality import collecting
 from basin_bmp_sim.common.money import rounded_usd
 from basin_bmp_sim.domain.practices import design_family
 from basin_bmp_sim.common.io import read_config
@@ -26,6 +27,9 @@ from basin_bmp_sim.science.bmp_response.sampling import sample_bmp_response
 from basin_bmp_sim.science.bmp_response.records import BMPResponseInputs
 from basin_bmp_sim.science.annual.realization import AnnualModelRealization
 from basin_bmp_sim.science.accounting.afo import record_operation_states
+from basin_bmp_sim.science.accounting.coverage import begin_coverage, check_background, finish_coverage
+from basin_bmp_sim.science.accounting.plausibility import check_plausibility
+from basin_bmp_sim.science.accounting.balance import check_annual_balances
 from basin_bmp_sim.science.annual.context import AnnualScientificContext
 from basin_bmp_sim.science.random_streams import scientific_stream, POLICY
 from basin_bmp_sim.science.annual.inputs import PreparedAnnualInputs
@@ -193,7 +197,7 @@ def evaluate_annual_inventory(cfg, prepared: PreparedAnnualInputs, inventory, rn
     ValueError
         If inventory structure, landscape identity, practice targeting, or
         physical treatment dimensions are incompatible with the prepared annual
-        model.
+        model, or when source, domain or outlet mass accounting fails.
     """
     validate_inventory(inventory)
     if not isinstance(prepared, PreparedAnnualInputs):
@@ -220,14 +224,23 @@ def evaluate_annual_inventory(cfg, prepared: PreparedAnnualInputs, inventory, rn
     if len(set(pairs)) != len(pairs):
         raise ValueError('Annual model supports only one placement per host and CPS')
     plans = [_physical_placement(ctx, record, afo_hosts) for record in inventory['placements']]
+    begin_coverage(ctx)
+    audit_map = ctx.landscape_seed is not None and collecting()
+    if audit_map:
+        ctx.capture_background = True
     model = AnnualModelRealization.initialize(ctx, logger)
+    if audit_map:
+        check_background(ctx)
+        if not diagnostics:
+            ctx.background_pathways = None
+    check_plausibility(ctx, model, inventory["realization_id"])
     baseline = _outlet_loads(ctx, model.baseline_load_rates)
     impacts = []
     bmp_records = []
     sequence = []
-    if diagnostics:
-        record_operation_states(model.response_state, 0)
-    for record, (choice, design) in zip(inventory["placements"], plans):
+    net_removed = {pol: 0. for pol in ctx.inputs.pollutants}
+    record_operation_states(model.response_state, 0, retain=diagnostics)
+    for step, (record, (choice, design)) in enumerate(zip(inventory["placements"], plans, strict=True), 1):
         identity = (choice.pid, choice.cps, "feature", record["feature_id"]) if "feature_id" in record else (choice.pid, choice.cps, "parcel")
         efficiencies, failed, scale = sample_bmp_response(ctx, choice.cps, identity=identity)
         placement = BMPResponseInputs(choice, design, efficiencies, failed, scale)
@@ -237,6 +250,8 @@ def evaluate_annual_inventory(cfg, prepared: PreparedAnnualInputs, inventory, rn
         first_row = len(ctx.exposure_rows) if ctx.exposure_rows is not None else 0
         with scientific_stream(ctx, "bmp_recovery", *identity):
             bmp_record = model.apply_placement(placement, inventory['realization_id'])
+        for pol in net_removed:
+            net_removed[pol] += bmp_record[f"removed_mass_{pol}_kg"]
         if ctx.exposure_rows is not None:
             for entry in ctx.exposure_rows[first_row:]:
                 entry.update(placement_id=record['placement_id'], realization_id=inventory['realization_id'])
@@ -244,8 +259,10 @@ def evaluate_annual_inventory(cfg, prepared: PreparedAnnualInputs, inventory, rn
             impacts.append({'placement_id': record['placement_id'], 'changes': {
                 f'{p}_export': {str(oid): previous[p][oid] - model.delivered_reductions[p][oid]
                                 for oid in ctx.inputs.outlet_oids} for p in ctx.inputs.pollutants}})
+        if diagnostics or step == len(plans):
+            record_operation_states(model.response_state, step, record["placement_id"],
+                                    retain=diagnostics, report_balance=step == len(plans))
         if diagnostics:
-            record_operation_states(model.response_state, len(sequence) + 1, record["placement_id"])
             bmp_records.append(dict(bmp_record, placement_id=record['placement_id'],
                                     cost_usd=rounded_usd(record['cost_usd']) if record['cost_usd'] is not None else None))
             current = _outlet_loads(ctx, model.load_rates, response_state=model.response_state)
@@ -253,6 +270,8 @@ def evaluate_annual_inventory(cfg, prepared: PreparedAnnualInputs, inventory, rn
                 f'{p}_export': {str(oid): current[p][oid] for oid in ctx.inputs.outlet_oids}
                 for p in ctx.inputs.pollutants}})
     scenario = _outlet_loads(ctx, model.load_rates, response_state=model.response_state)
+    finish_coverage(ctx, model, plans)
+    check_annual_balances(model, net_removed, baseline, scenario, inventory["realization_id"])
     values = {f'{pol}_export': {str(oid): {'baseline': baseline[pol][oid],
                                          'scenario': scenario[pol][oid]}
                               for oid in ctx.inputs.outlet_oids} for pol in ctx.inputs.pollutants}

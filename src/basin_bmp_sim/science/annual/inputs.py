@@ -232,6 +232,9 @@ class PreparedAnnualInputs:
 
     def __post_init__(self) -> None:
         """Validate group definitions once, including programmatic model inputs."""
+        # Compute static routing coverage before sharing or serializing this snapshot.
+        from basin_bmp_sim.science.accounting.coverage import routing_profile
+        object.__setattr__(self, "routing_profile", routing_profile(self))
         validate_excretion_groups(self.afo_inputs)
         if self.load_generation_mode == LOAD_MODE_PLET_RUSLE:
             validate_plet_groups(self)

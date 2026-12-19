@@ -7,6 +7,8 @@ from pathlib import Path
 from basin_bmp_sim.common.json_io import decode_json, publish_bytes, publish_json
 from basin_bmp_sim.common.paths import confined_child
 from basin_bmp_sim.common.provenance import _file_content_sha256, read_verified_bytes
+from basin_bmp_sim.outputs.quality import publish_qa, study_checks
+from basin_bmp_sim.outputs.streaming import load_streaming_summary
 from basin_bmp_sim.common.validation import fields, integer, list_value, text
 
 
@@ -342,12 +344,19 @@ def publish_study_report(
         raise ValueError('Study changed during reporting')
     report_digest, plot_digest = _verified_report_plots(report, plot_index)
     diagnostic_digests = _verified_report_diagnostics(out, report, report_digest)
+    summaries = {}
+    for row in plan['strategies']:
+        _, summary, digest = load_streaming_summary(confined_child(root, row['directory']))
+        if digest != manifest['runs'][row['directory'] + '/run_manifest.json']:
+            raise ValueError('Strategy results changed during QA reporting')
+        summaries[row['name']] = summary
+    qa_digests = publish_qa(out, [study_checks(summaries)])
     destination = out / 'report_manifest.json'
     publish_json(destination, {
         'schema_version': 1, 'kind': 'bmp_study_report', 'status': 'complete',
         'study_manifest_sha256': _file_content_sha256(confined_child(root, 'study_manifest.json')),
         'decision_report_sha256': report_digest, 'plot_index_sha256': plot_digest,
-        'diagnostics_sha256': diagnostic_digests,
+        'diagnostics_sha256': diagnostic_digests, **qa_digests,
     })
     return destination
 

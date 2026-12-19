@@ -11,7 +11,7 @@ import sys
 import yaml
 
 from basin_bmp_sim.common.money import rounded_usd
-from basin_bmp_sim.analysis import attributed_trajectories, streaming_summary
+from basin_bmp_sim.analysis import attributed_trajectories, experiment_qa, streaming_summary
 from basin_bmp_sim.config.analysis import validate_objective
 from basin_bmp_sim.bmp_generation.strategy import BMPStrategy, SEED_POLICY
 from basin_bmp_sim.common.io import decode_yaml
@@ -25,6 +25,7 @@ from basin_bmp_sim.common.provenance import (
     sqlite_companions,
 )
 from basin_bmp_sim.common.random_streams import EVALUATION_SEED_POLICY, EXPERIMENT_SEED_POLICY
+from basin_bmp_sim.common.quality import finding, merge_checks, outcome
 from basin_bmp_sim.common.validation import finite, integer, text
 from basin_bmp_sim.config.evaluation import evaluation_input_paths, parse_evaluation
 from basin_bmp_sim.config.strategy import absolute_strategy_paths, resolve_strategy, strategy_sources
@@ -255,6 +256,14 @@ def stream_ensemble(strategy_path, evaluation_path, output_dir, *, retention='co
         )
         if trajectory_config is not None:
             summary['trajectories'] = attributed_trajectories.report(state['trajectories'], trajectory_config, targets)
+        checks = state.get('qa_checks', {})
+        findings = [finding('execution.grid', 'PASS', 'Evaluations processed in validated inventory order.',
+                            value=summary['n_evaluations'], unit='evaluations')]
+        if not checks:
+            findings.append(finding('model.availability', 'INFO', 'Evaluator emitted no model QA evidence.'))
+        experiment_checks = experiment_qa.summarize(state['experiment_qa'], identity, resolved, summary)
+        summary['qa'] = dict(schema_version=1, checks=checks, findings=findings, experiment=experiment_checks,
+                             status=outcome([*checks.values(), *findings, *experiment_checks['findings']]))
         return summary
 
     with open_stream_store(out, identity, copies, streaming_summary.new_state(), resume=resume) as store:
@@ -269,8 +278,10 @@ def stream_ensemble(strategy_path, evaluation_path, output_dir, *, retention='co
                     batch_ids = ids[index:index + batch_size]
                     with store.batch(index, len(batch_ids), inputs_unchanged) as batch:
                         results = evaluate_batch(batch_ids)
-                        for inventory_id, (inventory, rows, policy) in zip(batch_ids, results, strict=True):
+                        for inventory_id, (inventory, rows, policy, checks) in zip(batch_ids, results, strict=True):
                             batch.retain(inventory_id, inventory, rows, policy)
+                            merge_checks(batch.state.setdefault('qa_checks', {}), checks)
+                            experiment_qa.update(batch.state.setdefault('experiment_qa', {}), inventory, rows, resolved)
                             streaming_summary.update(
                                 batch.state, inventory, rows, metrics, targets, budget, spatial,
                                 practice_codes, quantile_sample_size, effectiveness, experiment=experiment,

@@ -208,7 +208,7 @@ def validate_config(cfg: Dict[str, Any]) -> None:
         "load_generation", "simulation", "bmp_fail_rate", "bmp_fail_reduction", "load_group_probability",
         "pollutant_load_rate_pathway_fractions", "pollutant_load_rate_frac_surface",
         "pollutant_load_rate_frac_shallow", "landscape_seed", "response_seed",
-        "pathway_uncertainty", "bmp_exposure",
+        "pathway_uncertainty", "bmp_exposure", "source_provenance", "load_bounds_kg_ha_yr",
     }
     unknown_top = sorted(str(key) for key in cfg if str(key).lower() not in allowed_top_level)
     if unknown_top:
@@ -220,6 +220,12 @@ def validate_config(cfg: Dict[str, Any]) -> None:
     if "bmp_exposure" in cfg:
         from basin_bmp_sim.science.bmp_response.exposure import validate_exposure_config
         validate_exposure_config(cfg)
+    if "source_provenance" in cfg:
+        from basin_bmp_sim.science.accounting.coverage import validate_source_provenance
+        validate_source_provenance(cfg)
+    if "load_bounds_kg_ha_yr" in cfg:
+        from basin_bmp_sim.science.accounting.plausibility import validate_load_bounds
+        validate_load_bounds(cfg)
     for key in ("landscape_seed", "response_seed"):
         if key in cfg:
             integer(cfg[key], key, high=2**64 - 1)
