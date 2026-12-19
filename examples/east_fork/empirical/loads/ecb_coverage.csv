@@ -1,0 +1,5 @@
+route,nutrient,outlet_years,samples,no_result,peak_matched,median_same,median_adjacent,same80_peak,same90_peak,same95_peak,adjacent95_peak
+surface,TN,20,295,0,13,0.653886,0.772258,3,1,0,4
+surface,TP,20,295,0,13,0.653886,0.772258,3,1,0,4
+tile,TN,20,4547,21,11,0.629199,0.923028,0,0,0,2
+tile,TP,20,4547,0,11,0.629199,0.923028,0,0,0,2

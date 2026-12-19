@@ -46,6 +46,7 @@ portable configurations retain their original inputs.
 
 ## Go further
 
+- [Evidence and 20 optional case configurations](empirical/readme.md) covering payments, field loads, practice response, wetlands and livestock
 - [Fivemile program comparison](fivemile/decisions.md) with mixed practices, prior use, matched land and a check on targeting
 - [Fivemile uncertainty interactions](fivemile/factorial/readme.md) and [joint nutrient targets](fivemile/attainment/readme.md)
 - [Livestock inventory uncertainty](livestock/inventory.md) and sensitivity to missing herds

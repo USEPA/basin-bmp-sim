@@ -1,0 +1,22 @@
+# Separate animal-source budget with zero background and unit delivery.
+domain: ../../../statistical/deterministic/domain.gpkg
+parcels: ../../../data/livestock/parcels.gpkg
+outlets: ../../../statistical/deterministic/outlets.gpkg
+bmp_efficiency: ../../../statistical/stochastic/bmp_efficiency.csv
+pollutants: [TN, TP, TSS]
+cps: [313, 590]
+animal_operations: coverage.gpkg
+feedlot_bmp_cps: [313]
+manure_loading:
+  method: mass_based
+  surface_pathway: surface
+  runoff_adjusted_export: false
+  excretion_factors: ../../../statistical/stochastic/excretion_factors.csv
+load_generation:
+  mode: statistical
+pollutant_load_rate_pathway_fractions:
+  TN: {surface: 0.3, shallow subsurface: 0.4, deep subsurface: 0.3}
+  TP: {surface: 0.3, shallow subsurface: 0.4, deep subsurface: 0.3}
+  TSS: {surface: 1, shallow subsurface: 0, deep subsurface: 0}
+bmp_fail_rate: 0
+bmp_fail_reduction: 0.25

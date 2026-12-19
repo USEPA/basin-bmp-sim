@@ -1,0 +1,5 @@
+project,start_date,end_date,quantity,unit,system_removal_fraction,cell_removal_fraction,cell_share_of_water,reference_cell_coefficient,reference_fraction_of_incoming_mass,transfer_fraction_of_incoming_mass,source
+East Fork CIG,2014-12-01,2017-10-17,water,volume_fraction,,,0.26,,,,https://doi.org/10.2489/jswc.2024.00077
+East Fork CIG,2014-12-01,2017-10-17,TN,mass_fraction,0.28,0.25,,0.4,0.14,0.0875,https://doi.org/10.2489/jswc.2024.00077
+East Fork CIG,2014-12-01,2017-10-17,TP,mass_fraction,0.37,0.066,,0.4,0.14,0.0231,https://doi.org/10.2489/jswc.2024.00077
+East Fork CIG,2014-12-01,2017-10-17,TSS,mass_fraction,0.51,0.38,,0.4,0.20,0.19,https://doi.org/10.2489/jswc.2024.00077

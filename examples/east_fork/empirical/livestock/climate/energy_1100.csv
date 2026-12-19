@@ -1,0 +1,4 @@
+species,parameter,value,mean,sd,units,source
+Beef,representative_mass_kg,498.951607,,,kg,OSU Extension Bulletin 604 Table 1 high energy 1100 lb
+Beef,tn_kg_1000kg_day,0.4909090909090909,,,kg/1000kg/day,OSU Extension Bulletin 604 Table 1 high energy 1100 lb N
+Beef,tp_kg_1000kg_day,0.0833664152441445,,,kg/1000kg/day,OSU Extension Bulletin 604 Table 1 high energy 1100 lb elemental P calculated as P2O5 / 2.29

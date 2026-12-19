@@ -1,0 +1,53 @@
+# Equal contact on eligible routes scales their combined mass to each measured inlet ratio.
+domain: ../../science/wetland/fivemile/domain.gpkg
+parcels: ../../science/wetland/fivemile/parcels.gpkg
+outlets: ../../science/wetland/fivemile/outlets.gpkg
+bmp_efficiency: cell_coefficients.csv
+pollutants:
+- TN
+- TP
+- TSS
+cps:
+- 656
+bmp_fail_rate: 0.0
+bmp_exposure:
+- cps: 656
+  pollutant: TN
+  pathway: surface
+  efficiency_basis: conditional_on_contact
+  fraction: 0.3588569340059225
+- cps: 656
+  pollutant: TN
+  pathway: shallow subsurface
+  efficiency_basis: conditional_on_contact
+  fraction: 0.3588569340059225
+- cps: 656
+  pollutant: TP
+  pathway: surface
+  efficiency_basis: conditional_on_contact
+  fraction: 0.2988736795132694
+- cps: 656
+  pollutant: TP
+  pathway: shallow subsurface
+  efficiency_basis: conditional_on_contact
+  fraction: 0.2988736795132694
+- cps: 656
+  pollutant: TSS
+  pathway: surface
+  efficiency_basis: conditional_on_contact
+  fraction: 0.17831381420542758
+load_generation:
+  mode: statistical
+pollutant_load_rate_pathway_fractions:
+  TN:
+    surface: 0.3
+    shallow subsurface: 0.4
+    deep subsurface: 0.3
+  TP:
+    surface: 0.3
+    shallow subsurface: 0.4
+    deep subsurface: 0.3
+  TSS:
+    surface: 1.0
+    shallow subsurface: 0.0
+    deep subsurface: 0.0

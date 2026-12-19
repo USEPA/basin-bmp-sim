@@ -1,0 +1,29 @@
+record_scope,local_field,units_or_type,native_table_or_file,native_column_or_parameter,review_rule
+operation,operation_key,opaque ID,afo_operations,afo_id,Use one stable pseudonym per active operation
+operation,operation_type,category,review_only,,Verify confinement separately from pasture and support activity
+operation,host_key,parcel ID,afo_operations,pid,Check actual host and drainage and allow only one operation per host
+operation,lot_area_ha,ha,afo_operations,feedlot_area_ha,Use contributing lot footprint within host
+operation,paved_percent,0 to 100,afo_operations,paved_pct,Use percent of lot
+operation_year,annual_rain_mm,mm/yr,afo_hydrology,annual_precip_mm,Check station coverage and parcel assignment
+operation_year,clean_runon_m3,m3/yr,review_only,,Check upstream inflow before comparing loads
+herd_year,animal_class,category,afo_animals,species,Match the excretion table and keep classes separate
+herd_year,animal_days_total,head days,review_only,,Reconcile occupied head days with count times occupied days. Avoid reducing both count and days for the same vacancy.
+herd_year,head_count,head,afo_animals,count,Use the mean count over occupied days or annual average only if using 365 days
+herd_year,occupied_days,days,afo_animals,animal_days,Use occupied days per cohort and keep exposure consistent with production
+operation_year,wet_days,days per year,afo_hydrology,rain_days,Match precipitation period and wet day definition
+herd_year,live_mass_kg,kg/head,excretion_factors.csv,representative_mass_kg,Match representative live weight by class
+herd_year,excretion_n,kg N per 1000 kg live mass per day,excretion_factors.csv,tn_kg_1000kg_day,Record analytical form and justify any TKN proxy for TN
+herd_year,excretion_p,kg P per 1000 kg live mass per day,excretion_factors.csv,tp_kg_1000kg_day,Use elemental P and document any phosphate conversion
+operation_year,collected_share,fraction,afo_manure_management,collection_fraction,Divide collected by excreted mass and check whether N and P support a shared fraction
+operation_year,offsite_share,fraction,afo_manure_management,export_fraction,Divide offsite by collected mass and trace destinations
+operation_year,n_retained_share,fraction,afo_manure_management,n_retention_fraction,Divide retained N by collected N remaining after offsite transfers
+operation_year,p_retained_share,fraction,afo_manure_management,p_retention_fraction,Divide retained P by collected P remaining after offsite transfers
+operation_year,storage_change_and_imports,kg nutrient/yr,review_only,,Record separately by nutrient and reconcile year boundaries before using same-year fractions
+receiver_year,receiver_key,parcel ID,afo_manure_fields,pid,Use explicit allocation only for verified links and preserve the operation ID
+receiver_year,eligible,0 or 1,afo_field_eligibility,eligible,Use for sampled candidates and verify receiving area and agricultural use
+receiver_year,applied_mass,kg nutrient/yr,review_only,,Reconcile application records against allocations and existing field loads
+operation_year,field_n_export_share,fraction,afo_manure_management,tn_surface_export_fraction,Use attributable surface TN export divided by applied N for the matched footprint
+operation_year,field_p_export_share,fraction,afo_manure_management,tp_surface_export_fraction,Use attributable surface TP export divided by applied P for the matched footprint
+lot_event,runoff_m3,m3/event,review_only,,Pair inflow and outflow volumes with chemistry and flag incomplete events
+lot_event,flow_weighted_concentration,mg/L,review_only,,Compute kg per event as volume times flow weighted concentration divided by 1000 and retain censor flags
+lot_event,treatment_status,category,review_only,,Record practice installation date and operating state and distinguish collection changes from runoff treatment

@@ -1,0 +1,12 @@
+schema_version: 1
+evaluation: collection_evaluation.yaml
+strategies:
+  - {name: untreated, strategy: ../../data/livestock/untreated.yaml}
+  - {name: facilities, strategy: ../../data/livestock/facilities.yaml}
+  - {name: fields, strategy: ../../data/livestock/fields.yaml}
+  - {name: combined, strategy: ../../data/livestock/combined.yaml}
+execution:
+  retention: detailed
+  workers: 1
+analysis:
+  analysis_mode: records

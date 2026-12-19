@@ -1,0 +1,15 @@
+station_key,identifier,period_or_record,role,independent_holdout,review_needed,source
+headwater,FVM,2021 LAP Appendix A,context,no,Confirm headwater datum and actual contributing units,LAP-35
+blue_sky_upper,301895,2012 survey,context,no,Check flow and sampling coverage at the upper crossing,A1-49
+blue_sky_lower,FVC / M04S49,2012 survey and 2021 LAP summaries,context,no,Keep sampling windows distinct and verify outlet,A1-50 LAP-36
+rapid_forge,P04 / M04P04,2021 LAP Appendix A,context,no,Check zero in P04 and independent site identity,LAP-35
+cloverlick,CLC / 200468,2021 LAP and 2026 TMDL,unresolved reuse,no,Resolve repeated CLC labels before pooling,LAP-36 FINAL-78
+williamsburg,ELI / M04S08,2021 LAP and 2026 TMDL,unresolved reuse,no,Reconcile mainstem identifier with tuning records,LAP-37 FINAL-77 FINAL-78
+,EFI / ELI,2026 TMDL,unresolved reuse,no,Resolve conflict between Figure 23 and Table 18 for Fivemile,FINAL-77 FINAL-78
+,Williamsburg,SWAT calibration or tuning,model development,no,Match USGS 03246500 and sample dates against chemistry,FINAL-75
+,Perintown,SWAT calibration or tuning,model development,no,Check USGS 03247500 period overlap before comparison,FINAL-75
+,Stonelick,SWAT calibration or tuning,model development,no,Check USGS 03247300 period overlap before comparison,FINAL-75
+williamsburg,ELI / M04S08,2012 survey,context,no,Mainstem samples fall inside the upper validation period. Check sample IDs,A1-16 LAP-37
+,EFB / M04S11,2021 LAP Appendix A,context,no,Blue Sky Park Road mainstem distinct from both Fivemile crossings,LAP-37
+,SRE,2021 LAP Appendix A,context,no,Sterling Run headwater. Check study periods and reuse before comparison,LAP-34
+,SRW,2021 LAP Appendix A,context,no,Sterling Run headwater. Check study periods and reuse before comparison,LAP-35

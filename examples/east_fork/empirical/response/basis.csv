@@ -1,0 +1,37 @@
+cps,pollutant,pathway,coefficient_denominator,exposure,failure_rule,weak_change,site_transfer
+329,TN,deep subsurface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+329,TN,shallow subsurface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+329,TN,surface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+329,TP,deep subsurface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+329,TP,shallow subsurface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+329,TP,surface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+329,TSS,deep subsurface,no load,no subsurface TSS,5-25% chance per profile with 25% residual effect,unchanged,assumption
+329,TSS,shallow subsurface,no load,no subsurface TSS,5-25% chance per profile with 25% residual effect,unchanged,assumption
+329,TSS,surface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+340,TN,deep subsurface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+340,TN,shallow subsurface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+340,TN,surface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+340,TP,deep subsurface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+340,TP,shallow subsurface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,subtract 0.10 from both interval endpoints,Ohio tile analogy only
+340,TP,surface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+340,TSS,deep subsurface,no load,no subsurface TSS,5-25% chance per profile with 25% residual effect,unchanged,assumption
+340,TSS,shallow subsurface,no load,no subsurface TSS,5-25% chance per profile with 25% residual effect,unchanged,assumption
+340,TSS,surface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+590,TN,deep subsurface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+590,TN,shallow subsurface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+590,TN,surface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+590,TP,deep subsurface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+590,TP,shallow subsurface,susceptible pathway mass,mean susceptibility 0.50,5-25% chance per profile with 25% residual effect,unchanged,assumption
+590,TP,surface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+590,TSS,deep subsurface,no load,no subsurface TSS,5-25% chance per profile with 25% residual effect,unchanged,assumption
+590,TSS,shallow subsurface,no load,no subsurface TSS,5-25% chance per profile with 25% residual effect,unchanged,assumption
+590,TSS,surface,pathway mass,entire pathway,5-25% chance per profile with 25% residual effect,unchanged,assumption
+656,TN,surface,contacted pathway mass,see cell_formulation.yaml,no additional failure,see cell_coefficients.csv,CIG aggregate cell performance
+656,TN,shallow subsurface,contacted pathway mass,see cell_formulation.yaml,no additional failure,see cell_coefficients.csv,CIG aggregate cell performance
+656,TN,deep subsurface,no treatment,deep bypass,no additional failure,see cell_coefficients.csv,assumption
+656,TP,surface,contacted pathway mass,see cell_formulation.yaml,no additional failure,see cell_coefficients.csv,CIG aggregate cell performance
+656,TP,shallow subsurface,contacted pathway mass,see cell_formulation.yaml,no additional failure,see cell_coefficients.csv,CIG aggregate cell performance
+656,TP,deep subsurface,no treatment,deep bypass,no additional failure,see cell_coefficients.csv,assumption
+656,TSS,surface,contacted pathway mass,see cell_formulation.yaml,no additional failure,see cell_coefficients.csv,CIG aggregate cell performance
+656,TSS,shallow subsurface,no treatment,no subsurface TSS,no additional failure,see cell_coefficients.csv,assumption
+656,TSS,deep subsurface,no treatment,no subsurface TSS,no additional failure,see cell_coefficients.csv,assumption

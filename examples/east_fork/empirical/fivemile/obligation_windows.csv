@@ -1,0 +1,7 @@
+huc12,source,table,window_label,cps,reported_ac,obligated_usd,nominal_usd_per_reported_ac,disposition
+050902021102,Ohio_EPA_2024_preliminary,21,FY2018-22,340,10174,591321.35,58.12083251,overlapping_reference
+050902021102,Ohio_EPA_2024_preliminary,21,FY2018-22,590,7274.3,230645.20,31.70685839,overlapping_reference
+050902021102,Ohio_EPA_2025_draft,29,FY2018-23,340,10278.2,597846,58.16641046,duplicate_of_final
+050902021102,Ohio_EPA_2025_draft,29,FY2018-23,590,8260.8,264227,31.98564304,duplicate_of_final
+050902021102,Ohio_EPA_2026_final,30,FY2018-23,340,10278.2,597846,58.16641046,sensitivity_only
+050902021102,Ohio_EPA_2026_final,30,FY2018-23,590,8260.8,264227,31.98564304,sensitivity_only

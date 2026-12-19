@@ -1,0 +1,11 @@
+check,pollutant,source,n,mean_error_kg_ha_yr,median_absolute_error_kg_ha_yr,inside_training_site_range_n
+OH_leave_site_out,TN,control,4,-3.85,4.7,
+OH_leave_site_out,TN,pooled,4,0,5.86666667,2
+MO_transfer,TN,control,2,3.995,3.995,
+MO_transfer,TN,pooled,2,7.845,7.845,2
+MO_transfer,TN,site_109,2,-0.305,0.305,
+OH_leave_site_out,TP,control,4,-0.435,0.46,
+OH_leave_site_out,TP,pooled,4,0,0.133333333,2
+MO_transfer,TP,control,2,-0.66,0.66,
+MO_transfer,TP,pooled,2,-0.225,0.225,1
+MO_transfer,TP,site_109,2,-0.2,0.2,

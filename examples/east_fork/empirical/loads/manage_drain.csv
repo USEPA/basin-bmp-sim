@@ -1,0 +1,32 @@
+id,ref_id,author,year,site,land_use,tillage,drainage_type,full_year,discharge_mm,nitrate_n_kg_ha_yr,dissolved_n_form,tn_kg_ha_yr,tp_kg_ha_yr,reported_phosphorus_form
+777,133,"Logan, T.",1988,NTMAIZ,Corn and soybean,No Till,Subsurface (no inlets specified),Yes,7.1,3.14,NO3-N (ion chromatography),,,
+778,133,"Logan, T.",1988,NTSOYB,Corn and soybean,No Till,Subsurface (no inlets specified),Yes,7.1,2.04,NO3-N (ion chromatography),,,
+779,133,"Logan, T.",1988,PLMAIZ,Corn and soybean,Conventional,Subsurface (no inlets specified),Yes,3.1,2.82,NO3-N (ion chromatography),,,
+780,133,"Logan, T.",1988,PLSOYB,Corn and soybean,Conventional,Subsurface (no inlets specified),Yes,3.1,3,NO3-N (ion chromatography),,,
+781,133,"Logan, T.",1987,NTMAIZ,Corn and soybean,No Till,Subsurface (no inlets specified),Yes,7.7,0.1,NO3-N (ion chromatography),,,
+782,133,"Logan, T.",1987,NTSOYB,Corn and soybean,No Till,Subsurface (no inlets specified),Yes,7.7,0.16,NO3-N (ion chromatography),,,
+783,133,"Logan, T.",1987,PLMAIZ,Corn and soybean,Conventional,Subsurface (no inlets specified),Yes,3.3,0,NO3-N (ion chromatography),,,
+784,133,"Logan, T.",1987,PLSOYB,Corn and soybean,Conventional,Subsurface (no inlets specified),Yes,3.3,0.48,NO3-N (ion chromatography),,,
+785,133,"Logan, T.",1989,NTMAIZ,Corn and soybean,No Till,Subsurface (no inlets specified),Yes,186,3.81,NO3-N (ion chromatography),,,
+786,133,"Logan, T.",1989,NTSOYB,Corn and soybean,No Till,Subsurface (no inlets specified),Yes,186,34.8,NO3-N (ion chromatography),,,
+787,133,"Logan, T.",1989,PLMAIZ,Corn and soybean,Conventional,Subsurface (no inlets specified),Yes,231,28.6,NO3-N (ion chromatography),,,
+788,133,"Logan, T.",1989,PLSOYB,Corn and soybean,Conventional,Subsurface (no inlets specified),Yes,231,14.3,NO3-N (ion chromatography),,,
+789,133,"Logan, T.",1990,NTMAIZ,Corn and soybean,No Till,Subsurface (no inlets specified),Yes,244,54.8,NO3-N (ion chromatography),,,
+790,133,"Logan, T.",1990,NTSOYB,Corn and soybean,No Till,Subsurface (no inlets specified),Yes,244,23.6,NO3-N (ion chromatography),,,
+791,133,"Logan, T.",1990,PLMAIZ,Corn and soybean,Conventional,Subsurface (no inlets specified),Yes,388,83.4,NO3-N (ion chromatography),,,
+792,133,"Logan, T.",1990,PLSOYB,Corn and soybean,Conventional,Subsurface (no inlets specified),Yes,388,86.4,NO3-N (ion chromatography),,,
+953,180,"Schwab, G.",1971,DeepDr,Corn,,Subsurface (no inlets specified),Yes,57,17.5,NO3-N,,0.3,Phosphorus
+954,180,"Schwab, G.",1974,DeepDr,Alfalfa,Conventional,Subsurface (no inlets specified),Yes,251,14.1,NO3-N,,1.2,Phosphorus
+955,180,"Schwab, G.",1974,ShalDr,Alfalfa,Conventional,Subsurface (no inlets specified),Yes,166,9.4,NO3-N,,0.8,Phosphorus
+956,180,"Schwab, G.",1970,DeepDr,Corn,,Subsurface (no inlets specified),Yes,160,25.4,NO3-N,,0.8,Phosphorus
+957,180,"Schwab, G.",1976,DeepDr,"Corn, Soybeans, Oats",Conventional,Subsurface (no inlets specified),Yes,29,6.6,NO3-N,,0.4,Phosphorus
+958,180,"Schwab, G.",1976,ShalDr,"Corn, Soybeans, Oats",Conventional,Subsurface (no inlets specified),Yes,76,10.4,NO3-N,,0.4,Phosphorus
+959,180,"Schwab, G.",1975,DeepDr,Alfalfa,Conventional,Subsurface (no inlets specified),Yes,108,5.3,NO3-N,,1.5,Phosphorus
+960,180,"Schwab, G.",1975,ShalDr,Alfalfa,Conventional,Subsurface (no inlets specified),Yes,189,4.4,NO3-N,,1.3,Phosphorus
+961,180,"Schwab, G.",1978,DeepDr,"Corn, Soybeans, Oats",Conventional,Subsurface (no inlets specified),Yes,169,10.4,NO3-N,,0.6,Phosphorus
+962,180,"Schwab, G.",1978,ShalDr,"Corn, Soybeans, Oats",Conventional,Subsurface (no inlets specified),Yes,175,6.3,NO3-N,,0.3,Phosphorus
+963,180,"Schwab, G.",1973,DeepDr,Bare soil,Conventional,Subsurface (no inlets specified),Yes,298,22,NO3-N,,2,Phosphorus
+964,180,"Schwab, G.",1977,DeepDr,"Corn, Soybeans, Oats",Conventional,Subsurface (no inlets specified),Yes,354,38.3,NO3-N,,2.1,Phosphorus
+965,180,"Schwab, G.",1977,ShalDr,"Corn, Soybeans, Oats",Conventional,Subsurface (no inlets specified),Yes,161,25.4,NO3-N,,1,Phosphorus
+966,180,"Schwab, G.",1969,DeepDr,Corn,,Subsurface (no inlets specified),Yes,206,20.9,NO3-N,,0.9,Phosphorus
+967,180,"Schwab, G.",1972,DeepDr,Oats,Conventional,Subsurface (no inlets specified),Yes,341,26.8,NO3-N,,2.4,Phosphorus

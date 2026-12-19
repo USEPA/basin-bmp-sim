@@ -1,0 +1,11 @@
+forcing,case,program,draws,total_TN_le_140_and_TP_le_35,no_increase_field_6
+base,inventory_omitted,combined,16,14,9
+base,inventory_small,combined,16,1,9
+base,inventory_small,all_sites,16,10,16
+base,inventory_large,combined,16,0,9
+base,inventory_large,all_sites,16,6,16
+climate,inventory_omitted,combined,16,14,9
+climate,inventory_small,combined,16,1,9
+climate,inventory_small,all_sites,16,10,16
+climate,inventory_large,combined,16,0,9
+climate,inventory_large,all_sites,16,6,16

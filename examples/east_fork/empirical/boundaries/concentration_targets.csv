@@ -1,0 +1,3 @@
+action_id,huc12,pollutant,reference_mg_l,target_mg_l,model_reduction_to_reference_pct,model_reduction_to_target_pct,annual_example_target,source
+OH-2026-001,050902021102,TP,0.055,0.077,78,70,no,https://api.epa.gov/attains/documents/actions/21OHIO/OH-2026-001/230659#page=78
+OH-2026-001,050902021102,TN,0.433,0.707,73,56,no,https://api.epa.gov/attains/documents/actions/21OHIO/OH-2026-001/230659#page=78
