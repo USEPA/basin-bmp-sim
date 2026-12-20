@@ -38,7 +38,7 @@ def test_seven_scopes():
         result = extend_price(prices(code, case), acre)
         assert (result["gross_usd"], result["county_standard_usd"], result["county_hu_usd"]) == (
             gross, standard, hu)
-    for code, case in ((313, None), (313, 2), (412, 1), (656, True), (656, 5)):
+    for code, case in ((313, None), (313, 2), (412, None), (412, 1), (656, None), (656, True), (656, 5)):
         with pytest.raises(ValueError):
             prices(code, case)
     for area in (0, -1, float("nan"), float("inf"), True):
@@ -109,6 +109,20 @@ def test_paired_sites(tmp_path):
     data.to_csv(path, index=False)
     with pytest.raises(ValueError, match="pairs"):
         study.candidates(path)
+
+
+def test_unsupported_review_format(tmp_path):
+    """Reject missing and unsupported versions before reading structural results.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Isolated review directory.
+    """
+    for settings in ({}, {"format": 1}, {"format": 3}):
+        (tmp_path / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+        with pytest.raises(ValueError, match="Unsupported structural review format"):
+            study.verify(tmp_path)
 
 
 def test_replay_structural_review(tmp_path):

@@ -8,11 +8,11 @@ alone removes 4 kg/yr. Switching full contact to the larger route removes
 
 ## Controlled Fivemile comparison
 
-Run the [published three-case comparison](../science/load_contact/readme.md)
-for its original map. For new maps, follow the [two-stage workflow](../research/workflows.md).
+Run the [published three-case comparison](../../science/load_contact/readme.md)
+for its original map. For new maps, follow the [two-stage workflow](../../research/workflows.md).
 Run the independent studies first, prepare the ranked inputs from their
 retained masses, run all studies in `ranked.csv`, then collect both sets.
-The [experiment](../tools/contact.py) selects 12 crop
+The [experiment](../../tools/contact.py) selects 12 crop
 units around the median area before sampling sediment loads. Sorting by
 area and then parent ID gives positions 149–160 among 309 candidates. Using
 a compact span of area ranks limits the influence of field size. These are
@@ -25,7 +25,7 @@ efficiency is 40% of contacting sediment, with no placement failures. Load
 rates follow the pilot's stochastic curve with an expected 250 kg/ha/yr.
 All cases use the same saved installations and prices. The collector
 records one row per site in `load_contact/installation.csv` using the
-[installed area prices](../practices/structural_costs.md).
+[installed area prices](../../practices/structural_costs.md).
 Sum these 12 rows once for the inventory cost. The same host can also appear in the single-site
 experiment, so keep the two experiments separate.
 

@@ -7,13 +7,13 @@ more nitrogen on the same land can lose under a common spending limit
 because the payment per hectare changes the area it can reach.
 
 The endpoint is long-term annual mass avoided at the modeled crop source,
-in kg/yr. Positive values mean less export. The review estimates neither
-whole-watershed concentrations nor the performance of a particular farm.
+in kg/yr. Positive values mean less export. Estimating concentrations across
+the watershed or effects on an individual farm would require more evidence.
 
-Start with the [nine budget programs](../equal_budget/readme.md) or
-[four paired decision studies](../science/readme.md) to run the YAML
-directly. The [funding comparison](../science/economics.md) adds
-[decision metrics](../science/decision_metrics.md) at multiple prices.
+Start with the [nine budget programs](../../equal_budget/readme.md) or
+[four paired decision studies](../../science/readme.md) to run the YAML
+directly. The [funding comparison](../../science/economics.md) adds
+[decision metrics](../../science/decision_metrics.md) at multiple prices.
 The framework generates plans with `BMPStrategy` for each block
 and replays those plans across cases to examine ranking changes.
 
@@ -37,7 +37,7 @@ python -m examples.east_fork.tools.enrollment outputs/blocks --blocks
 ```
 
 Run the 16 studies in `outputs/blocks/studies.csv` using the
-[batch instructions](../research/workflows.md). Then combine the four cases.
+[batch instructions](../../research/workflows.md). Then combine the four cases.
 
 ```bash
 python -m examples.east_fork.tools.decisions outputs/paired --budget outputs/budget --enrollment outputs/blocks/runs
@@ -51,60 +51,14 @@ profiles and two implementation replicates. That gives 32 evaluations per
 program and case, or 3,072 across the grid. Each evaluation returns all
 three pollutants. Two blocks provide only one degree of freedom for error.
 
-### Historical designs
-
-The previous standalone review used six uniform-offer programs for 768
-evaluations on the same short grid. The expanded four-block design with
-eight inventories, four landscapes, three profiles, two implementation
-draws and 24 programs required 73,728 evaluations. The original combined
-demonstration reused the first block's stochastic pilot result and
-defaulted to one decision block. Its `index.html` and `decisions.pdf`
-are archived outputs. Check `pricing` in the archived manifest and each
-block's `design.json` for the specific rates and dimensions. Replaying
-saved studies adds no independent draws.
-
 ## Compare funding cases
 
 Use the [funding comparison](funding.md) to price the saved treatments,
-inspect overruns, then regenerate enrollment with the same physical
-roots and eligibility at each new price. The annual model evaluates
-changed plans. The existing decision review remains intact.
+inspect overruns, then regenerate enrollment with the same strategy
+seeds and eligibility at each new price. The annual model evaluates
+each schedule independently.
 The [590 payment comparison](nutrient_prices.md) reports nutrient management
 minus no-till and the change in that gap relative to county standard.
-
-## Reuse saved evaluations
-
-To rebuild the precision tables from an archived decision review,
-provide its directory with the manifest, including all recorded files.
-For a full demonstration, point to its `decisions` subdirectory.
-The command verifies the source, then writes a new compact review.
-
-```bash
-python -m examples.east_fork.tools.decisions outputs/updated --from-review outputs/fivemile_choices
-python -m examples.east_fork.tools.decisions outputs/updated --verify
-```
-
-This reads the saved evaluation and variance tables without running
-new simulations or changing the original files. Changing prices or
-limits requires a fresh experiment. For the original Patch 06 review,
-verification recognizes the exact archived input fingerprint. Reanalysis
-labels those results as statewide standard and preserves the original
-input hashes. Keep the source for
-the native study databases and replay inputs. The new manifest records
-the source manifest's SHA-256 as `summary_of`. Counts and seeds carry
-over unchanged. Combining a summary with its source would count the
-same simulations twice.
-
-The manifest records the seed policy. Historical reviews also used a
-different selection algorithm. Even the first block can change at the
-same seed. Reanalyze historical evaluations here or replay their
-`inventory_source` studies. For new enrollment under alternative prices, prepare the
-[price studies](../research/workflows.md) separately.
-
-For an independent check, select a fresh seed and fixed design before
-looking at new results. For example, the historical eight-block design
-for six uniform programs required 3,072 annual evaluations. Its 128
-paired draws per case and program shared just 16 response profiles.
 
 ## What changes across the four cases?
 
@@ -132,19 +86,19 @@ different fields even when the scientific assumptions match.
 The last case tests a **hypothetical interpretation** of the 0.10–0.40
 shallow TP effect range. Expected susceptibility is 0.8 × 0.625 = 0.5.
 This does not estimate a Fivemile share. A measured net effect that
-already includes legacy sources would need a separate conditional
-estimate before applying such a factor. See the [field evidence](../practices/field_evidence.md).
+already includes phosphorus from past applications would need a separate
+conditional estimate before applying such a factor. See the
+[field evidence](../../practices/field_evidence.md).
 [Hydraulic contact at waterways](../pilot/load_contact.md) and [wetland
-bypass](wetland.md) apply to different installations. Neither multiplies
-the crop effects. The site-permutation experiment separately checks
-what happens when the largest sediment loads have the least contact.
+bypass](../../science/wetland/readme.md) apply to different installations.
+Neither multiplies the crop effects. The site-permutation experiment
+separately checks what happens when the largest sediment loads have the least contact.
 
 ## Read the tables
 
 All native comparisons write `block_metrics.csv`, `estimates.csv` and
 the corresponding case JSON. The following additional tables require
-the complete four-case comparison with enrollment or a compatible
-archive.
+the complete four-case comparison with enrollment.
 
 - **scores.csv** gives avoided-load means and empirical 5th, 50th and
   95th percentiles, mean treated hectares, public cost, frequency of an
@@ -165,7 +119,7 @@ archive.
   64-bit seeds as text or exact integers. Join on block, inventory,
   landscape, response profile and replicate before changing the case or
   program label.
-- **variance.csv** retains the framework's [crossed components](../../../docs/crossed_factor_analysis.md)
+- **variance.csv** retains the framework's [crossed components](../../../../docs/crossed_factor_analysis.md)
   separately by block. With several maps, eight terms distinguish map,
   response, plan, their interactions and within-cell variability. A single
   map leaves the coarser four-term partition. The within-map plan spread
@@ -181,7 +135,7 @@ from the numerator.
 
 For each practice, `regret_kg_yr` averages the difference between the best
 realized reduction and that practice's reduction in the same draw. This
-hindsight benchmark assumes perfect information. In contrast,
+hindsight benchmark assumes perfect information. The column
 `reference_loss_kg_yr` compares the best mean in a case with the mean
 achieved by retaining the reference's best fixed practice. It is blank
 when the reference has several tied leaders. A zero reference loss can
@@ -226,8 +180,8 @@ to distinguish a surprising draw from the expectation of the model.
 
 ### How certain is a difference?
 
-The [paired analysis](../tools/decisions.py) uses the
-[framework's replication functions](../../../docs/independent_replications.md)
+The [paired analysis](../../tools/decisions.py) uses the
+[framework's replication functions](../../../../docs/independent_replications.md)
 for block-level comparisons. The published budget studies request
 independent replications. The enrollment studies already separate blocks
 and inventory IDs. Each uses a whole-field count derived from the
@@ -242,6 +196,6 @@ applies to the reported scores and frequencies. Error fields are blank
 for one block. A false `stable_sign` flags block means that do not all
 agree strictly in sign. Agreement alone cannot establish precision,
 especially for rare events. The 5th–95th percentile range describes the
-spread of simulated outcomes. It is not a confidence interval for the
-mean. Set a material difference and acceptable error before drawing
-conclusions from a larger run.
+spread of simulated outcomes. Estimating a confidence interval for the
+mean requires separate analysis. Set a material difference and acceptable
+error before drawing conclusions from a larger run.

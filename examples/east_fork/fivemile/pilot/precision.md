@@ -33,7 +33,7 @@ while keeping field rates, effects and failure probability fixed. Changing
 maps also changes the event seed. Use `loads` to isolate field differences
 from event noise.
 
-Use the framework's [finite-grid variance partition](../../../docs/uncertainty_analysis.md#summaries-and-finite-grid-variance-partition)
+Use the framework's [finite-grid variance partition](../../../../docs/uncertainty_analysis.md#summaries-and-finite-grid-variance-partition)
 in `variance.csv` for a single strategy, case and pollutant. Let G denote
 the grand mean, I and P the inventory and parameter marginal means, C the
 cell mean, and Y the replicate result. Each component is the average
@@ -52,7 +52,7 @@ preserves variance. Shares are undefined for a constant result. An axis
 represented by one level cannot reveal variability along that axis.
 
 For runs with multiple maps, `crossed_variance.csv` gives the framework's
-[finer partition](../../../docs/crossed_factor_analysis.md) of that same
+[finer partition](../../../../docs/crossed_factor_analysis.md) of that same
 variance. Split shared parameters into map, response setting and their
 interaction. Split their interaction with inventory the same way. Together
 with inventory and within-cell variance, these give eight components.
@@ -97,8 +97,8 @@ weather years would require an additional experiment.
 
 ### Plan a precision check
 
-The [four decision cases](../science/decision_metrics.md) use independent
-replication blocks. In the [24-program comparison](../research/workflows.md),
+The [four decision cases](../../science/decision_metrics.md) use independent
+replication blocks. In the [24-program comparison](../../research/workflows.md),
 pool the inventory-specific runs inside each block before estimating
 variance. The paired analysis checks the framework variance components
 against the observed population variance and checks the within-map plan
@@ -116,7 +116,7 @@ cannot establish negligible uncertainty.
 Increase `--inventories` for plan selection, `--landscapes` for field
 patterns or `--parameters` for shared effects and failure probabilities.
 Use `--replicates` to stabilize placement outcomes at fixed settings.
-The [two-axis bootstrap](../research/monte_carlo.md) describes a different design.
+The [two-axis bootstrap](../../research/monte_carlo.md) describes a different design.
 Resampling each map and response combination independently would lose the
 pairing across maps.
 
@@ -130,7 +130,7 @@ field and unit delivery. The design does not use the simulated load
 map to admit fields. Under those assumptions the expected TP reduction
 per enrolled hectare is the product of three quantities.
 
-1. The [scaled input curve](../tools/delivery.py)
+1. The [scaled input curve](../../tools/delivery.py)
    has a mean of 1.3 kg TP/ha/yr.
 2. Failure probability averages 0.15. A failed placement retains one
    quarter of its signed effect. The expected multiplier is
@@ -162,9 +162,9 @@ susceptibility, response and failure. Under this design, changing pathway
 variability or sharing rates among neighbors can change the spread and
 the winning practice on a given draw while preserving expected benefits.
 
-This arithmetic checks the [paired experiment](../science/decision_metrics.md).
+This arithmetic checks the [paired experiment](../../science/decision_metrics.md).
 All reported simulations come from the annual evaluator. Distinct
 prices under a common budget change enrolled hectares. Dependence
 between loading and treatment, multiple practices, varying delivery or
 site-specific effects would require a different check. The assumed
-susceptibility still needs [local evidence](../practices/field_evidence.md).
+susceptibility still needs [local evidence](../../practices/field_evidence.md).

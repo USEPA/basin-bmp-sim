@@ -12,7 +12,7 @@ In both comparisons, **benefit = no-BMP export − scenario export** at outlet
 Use two separate checkouts, one for each revision. Install each revision
 in a separate environment and run the commands from
 the root of the indicated checkout. Keep result directories outside the
-checkouts. In this example, `current` and `original` are siblings. The three
+checkouts. In this example, `current` and `reference` are siblings. The three
 directories `after`, `before` and `comparison` are new siblings of those
 checkouts. Ensure that the active Python interpreter and the two
 `basin-bmp-*` commands belong to the same environment.
@@ -30,27 +30,26 @@ python -m examples.east_fork.tools.cases controls ../after --collect
 python -m examples.east_fork.tools.cases matched ../after/matched --collect
 ```
 
-In the other checkout, use the same preparation and collection steps with
+In `reference`, use the same preparation and collection steps with
 `../before` in place of `../after`. Supply `--replay ../after/matched/inventories.json`
 when preparing the matched grid. Both checkouts need the same tools and
-compatible scientific inputs. For older software with different interfaces,
-use the corresponding archived version to produce its original detailed CSVs.
-Keep pricing, treatment design, identifiers and field order intact.
+compatible scientific inputs. Keep pricing, treatment design, identifiers
+and field order intact in the matched comparison.
 
 From the current environment, compare the verified exports.
 
 ```bash
-python -m examples.east_fork.tools.archive revisions ../before ../after ../comparison
+python -m examples.east_fork.tools.comparisons revisions ../before ../after ../comparison
 ```
 
 The [record reader](../tools/records.py) checks ordered BMP impacts and decision
-counts against verified results. It preserves historical sub-cent costs.
-The large detailed study uses two workers and a batch size of ten. Specify
+counts against verified results. The large detailed study uses two workers
+and a batch size of ten. Specify
 `--study statistical_deterministic` in both control commands to prepare
-and collect just the short statistical control. For a full comparison allow
-3,021 evaluations per revision plus the matched experiment. Each export needs
-a fresh CSV path. Use `--only matched` or `--only studies` with the revisions
-command for complete exports from just one of the two grids.
+and collect just the short statistical control as a test. The full comparison
+requires 3,021 control evaluations plus 432 matched evaluations per revision.
+Each export needs a fresh CSV path. Use `--only matched` to compare just
+the matched grid or `--only studies` to compare all four controls.
 
 ## Published designs
 
@@ -67,27 +66,6 @@ An eligibility change can select different fields from the same seed.
 Differences in these runs combine changes in the physical inventories and
 the scientific calculations. Compare ranks within each row of this table.
 
-## Reproduce the earlier cost tables
-
-The [original fixed prices](../practices/legacy/deterministic.csv) and
-[component distributions](../practices/legacy/stochastic.csv) are archived
-for regression checks. Use new destinations. The first command stages
-the appropriate archived table as `bmp_cost.csv` in each study copy.
-The second prices all matched inventories at the archived expectations.
-Neither command edits the distributed inputs.
-
-```bash
-python -m examples.east_fork.tools.cases controls ../legacy --legacy-costs --study statistical_deterministic --study plet_rusle_stochastic
-python -m examples.east_fork.tools.cases matched ../legacy/matched --legacy-costs
-```
-
-Omit both `--study` options to reproduce all four designs. In the original
-tables, field component values in deterministic studies match individual
-stochastic fifth percentiles. Aggregate means differ, so comparing those
-studies cannot isolate the effect of price variability. Retain each
-reproduction directory separately from current runs. An inventory replay
-always keeps the recorded prices.
-
 ## Matched field experiment
 
 The [matched input builder](../tools/enrollment.py) uses physical base
@@ -98,16 +76,14 @@ alternatives are mutually exclusive treatments of the same draw. Eligibility
 reflects the example's dominant-cropland rule excluding the two animal
 operation hosts. Actual field suitability requires local confirmation.
 
-The default rates are [FY 2025 gross benchmarks](../practices/costs.md).
-The legacy rates integrate each piecewise linear quantile curve using
-trapezoids weighted by percentile width and add the component means.
-Book each placement in cents once and reuse its cost on both revisions.
+Book each placement in cents once using the [FY 2025 gross benchmarks](../practices/costs.md)
+and reuse its cost on both revisions.
 
-| Practice | CPS | FY 2025 USD/ha, rounded | Legacy mean USD/ha |
-|---|---:|---:|---:|
-| No-till | 329 | 57.01 | 64.275 |
-| Cover crop | 340 | 207.07 | 163.300 |
-| Nutrient management | 590 | 79.25 | 86.525 |
+| Practice | CPS | FY 2025 USD/ha, rounded |
+|---|---:|---:|
+| No-till | 329 | 57.01 |
+| Cover crop | 340 | 207.07 |
+| Nutrient management | 590 | 79.25 |
 
 Every alternative uses the same 100 kg/yr TN threshold and $20,000 budget.
 The experiment fixes the failure rate at zero, with one scientific seed

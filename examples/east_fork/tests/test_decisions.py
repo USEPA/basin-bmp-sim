@@ -8,6 +8,7 @@ import shutil
 import sqlite3
 from collections import defaultdict
 from contextlib import closing
+from dataclasses import replace
 from itertools import product
 from math import fsum, sqrt
 from pathlib import Path
@@ -25,30 +26,27 @@ from basin_bmp_sim.config.study import prepare_study
 from basin_bmp_sim.execution.study import report_study, run_study
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from basin_bmp_sim.outputs.streaming import load_streaming_summary
-from examples.east_fork.tests.fixtures import build_decision_fixture, compare_saved
+from examples.east_fork.tests.fixtures import prepare_cases
 from examples.east_fork.tests.fixtures import fields as fields
-from examples.east_fork.tools.archive import verify_costs
 from examples.east_fork.tools.cases import _prepare
 from examples.east_fork.tools.decisions import (
     _check_contrasts,
+    _summarize,
     check_tables,
     compare_programs,
     decision_rows,
-    reanalyze,
     stability,
     variance_shares,
-    verify,
     write_precision,
 )
 from examples.east_fork.tools.enrollment import (
     DECISIONS,
     Design,
-    block_design,
     prepare_blocks,
 )
 from examples.east_fork.tools.prices import prepare_prices
 from examples.east_fork.tools.rates import DEFAULT_SCHEDULE, SOURCE
-from examples.east_fork.tools.records import CASES, SEEDS, check_paired_outcomes
+from examples.east_fork.tools.records import CASES, SEEDS, read_cases
 from examples.east_fork.tools.verify import study_index
 
 
@@ -281,8 +279,41 @@ def test_native_decision_metrics(tmp_path):
     assert not (tmp_path / "missing").exists()
 
 
+def _run_decision_block(folder, spec, block, *, all_strategies):
+    """Run the four scientific cases on the same small set of Fivemile plans.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Isolated inputs and completed runs for this block.
+    spec : Design
+        Physical plans, study dimensions and independent seed.
+    block : int
+        One-based repeat number.
+    all_strategies : bool
+        Include all 24 programs or only the six uniform programs.
+
+    Returns
+    -------
+    tuple
+        Annual records and native variance components, identified by block.
+    """
+    pilot = folder / "pilot"
+    pilot.mkdir(parents=True)
+    _, plans, _ = _prepare(pilot, spec)
+    selected = prepare_cases(pilot / "inputs", folder / "inputs", all_strategies=all_strategies)
+    shutil.copyfile(pilot / "design.json", folder / "design.json")
+    for case in CASES:
+        run_study(folder / "inputs" / f"study_{case}.yaml", folder / case)
+    data, ordinary, crossed = read_cases(folder, CASES, selected, plans, response_cases=CASES)
+    variance = crossed if spec.landscapes > 1 else ordinary.assign(
+        levels=1, response_sets=spec.parameters, rms_within_factor_inventory_sd=np.nan)
+    # Concatenating mixed signed and unsigned seed columns can lose precision.
+    return data.astype({"evaluation_seed": "uint64"}).assign(block=block), variance.assign(block=block)
+
+
 def test_paired_execution_and_replay(tmp_path, fields):
-    """Reproduce two complete blocks and detect tampering after moving the output.
+    """Check two independent blocks against the native paired estimates.
 
     Parameters
     ----------
@@ -291,57 +322,37 @@ def test_paired_execution_and_replay(tmp_path, fields):
     fields : fixture
         Synthetic crop polygons.
     """
-
     spec = Design(inventories=2, landscapes=2, parameters=2, replicates=2, payment_schedule="county_hu",
                   nutrient_scenario=369, public_budget_usd=142.37, area_limit_acres=3)
-    assert block_design(spec, 1) == spec
-    assert set(spec.landscape_seeds).isdisjoint(block_design(spec, 2).landscape_seeds)
-    build_decision_fixture(tmp_path / "decisions", spec, blocks=2)
-    out = (tmp_path / "decisions").rename(tmp_path / "moved")
-    verify(out)
-    with pytest.raises(FileExistsError):
-        build_decision_fixture(out)
-    scores, pairs, variance, records = [pd.read_csv(out / f"{name}.csv") for name in
-                                       ("scores", "pairs", "variance", "evaluations")]
-    assert len(scores) == len(pairs) == 72 and scores.n.eq(32).all()
-    assert len(records) == 72 * 32 and records.inventory_sha256.notna().all()
-    assert pairs.mcse_kg_yr.notna().all() and len(variance) == 72 * 2 * 8
-    assert not (out / "enrollment.csv").exists()
-    summary = tmp_path / "compact"
-    reanalyze(out, summary)
-    verify(summary)
-    for review in (out, summary):
-        meta = json.loads((review / "manifest.json").read_text(encoding="utf-8"))
-        assert meta["pricing"]["rates"]["590"]["public_usd_ac"] == 39.76
-        assert meta["pricing"]["sha256"] == meta["inputs"]["practices/cost_inputs.csv"]
-        assert meta["design"]["public_budget_usd"] == 142.37
-        assert meta["design"]["payment_schedule"] == "county_hu" and meta["design"]["nutrient_scenario"] == 369
-    assert not (summary / "block_1").exists()
-    with pytest.raises(ValueError, match="complete decision review"):
-        compare_saved(tmp_path / "invalid", source=summary, plans_only=True)
-    for name in ("evaluations", "precision", "block_pairs", "response_pairs"):
-        assert (out / f"{name}.csv").read_bytes() == (summary / f"{name}.csv").read_bytes()
-    (summary / "precision.csv").write_bytes(b"changed")
-    with pytest.raises(ValueError, match="precision.csv"):
-        verify(summary)
-    with pytest.raises(FileExistsError):
-        reanalyze(out, summary)
+    out = tmp_path / "decisions"
+    results = []
     for b in (1, 2):
+        roots = replication_seeds({"evaluation_base_seed": spec.seed}, {},
+                                  {"count": 2, "redraw_crossed_seed": None}, b)
+        design = replace(spec, seed=roots["evaluation_base_seed"])
         folder = out / f"block_{b}"
-        assert pd.read_csv(folder / "plans.csv.gz").block.eq(b).all()
-        assert pd.read_csv(folder / "orders.csv.gz").block.eq(b).all()
-        settings = json.loads((folder / "design.json").read_text(encoding="utf-8"))
-        assert settings["pricing"] == meta["pricing"]
+        results.append(_run_decision_block(folder, design, b, all_strategies=False))
+        settings = json.loads((folder / "design.json").read_bytes())
+        assert settings["pricing"]["rates"]["590"]["public_usd_ac"] == 39.76
         assert settings["public_limit_usd"] == 142.37
-        assert settings["design"]["seed"] == block_design(spec, b).seed
-        assert len(settings["strategies"]) == 6
+        assert settings["design"]["seed"] == design.seed
         inputs = folder / "inputs"
-        models = [yaml.safe_load((inputs / f"formulation_{case}.yaml").read_text(encoding="utf-8")) for case in CASES]
+        models = [yaml.safe_load((inputs / f"formulation_{case}.yaml").read_bytes()) for case in CASES]
         ref, paths, grouped, partial = models
         assert paths == dict(ref, pathway_uncertainty=paths["pathway_uncertainty"])
         assert grouped == dict(paths, parcels="parcels_neighborhood.gpkg", load_group_probability=.7)
         assert partial == dict(grouped, bmp_exposure=partial["bmp_exposure"])
         assert partial["bmp_exposure"][0]["efficiency_basis"] == "conditional_on_susceptible_mass"
+    assert set(spec.landscape_seeds).isdisjoint(design.landscape_seeds)
+    _summarize(out, results, all_strategies=False)
+    scores, pairs, variance, records = [pd.read_csv(out / f"{name}.csv", dtype=dict.fromkeys(SEEDS, str))
+                                       for name in ("scores", "pairs", "variance", "evaluations")]
+    assert len(scores) == len(pairs) == 72 and scores.n.eq(32).all()
+    assert len(records) == 72 * 32 and records.inventory_sha256.notna().all()
+    assert pairs.mcse_kg_yr.notna().all() and len(variance) == 72 * 2 * 8
+    assert not (out / "enrollment.csv").exists()
+    for block, (data, _) in enumerate(results, 1):
+        assert set(records.loc[records.block == block, "evaluation_seed"]) == set(map(str, data.evaluation_seed))
     # Check the new root and the paired estimate against the merged framework.
     roots = replication_seeds({"evaluation_base_seed": spec.seed}, {},
                               {"count": 8, "redraw_crossed_seed": None}, 2)
@@ -365,16 +376,10 @@ def test_paired_execution_and_replay(tmp_path, fields):
     damaged.loc[target, "avoided_kg_yr"] += 1
     with pytest.raises(ValueError, match="unaffected"):
         _check_contrasts(damaged)
-    (inputs / "formulation_clustered.yaml").write_bytes(b"changed")
-    with pytest.raises(ValueError, match="formulation_clustered"):
-        verify(out)
-    with pytest.raises(ValueError, match="formulation_clustered"):
-        reanalyze(out, tmp_path / "bad")
-    assert not (tmp_path / "bad").exists()
 
 
-def test_pilot_reference_full_cohort(tmp_path, fields):
-    """Check the single-map fallback and all 24 programs against a retained reference.
+def test_full_cohort_on_one_map(tmp_path, fields):
+    """Check all 24 programs and the one-map variance decomposition.
 
     Parameters
     ----------
@@ -383,43 +388,10 @@ def test_pilot_reference_full_cohort(tmp_path, fields):
     fields : fixture
         Synthetic crop polygons.
     """
-
     spec = Design(inventories=1, landscapes=1, parameters=1, replicates=1)
-    pilot = tmp_path / "pilot"
-    pilot.mkdir()
-    _prepare(pilot, spec)
-    # A historical reference cannot supply one block of a new native ensemble.
-    design = pilot / "design.json"
-    original = design.read_bytes()
-    historical = json.loads(original)
-    del historical["selector"]
-    design.write_text(json.dumps(historical))
-    with pytest.raises(ValueError, match="BMPStrategy pilot"):
-        build_decision_fixture(tmp_path / "mixed", spec, blocks=2, all_strategies=True, pilot=pilot)
-    design.write_bytes(original)
-    run_study(pilot / "inputs/study_stochastic.yaml", pilot / "stochastic")
     out = tmp_path / "comparison"
-    build_decision_fixture(out, spec, blocks=1, all_strategies=True, pilot=pilot)
-    verify(out)
-    assert not (out / "block_1/stochastic").exists()
-    budget_check = tmp_path / "check"
-    compare_saved(budget_check, source=out, plans_only=True)
-    verify_costs(budget_check)
-    assert not (budget_check / "reductions.csv").exists()
-    assert not list(budget_check.rglob("study_manifest.json"))
-    accounts = pd.read_csv(budget_check / "accounting.csv")
-    assert len(accounts) == 24 * 6 * 2
-    prior = accounts.query("limit == 'prior' and experiment == 'reenroll'")
-    assert set(prior.rule) == {"uniform", "area", "drainage"} and set(prior.cps) == {329, 340}
-    assert prior.overrun_usd.eq(0).all()
-    screen = tmp_path / "screen"
-    compare_saved(screen, source=out, plans_only=True, nutrient_prices=True)
-    verify_costs(screen)
-    accounts = pd.read_csv(screen / "accounting.csv")
-    assert len(accounts) == 6 * 6 * 2 and set(accounts.rule) == {"uniform"}
-    assert set(accounts.limit) == {"matched", "budget"}
-    assert set(pd.read_csv(screen / "crossings.csv").rule) == {"uniform", "area", "drainage"}
-    assert not (screen / "tp_contrasts.csv").exists() and not list(screen.rglob("study_manifest.json"))
+    block = _run_decision_block(out, spec, 1, all_strategies=True)
+    _summarize(out, [block], all_strategies=True)
     assert len(pd.read_csv(out / "scores.csv")) == 24 * 3 * 4
     assert len(pd.read_csv(out / "variance.csv")) == 24 * 3 * 4 * 4
     enrollment = pd.read_csv(out / "enrollment.csv")
@@ -427,101 +399,12 @@ def test_pilot_reference_full_cohort(tmp_path, fields):
     precision = pd.read_csv(out / "precision.csv")
     assert len(precision) == 21 * 3 * 4 and precision.mcse_kg_yr.isna().all()
     assert precision.step_mcse_kg_yr.isna().all() and precision.loo_min_kg_yr.isna().all()
-    ref = load_retained_stream_results(pilot / "stochastic/runs/uniform_budget_329")
+    ref = load_retained_stream_results(out / "stochastic/runs/uniform_budget_329")
     row, = ref.records
     values = pd.read_csv(out / "evaluations.csv")
     saved = values.query("case == 'stochastic' and rule == 'uniform' and limit == 'budget' and cps == 329")
     np.testing.assert_allclose(saved.avoided_kg_yr, [-row["values"][p + "_export"]["1"]["change"]
                                                     for p in saved.pollutant])
-
-
-@pytest.mark.parametrize("options", [{"blocks": 0}, {"blocks": True}])
-def test_invalid_counts(tmp_path, options):
-    """Fail before creating a review if block counts are invalid.
-
-    Parameters
-    ----------
-    tmp_path : pathlib.Path
-        Parent of the proposed result.
-    options : dict
-        Invalid execution setting.
-    """
-    with pytest.raises(ValueError, match="positive"):
-        build_decision_fixture(tmp_path / "out", **options)
-    assert not (tmp_path / "out").exists()
-
-
-def test_paired_cost_experiments(tmp_path, fields):
-    """Compare a binding budget, empty plans and fixed acreage on real annual model runs.
-
-    Parameters
-    ----------
-    tmp_path : pathlib.Path
-        Isolated review directories.
-    fields : fixture
-        Three one-hectare candidate units.
-    """
-
-    spec = Design(inventories=1, landscapes=1, parameters=1, replicates=1, payment_schedule="statewide_standard",
-                  public_budget_usd=130., area_limit_acres=3.)
-    saved = tmp_path / "saved"
-    build_decision_fixture(saved, spec, blocks=1)
-    output = tmp_path / "costs"
-    compare_saved(output, source=saved)
-    verify(saved)
-    verify_costs(output)
-    ledger = pd.read_csv(output / "accounting.csv", dtype={"ordered_pids": str})
-    assert len(ledger) == 6 * 2 * 6 and ledger.net_farm_usd.isna().all()
-    fixed = ledger.query("experiment == 'same_treatment'")
-    assert fixed.inventory_sha256.eq(fixed.original_inventory_sha256).all()
-    assert fixed.evaluation_source.eq("source").all() and not fixed.changed_treatment.any()
-    matched = ledger[ledger.limit == "matched"]
-    assert matched["count"].eq(1).all() and matched.budget_usd.isna().all()
-    assert not matched.changed_treatment.any() and matched.overrun_usd.isna().all()
-    rebuilt = ledger.query("experiment == 'reenroll' and limit == 'budget'")
-    assert rebuilt.overrun_usd.eq(0).all()
-    assert np.allclose(rebuilt.public_usd + rebuilt.unspent_usd, rebuilt.budget_usd)
-    county = rebuilt[rebuilt.price_case == "county_standard"].set_index("cps")
-    replay = fixed.query("price_case == 'county_standard' and limit == 'budget'").set_index("cps")
-    assert replay.at[329, "booked_usd"] == 128.31 and replay.at[329, "overrun_usd"] == 4.55
-    assert county.at[329, "count"] == 2 and county.at[329, "public_usd"] == 89.70
-    assert county.at[329, "ordered_pids"].split() == replay.at[329, "ordered_pids"].split()[:2]
-    assert county.at[329, "evaluation_source"] == "county_standard"
-    assert county.at[340, "count"] == 0 and county.at[340, "unspent_usd"] == 130.
-    assert rebuilt.query("price_case == 'coverage_target'").budget_usd.eq(92274).all()
-    stress = rebuilt[rebuilt.price_case == "gross_stress"].set_index("cps")
-    for column in ("inventory_sha256", "public_usd", "evaluation_source", "evaluated_inventory_sha256"):
-        assert county[column].equals(stress[column])
-    assert stress.at[329, "gross_usd"] > county.at[329, "gross_usd"]
-    nutrient = fixed.query("price_case == 'nutrient_369' and limit == 'budget'").set_index("cps")
-    assert replay.gross_usd.equals(nutrient.gross_usd)
-    assert nutrient.at[590, "public_usd"] > replay.at[590, "public_usd"]
-    assert nutrient.at[590, "benchmark_residual_usd"] < 0
-    reductions = pd.read_csv(output / "reductions.csv")
-    assert len(reductions) == len(ledger) * 4 * 3
-    unchanged = reductions.query("experiment == 'same_treatment' or limit == 'matched'")
-    assert unchanged.change_from_source_kg_yr.eq(0).all()
-    changed = reductions.query("experiment == 'reenroll' and limit == 'budget' and cps == 329")
-    delta = changed.pivot(index=["case", "pollutant"], columns="price_case", values="change_from_source_kg_yr")
-    assert delta.county_standard.ne(0).any() and delta.county_standard.equals(delta.gross_stress)
-    assert reductions.query("price_case == 'gross_stress'").change_from_county_kg_yr.eq(0).all()
-    assert not ledger.query("price_case == 'gross_stress'").changed_from_county.any()
-    assert not ledger.query("price_case == 'nutrient_369' and cps != 590").changed_from_county.any()
-    annual = pd.read_csv(output / "annual.csv.gz", dtype=dict.fromkeys(SEEDS, str))
-    source = annual.loc[annual.evaluation_source == "source"]
-    with pytest.raises(ValueError, match="Unpaired"):
-        check_paired_outcomes(source, source.assign(response_seed="0"))
-    with pytest.raises(ValueError, match="Incomplete annual"):
-        check_paired_outcomes(source, source.iloc[1:])
-    with pytest.raises(ValueError, match="Identical treatments"):
-        check_paired_outcomes(source, source.assign(avoided_kg_yr=source.avoided_kg_yr + 1))
-    with pytest.raises(ValueError, match="outside"):
-        compare_saved(saved / "overwrite", source=saved)
-    with pytest.raises(FileExistsError):
-        compare_saved(output, source=saved)
-    (output / "accounting.csv").write_bytes(b"changed")
-    with pytest.raises(ValueError, match="accounting.csv"):
-        verify_costs(output)
 
 
 def _tables(folder, blocks, *, precision=False):

@@ -82,7 +82,7 @@ resolve uncertainty in a mean sampled just a few times.
 
 The [experiment matrix](experiment_matrix.csv) distinguishes the proposed
 primary study (E1–E7) from the narrower demonstrations already run.
-`demonstration_scope` identifies the tested question. Open each
+`study_scope` identifies the tested question. Open each
 `run_guides` path relative to `examples/east_fork/` and look for the
 listed `result_files` under the corresponding output directory. The
 `interpretation_limit` column identifies remaining assumptions. Each
@@ -215,10 +215,7 @@ and the original SWAT endpoint before deriving any local removal fraction.
 
 For the same hectare, both [fixed](../statistical/deterministic/bmp_cost.csv)
 and [stochastic](../statistical/stochastic/bmp_cost.csv) studies use
-$83.80/ac divided by 0.40468564224 ha/ac, or about $207.07/ha. The
-[archived components](../research/verification.md#reproduce-the-earlier-cost-tables)
-gave $95/ha in the fixed case and $163.30/ha in expectation. That comparison
-changed the center of the cost distribution as well as its spread.
+$83.80/ac divided by 0.40468564224 ha/ac, or about $207.07/ha.
 
 ## D10–D15 · Annual source accounting
 
@@ -250,7 +247,7 @@ benchmark is common to both scientific parameterizations.
 
 ## D24–D27 · How much can we learn from a paired pilot?
 
-The [Fivemile pilot](../pilot/readme.md) uses the framework's
+The [Fivemile pilot](../fivemile/pilot/readme.md) uses the framework's
 `BMPStrategy` to generate new enrollment. It saves those inventories
 for replay across its scientific cases. Replaying a plan preserves
 the fields. Count the plan once when measuring enrollment variation.
@@ -288,11 +285,6 @@ block differences determine the Monte Carlo standard error for each row.
 These results provide an illustration of precision with one degree of
 freedom. They cannot establish a robust policy ranking.
 
-The [original cost review](../demonstration/archive_check.md) used eight
-blocks and saved offers. Removing prior users from an existing queue
-preserves the order of the remaining offers. Drawing from the eligible
-pool can change that order even under the same seed. Check old results
-against their saved treatments and report fresh estimates separately.
 S54 motivates stability checks and S55 provides a precedent for
 separating placement and adoption scenarios. Neither supplies
 Fivemile participation probabilities or local effect sizes.
@@ -321,9 +313,10 @@ python -m pytest examples/east_fork/tests/test_controls.py
 The offline checks cover record links, the four control designs, the worked
 example and the [file inventory](baseline_files.csv). Paths in that inventory
 start at `examples/east_fork`. SHA-256 covers the four distributed input
-packages and their reference files. The [supplementary index](../demonstration/inputs.csv)
-also records the archived price tables. Convert CRLF to LF for CSV and
-YAML in the baseline inventory. Hash all other bytes as supplied. A difference calls for comparing
+packages and their reference files. The [supplementary index](supplementary_inputs.csv)
+covers the baseline inventory, evidence tables, land and transport inputs
+and practice costs. For text inputs, the verifier normalizes CRLF to LF.
+It hashes binary files as supplied. A difference calls for comparing
 the affected inputs with their decisions. Even an equivalent GeoPackage
 rebuild can change file bytes. Keep experimental alternatives outside these
 control directories. The check runs offline and cannot establish the quality

@@ -1,12 +1,11 @@
-"""Compute signed cost ratios, workload, payment sensitivities and holdout errors."""
+"""Compute signed cost ratios, paired uncertainty, payment sensitivities and holdout errors."""
 
 from __future__ import annotations
 
 import csv
-from dataclasses import replace
 from functools import lru_cache
 from itertools import combinations
-from math import ceil, fsum, isfinite, prod
+from math import ceil, fsum, isfinite
 from pathlib import Path
 
 import numpy as np
@@ -14,18 +13,16 @@ import pandas as pd
 
 from basin_bmp_sim.analysis.attributed_response_grids import affordable_prefixes
 from basin_bmp_sim.common.money import cents_usd, placement_cents, usd_cents
-from examples.east_fork.tools.decisions import TOL, _check_grid, decision_errors
-from examples.east_fork.tools.enrollment import Design, candidate_table
+from examples.east_fork.tools.decisions import TOL, decision_errors
+from examples.east_fork.tools.enrollment import candidate_table
 from examples.east_fork.tools.land import ACRE_HA
 from examples.east_fork.tools.rates import DEFAULT_SCHEDULE, resolve_pricing
 from examples.east_fork.tools.records import (
-    CASES,
     CELL,
     OPTION,
     PLAN,
     PROGRAMS,
     RULES,
-    TARGETS,
     check_paired_outcomes,
 )
 
@@ -44,8 +41,6 @@ SUMMARY = [*STRATA, "n", "predicted_usd", "observed_usd", "bias_usd", "median_er
            "median_absolute_error_usd", "n_intervals", "nominal_coverage", "coverage"]
 
 GROUP = ["case", "pollutant", "rule", "limit"]
-
-PROGRAM_NAMES = tuple(f"{rule}_{limit}_{code}" for rule, limit, code in PROGRAMS)
 
 CHOICE = ["price_case", *GROUP]
 
@@ -188,8 +183,7 @@ def comparison_tables(ledger, frames, schedules):
     tuple of pandas.DataFrame
         Rankings, practice contrasts and block means for independent checks.
     """
-    gaps, _, rankings = compare(frames, schedules, {})
-    gaps = gaps.drop(columns=[c for c in gaps if c.endswith(("fresh_blocks", "precision_status", "target_mcse_kg_yr"))])
+    gaps, rankings = compare(frames, schedules)
     return rankings, gaps, _block_means(ledger, frames)
 
 
@@ -217,26 +211,6 @@ def cost_tables(rankings, gaps, blocks, schedules):
     table["payment_usd_ac"] = [r["public_usd_ac"] for r in rates]
     table["gross_usd_ac"] = [r["resource_usd_ac"] for r in rates]
     return table, _paired_ratios(gaps, table, terms), blocks
-
-
-def effectiveness(ledger, frames, schedules):
-    """Summarize a saved review using its historical block costs and outcomes.
-
-    Parameters
-    ----------
-    ledger : pandas.DataFrame
-        Reconciled fixed and re-enrolled accounts.
-    frames : dict
-        Verified historical annual observations for each schedule.
-    schedules : dict
-        Selected payment and gross resource rates.
-
-    Returns
-    -------
-    tuple
-        Program estimates, practice contrasts and block-level audit trail.
-    """
-    return cost_tables(*comparison_tables(ledger, frames, schedules), schedules)
 
 
 def _records(path):
@@ -442,7 +416,7 @@ def screen_block(land, order, block, budget_usd):
     result["price_cents"] = np.tile(prices, len(order))
     result["ha_329"] = np.repeat(no_till, len(charges))
     result["ha_590"] = nutrient.ravel()
-    # See examples/east_fork/pilot/precision.md for the crop-only expectation
+    # See examples/east_fork/fivemile/pilot/precision.md for the crop-only expectation
     # under unit delivery and enrollment independent of the realized load map.
     for name, share in (("full", 1.), ("partial", .5)):
         result[f"{name}_kg_yr"] = 1.3 * .8875 * ((.165 + .10 * share) * result.ha_590 - .136 * result.ha_329)
@@ -507,61 +481,39 @@ def _blocks(variance, target):
     return max(2, ceil(count))
 
 
-def estimate(values, error, target):
-    """Assess a signed difference over independent blocks at a fixed block design.
+def estimate(values, error):
+    """Check the paired block error and assess sensitivity to dropping one block.
 
     Parameters
     ----------
     values : pandas.Series
-        One signed mean per block, after pairing.
+        One signed mean per independent block.
     error : float or None
         Framework MCSE across the same blocks.
-    target : float or None
-        Requested MCSE in kg/yr for a separate production run.
 
     Returns
     -------
-    tuple
-        Estimate, descriptive sign check and planning fields, plus each
-        leave-one-block-out mean in the original block order.
+    dict
+        Signed difference, paired uncertainty, omitted means and direction.
     """
     n = len(values)
     if not n or not values.index.is_unique or not np.isfinite(values).all():
         raise ValueError("Expected one finite contrast per independent block")
-    if target is not None and (isinstance(target, bool) or not isfinite(target) or target <= 0):
-        raise ValueError("Expected a finite positive MCSE in kg/yr")
     mean = values.mean()
-    variance = values.var(ddof=1)
-    sd = np.sqrt(variance)
-    low = high = None
+    sd = values.std(ddof=1)
     omitted = (values.sum() - values) / (n - 1) if n > 1 else values * np.nan
-    status, direction, fresh = "insufficient_blocks", "unresolved", None
+    direction = "unresolved"
     if n > 1:
         if error is None or error < 0 or not np.isclose(error, sd / np.sqrt(n), rtol=1e-10, atol=TOL):
             raise ValueError("Framework MCSE differs from the paired block means")
-        status = "no_observed_spread"
-        if values.max() - values.min() > TOL:
-            if abs(mean) > max(TOL, 2 * error) and (omitted * np.sign(mean) > TOL).all():
-                direction = "positive" if mean > 0 else "negative"
-            status = "no_target"
-            if target is not None:
-                status = "met" if error <= target else "above_target"
-                fresh = _blocks(variance, target)
-                if n > 2:
-                    # Delete each observation from the centered sum of squares.
-                    total = (n - 1) * variance
-                    remaining = total - (values - mean) ** 2 * n / (n - 1)
-                    # Withhold the range if any omission loses all measurable spread.
-                    if remaining.min() > max(TOL**2, 1e-12 * total):
-                        low = _blocks(remaining.min() / (n - 2), target)
-                        high = _blocks(remaining.max() / (n - 2), target)
+        if (values.max() - values.min() > TOL and abs(mean) > max(TOL, 2 * error)
+                and (omitted * np.sign(mean) > TOL).all()):
+            direction = "positive" if mean > 0 else "negative"
     return dict(mean_kg_yr=mean, sd_kg_yr=sd, mcse_kg_yr=error if n > 1 else None,
-                loo_min_kg_yr=omitted.min(), loo_max_kg_yr=omitted.max(), direction=direction,
-                precision_status=status, fresh_blocks=fresh,
-                loo_min_fresh_blocks=low, loo_max_fresh_blocks=high), omitted
+                loo_min_kg_yr=omitted.min(), loo_max_kg_yr=omitted.max(), direction=direction)
 
 
-def _group(grid, label, schedules, target):
+def _group(grid, label, schedules):
     """Compare practices within one offer rule, constraint, pollutant and scientific case.
 
     Parameters
@@ -572,13 +524,11 @@ def _group(grid, label, schedules, target):
         Identifiers common to the group.
     schedules : dict
         Price cases and associated practice rates.
-    target : float or None
-        User-selected MCSE in kg/yr for this pollutant.
 
     Returns
     -------
     tuple
-        Contrast, independent block and rank records for every schedule.
+        Signed practice differences and rank records for every schedule.
     """
     metrics, choices = {}, {}
     codes = sorted(grid[DEFAULT_SCHEDULE])
@@ -592,7 +542,7 @@ def _group(grid, label, schedules, target):
         choices[name] = top, tied
         for code in codes:
             metrics[f"best_{name}_{code}"] = top[code] & ~tied
-        # Use 590 minus 329 to preserve the sign convention of Cost 03.
+        # Report higher CPS minus lower CPS for each pair.
         for right, left in combinations(codes, 2):
             key = f"{name}_{left}_{right}"
             gap = values[left] - values[right]
@@ -603,7 +553,7 @@ def _group(grid, label, schedules, target):
     draws = pd.DataFrame(metrics)
     errors = decision_errors(draws)
     means = draws.groupby(level="block").mean()
-    contrasts, blocks, ranks = [], [], []
+    contrasts, ranks = [], []
     for name, settings in schedules.items():
         rates = settings["pricing"]["rates"]
         info = dict(**label, price_case=name, payment_590_usd_ac=rates["590"]["public_usd_ac"],
@@ -612,17 +562,13 @@ def _group(grid, label, schedules, target):
         for right, left in combinations(codes, 2):
             key = f"{name}_{left}_{right}"
             gap, change = "gap_" + key, "change_" + key
-            result, omitted = estimate(means[gap], errors[gap], target)
-            effect, omitted_effect = estimate(means[change], errors[change], target)
+            result = estimate(means[gap], errors[gap])
+            effect = estimate(means[change], errors[change])
             if result["direction"] != "unresolved":
                 wins[left if result["direction"] == "positive" else right] += 1
             pair = dict(**info, left_cps=left, right_cps=right)
-            contrasts.append(dict(**pair, **result, target_mcse_kg_yr=target,
+            contrasts.append(dict(**pair, **result,
                                   **{"change_" + k: v for k, v in effect.items()}))
-            for block, row in means.iterrows():
-                blocks.append(dict(**pair, block=block, gap_kg_yr=row[gap], without_kg_yr=omitted[block],
-                                   change_kg_yr=row[change], change_without_kg_yr=omitted_effect[block]))
-
         top, tied = choices[name]
         averages = grid[name].mean()
         for code in codes:
@@ -632,10 +578,10 @@ def _group(grid, label, schedules, target):
                               unique_best_share=draws[best].mean(), best_share_mcse=errors[best],
                               tied_best_share=(top[code] & tied).mean(),
                               leads_all_pairs=wins[code] == len(codes) - 1))
-    return contrasts, blocks, ranks
+    return contrasts, ranks
 
 
-def compare(frames, schedules, targets):
+def compare(frames, schedules):
     """Keep the experimental axes paired across changes to public prices.
 
     Parameters
@@ -644,13 +590,11 @@ def compare(frames, schedules, targets):
         Verified 24-program annual grids by payment schedule.
     schedules : dict
         County reference and payment alternatives.
-    targets : dict
-        Optional budget for Monte Carlo error by pollutant, in kg/yr.
 
     Returns
     -------
     tuple of pandas.DataFrame
-        Signed practice differences, block contributions and ranking diagnostics.
+        Signed practice differences and ranking diagnostics.
     """
     if set(frames) != set(schedules) or DEFAULT_SCHEDULE not in frames:
         raise ValueError("Missing payment schedule in program outcomes")
@@ -659,17 +603,14 @@ def compare(frames, schedules, targets):
         if name != DEFAULT_SCHEDULE:
             check_paired_outcomes(frames[DEFAULT_SCHEDULE], records)
         samples.append(records[[*GROUP, *CELL, "cps", "avoided_kg_yr"]].assign(price_case=name))
-    rows, contributions, rankings = [], [], []
+    rows, rankings = [], []
     for key, subset in pd.concat(samples, ignore_index=True).groupby(GROUP):
         grid = subset.pivot(index=CELL, columns=["price_case", "cps"], values="avoided_kg_yr")
         label = dict(zip(GROUP, key))
-        pairs, blocks, ranks = _group(grid, label, schedules, targets.get(label["pollutant"]))
+        pairs, ranks = _group(grid, label, schedules)
         rows.extend(pairs)
-        contributions.extend(blocks)
         rankings.extend(ranks)
-    estimates = pd.DataFrame(rows)
-    estimates = estimates.astype({k: "Int64" for k in estimates if k.endswith("fresh_blocks")})
-    return estimates, pd.DataFrame(contributions), pd.DataFrame(rankings)
+    return pd.DataFrame(rows), pd.DataFrame(rankings)
 
 
 def program_summary(ledger, cases, blocks, inventories):
@@ -727,150 +668,6 @@ def program_summary(ledger, cases, blocks, inventories):
     return table
 
 
-def program_draws(ledger, annual, design, blocks):
-    """Recover the balanced physical outcomes behind each payment schedule.
-
-    Parameters
-    ----------
-    ledger, annual : pandas.DataFrame
-        Checked accounts and native annual observations.
-    design : Design
-        Original inventory and scientific grid dimensions.
-    blocks : int
-        Number of independent decision blocks.
-
-    Returns
-    -------
-    dict
-        One verified annual grid per schedule. The evaluated inventory's price
-        may differ from the current payment, which remains in the ledger.
-    """
-    # Costs on reused records belong to the study that evaluated them. Use
-    # the physical hash to join, then check that the recorded study agrees.
-    keys = [*PLAN, "physical_sha256", "evaluation_source"]
-    selected = ledger.loc[ledger.experiment.eq("reenroll"), [*keys, "price_case", "evaluated_inventory_sha256"]]
-    observations = annual.rename(columns={"inventory_sha256": "evaluated_inventory_sha256"})
-    sizes = [blocks, design.inventories, design.landscapes, design.parameters, design.replicates]
-    frames = {}
-    for name, plans in selected.groupby("price_case", sort=False):
-        data = plans.merge(observations, on=[*keys, "evaluated_inventory_sha256"], how="left",
-                           validate="one_to_many").rename(columns={"evaluated_inventory_sha256": "inventory_sha256"})
-        if data.isna().any().any() or list(data[CELL].nunique()) != sizes:
-            raise ValueError("Missing paired annual records for the expanded comparison")
-        _check_grid(data)
-        frames[name] = data
-    return frames
-
-
-def program_blocks(ledger, annual, design, blocks):
-    """Pair each booked plan with its own native outcome or an identical treatment.
-
-    Parameters
-    ----------
-    ledger, annual : pandas.DataFrame
-        Plan accounts and deduplicated annual observations including evaluated hashes.
-    design : Design
-        Original inventory and scientific grid dimensions.
-    blocks : int
-        Number of independent decision blocks.
-
-    Returns
-    -------
-    pandas.DataFrame
-        Block means and paired differences from the county program within each
-        rule, limit, practice, scientific case and pollutant.
-    """
-    by = ["block", *OPTION, "case", "pollutant"]
-    records = []
-    for name, data in program_draws(ledger, annual, design, blocks).items():
-        block = data.groupby(by, sort=False).avoided_kg_yr.agg(draws="size", mean_avoided_kg_yr="mean")
-        records.append(block.reset_index().assign(price_case=name))
-    result = pd.concat(records, ignore_index=True)
-    base = result.loc[result.price_case.eq(DEFAULT_SCHEDULE), [*by, "mean_avoided_kg_yr"]]
-    result = result.merge(base.rename(columns={"mean_avoided_kg_yr": "county_avoided_kg_yr"}),
-                          on=by, how="left", validate="many_to_one")
-    result["change_from_county_kg_yr"] = result.mean_avoided_kg_yr - result.county_avoided_kg_yr
-    if not np.isfinite(result.change_from_county_kg_yr).all():
-        raise ValueError("Missing county counterpart for a program block")
-    return result[["price_case", *by, "draws", "mean_avoided_kg_yr", "county_avoided_kg_yr",
-                   "change_from_county_kg_yr"]]
-
-
-def read_program_tables(folder):
-    """Load the booking and annual records without rounding unsigned seeds.
-
-    Parameters
-    ----------
-    folder : pathlib.Path
-        Folder containing the exported 24-program tables.
-
-    Returns
-    -------
-    tuple
-        Account table and distinct annual records.
-    """
-    ledger = pd.read_csv(folder / "accounting.csv", float_precision="round_trip")
-    seeds = dict.fromkeys(["landscape_seed", "response_seed", "evaluation_seed"], str)
-    annual = pd.read_csv(folder / "annual.csv.gz", dtype=seeds, float_precision="round_trip")
-    return ledger, annual
-
-
-def check_program_tables(folder, ledger, annual, design, blocks, cases, *, plans_only=False):
-    """Recompute program coverage and block means from the exported records.
-
-    Parameters
-    ----------
-    folder : pathlib.Path
-        Directory with the cost tables.
-    ledger, annual : pandas.DataFrame
-        Bookings and retained annual observations.
-    design : Design
-        Scientific grid dimensions.
-    blocks : int
-        Independent complete repeats.
-    cases : dict
-        Verified pricing schedules.
-    plans_only : bool
-        Check an enrollment-only run without outcomes.
-    """
-    expected = {"programs.csv": program_summary(ledger, cases, blocks, design.inventories)}
-    if plans_only:
-        if not annual.empty or ledger.evaluation_source.notna().any():
-            raise ValueError("Enrollment-only review cannot claim annual results")
-    else:
-        expected["program_blocks.csv"] = program_blocks(ledger, annual, design, blocks)
-    for name, table in expected.items():
-        try:
-            pd.testing.assert_frame_equal(pd.read_csv(folder / name), table, check_dtype=False,
-                                          rtol=1e-12, atol=1e-10)
-        except AssertionError as exc:
-            raise ValueError(f"Unexpected program results in {name}") from exc
-
-
-def verify_programs(folder, meta):
-    """Recheck each program's coverage and means against the exported records.
-
-    Parameters
-    ----------
-    folder : pathlib.Path
-        Cost review with verified file digests.
-    meta : dict
-        Saved grid, funding case and original decision settings.
-
-    Returns
-    -------
-    tuple
-        Verified plan accounts and retained annual observations.
-    """
-    design = Design(**meta["design"])
-    original = Design(**meta["source_design"])
-    if design != replace(original, payment_schedule=DEFAULT_SCHEDULE, nutrient_scenario=370):
-        raise ValueError("The county reference must keep the original limits and simulation grid")
-    ledger, annual = read_program_tables(folder)
-    check_program_tables(folder, ledger, annual, design, meta["blocks"], meta["cases"], plans_only=meta["plans_only"])
-    return ledger, annual
-
-
 def _check_areas(screen, ledger, cases):
     """Reconcile the analytical screen against independently booked, whole-field plans.
 
@@ -896,165 +693,3 @@ def _check_areas(screen, ledger, cases):
         expected = grid.loc[cents, ["ha_329", "ha_590"]].sort_index()
         if not actual.index.equals(expected.index) or not np.allclose(actual, expected, rtol=0, atol=1e-8):
             raise ValueError(f"Analytical area differs from booked enrollment for {name}")
-
-
-def _direction(contrast, mcse, blocks):
-    """Flag a fragile sign without treating a screening rule as a significance test.
-
-    Parameters
-    ----------
-    contrast, mcse : float
-        Mean paired 590 minus 329 difference and between-block Monte Carlo error.
-    blocks : pandas.Series
-        One mean gap per independent block.
-
-    Returns
-    -------
-    str
-        Descriptive direction only when the gap clears two errors and keeps
-        its sign after omitting any single block.
-    """
-    if len(blocks) < 2 or not np.isfinite(mcse) or abs(contrast) <= max(TOL, 2 * mcse):
-        return "unresolved"
-    omitted = (blocks.sum() - blocks) / (len(blocks) - 1)
-    if (omitted * np.sign(contrast) <= TOL).any():
-        return "unresolved"
-    return "favors_590" if contrast > 0 else "favors_329"
-
-
-def tp_contrasts(ledger, annual, cases, design):
-    """Pair avoided TP within each draw and changes in that gap against county standard.
-
-    Parameters
-    ----------
-    ledger, annual : pandas.DataFrame
-        Accounts and deduplicated, verified retained evaluations.
-    cases : dict
-        Selected payment settings.
-    design : Design
-        Source design with its original rates and dimensions.
-
-    Returns
-    -------
-    tuple of pandas.DataFrame
-        Overall comparisons and their independent block observations. The
-        source is a separate check because its other practices can also differ.
-    """
-    keys = [*PLAN, "physical_sha256"]
-    plans = ledger.loc[ledger.limit.eq("budget") & ledger.cps.isin([329, 590])]
-    source = plans.loc[plans.price_case.eq(DEFAULT_SCHEDULE) & plans.experiment.eq("same_treatment")]
-    selected = pd.concat([source.assign(price_case="source"), plans.loc[plans.experiment.eq("reenroll")]])
-    tp = annual.loc[annual.pollutant.eq("TP") & annual.limit.eq("budget") & annual.cps.isin([329, 590])]
-    samples = selected[["price_case", *keys]].merge(tp, how="left", on=keys)
-    grid = samples.pivot(index=[*CELL, "case"], columns=["price_case", "cps"], values="avoided_kg_yr")
-    rates = {"source": resolve_pricing(design.payment_schedule, design.nutrient_scenario)}
-    rates.update({name: settings["pricing"] for name, settings in cases.items()})
-    counts = [ledger.block.nunique(), design.inventories, design.landscapes, design.parameters, design.replicates]
-    if (list(grid.index.to_frame(index=False)[CELL].nunique()) != counts or len(grid) != np.prod(counts) * len(CASES)
-            or set(grid.index.get_level_values("case")) != set(CASES)
-            or set(grid.columns) != {(name, cps) for name in rates for cps in (329, 590)}
-            or not np.isfinite(grid.to_numpy()).all()):
-        raise ValueError("Incomplete paired TP grid for the selected payments")
-    gaps = grid.xs(590, axis=1, level="cps") - grid.xs(329, axis=1, level="cps")
-    rows, observations = [], []
-    for case in CASES:
-        paired = gaps.xs(case, level="case")
-        for name, pricing in rates.items():
-            labels = dict(case=case, price_case=name,
-                          public_590_usd_ac=pricing["rates"]["590"]["public_usd_ac"],
-                          public_329_usd_ac=pricing["rates"]["329"]["public_usd_ac"])
-            values = pd.DataFrame(dict(gap_kg_yr=paired[name], change_kg_yr=paired[name] - paired[DEFAULT_SCHEDULE]))
-            errors = decision_errors(values)
-            blocks = values.groupby(level="block").mean()
-            observations.append(blocks.reset_index().assign(**labels))
-            mean = blocks.gap_kg_yr.mean()
-            rows.append(dict(**labels, blocks=len(blocks), draws=len(values), gap_kg_yr=mean,
-                             mcse_kg_yr=errors.gap_kg_yr,
-                             direction=_direction(mean, errors.gap_kg_yr, blocks.gap_kg_yr),
-                             change_kg_yr=blocks.change_kg_yr.mean(), change_mcse_kg_yr=errors.change_kg_yr))
-    return pd.DataFrame(rows), pd.concat(observations, ignore_index=True)
-
-
-def _settings(targets, maximum):
-    """Allow only positive, explicit precision goals and evaluation limits.
-
-    Parameters
-    ----------
-    targets : dict
-        MCSE goals by pollutant, in kg/yr.
-    maximum : int or None
-        Optional maximum number of new annual model evaluations.
-    """
-    if (not set(targets).issubset(TARGETS)
-            or any(type(x) not in (int, float) or not isfinite(x) or x <= 0 for x in targets.values())):
-        raise ValueError("Set a finite positive MCSE for each selected pollutant in kg/yr")
-    if maximum is not None and (type(maximum) is not int or maximum < 1 or not targets):
-        raise ValueError("A positive evaluation limit requires at least one MCSE target")
-
-
-def _joint(rows, ceiling, maximum):
-    """Size a shared design to the largest individual requirement.
-
-    Parameters
-    ----------
-    rows : pandas.DataFrame
-        Designated absolute practice differences.
-    ceiling : int
-        Maximum annual calls in a complete price comparison block.
-    maximum : int or None
-        Available annual evaluations.
-
-    Returns
-    -------
-    dict
-        Shared block count and workload only if all requirements are estimable.
-    """
-    result = dict(contrasts=len(rows), fresh_blocks=None, full_evaluations_upper=None,
-                  within_limit_at_upper_bound=None)
-    if len(rows) and rows.fresh_blocks.notna().all():
-        blocks = int(rows.fresh_blocks.max())
-        result.update(fresh_blocks=blocks, full_evaluations_upper=blocks * ceiling,
-                      within_limit_at_upper_bound=None if maximum is None else blocks * ceiling <= maximum)
-    return result
-
-
-def workload(contrasts, design, schedules, maximum):
-    """Translate MCSE targets into evaluations without counting pollutant columns as runs.
-
-    Parameters
-    ----------
-    contrasts : pandas.DataFrame
-        Signed practice comparisons and estimated fresh block counts.
-    design : dict
-        Verified original within-block dimensions.
-    schedules : dict
-        One county program grid and two changes to the 590 payment.
-    maximum : int or None
-        Upper bound for a new production experiment.
-
-    Returns
-    -------
-    tuple
-        All pair workloads, the primary phosphorus comparisons and a shared plan.
-    """
-    draws = prod(design[k] for k in ("inventories", "landscapes", "parameters", "replicates"))
-    pair = 2 * draws
-    county = len(PROGRAMS) * len(CASES) * draws
-    # Only the three unrestricted 590 budget strategies can require new evaluations.
-    extra = (len(schedules) - 1) * len(RULES) * len(CASES) * draws
-    upper = county + extra
-    table = contrasts.copy()
-    for label, count in (("pair_evaluations", pair), ("full_evaluations_upper", upper)):
-        # Use Python integers for projections that exceed machine integer limits.
-        table[label] = pd.Series([None if pd.isna(n) else int(n) * count for n in table.fresh_blocks],
-                                 index=table.index, dtype=object)
-    if maximum is not None:
-        table["pair_within_limit"] = table.fresh_blocks.le(maximum // pair)
-        table["full_within_limit_at_upper_bound"] = table.fresh_blocks.le(maximum // upper)
-    budget = table.loc[table.pollutant.eq("TP") & table.limit.eq("budget")
-                       & table.left_cps.eq(590) & table.right_cps.eq(329)]
-    primary = budget.loc[budget.case.eq("susceptible")].sort_values(["payment_590_usd_ac", "rule"])
-    plan = dict(draws_per_program_case_block=draws, pair_per_block=pair, county_per_block=county,
-                full_per_block_upper=upper, primary_tp=_joint(primary, upper, maximum),
-                budget_tp_all_scientific_cases=_joint(budget, upper, maximum))
-    return table, primary, plan

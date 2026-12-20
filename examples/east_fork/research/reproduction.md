@@ -52,7 +52,7 @@ annual run and standard report. See the [default list](../studies.csv) and
 | [Whole hosts](../science/matched/readme.md) and [model substitutions](../science/transport/readme.md) | Hold ten hosts fixed. Compare retained changes as pathway, efficiency and source assumptions change. |
 | [Cropped hosts](../practices/readme.md) and [practice sequences](../practices/stacks.md) | Prepare partial exposure, adverse response, order and performance cases. Weight conditional outcomes only after the model evaluates each state. |
 | [Budget](../equal_budget/readme.md) and [matched land and prior use](../equal_budget/enrollment.md) | Prepare weights, whole-field counts and eligibility. The packaged generator selects the actual fields and applies the payment cap where specified. |
-| [Pilot](../pilot/readme.md) and [load controls](../science/controls/readme.md) | Reuse physical plans across eight cases. Check mapped loads, pathway shares and shallow phosphorus exposure against detailed replays. |
+| [Pilot](../fivemile/pilot/readme.md) and [load controls](../science/controls/readme.md) | Reuse physical plans across eight cases. Check mapped loads, pathway shares and shallow phosphorus exposure against detailed replays. |
 | [Waterway](../science/waterway/readme.md), [twelve sites](../science/load_contact/readme.md) and [wetland](../science/wetland/readme.md) | Supply contact scenarios and network inputs. Check eligible, bypassed and treated mass at the applicable reporting points. |
 | [Decisions](../science/readme.md) and [funding](../science/economics.md) | Separate fixed-treatment accounting from regenerated enrollment. Report paired uncertainty, rankings and cost per kilogram from retained results. |
 | [Field costs](../practices/field_costs.md) and [structural costs](../practices/structural_costs.md) | Price recorded quantities. A quote or a change in payment alone supplies no new pollutant observation. |
@@ -101,11 +101,3 @@ draws.
    can change on a rerun. Summary-only controls retain aggregates.
    Choose [detailed retention](../docs/watershed_reference.md#choose-saved-detail-before-a-larger-run)
    before running if individual records are needed.
-
-## Compare historical results separately
-
-Use the [archive command](workflows.md) to check the original
-[Cost 06 results](../demonstration/archive_check.md). A historical queue filtered after sampling can differ from
-a fresh draw among eligible fields. Start a new [decision comparison](../science/readme.md)
-for re-enrollment. Keep prior results and their Monte Carlo errors with
-their original design. A replay supplies no additional independent draws.

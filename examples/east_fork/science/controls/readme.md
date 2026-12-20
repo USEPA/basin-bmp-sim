@@ -60,8 +60,7 @@ Otherwise a beta draw has mean 0.625 and concentration 12. Its overall
 mean of 0.5 matches `half`. Inspect `bmp_exposure` for the mass outside
 that fraction. TN and TSS remain unchanged between these paired cases.
 
-The fixed and regional parcel packages and nominal response table come
-from the archived Fivemile pathway review (East Fork 03). They preserve
-the physical crop units used by the [enrollment study](../../equal_budget/enrollment.md).
-See the [pilot assumptions](../../pilot/readme.md#can-pathway-shares-reverse-a-ranking)
-and [susceptibility rationale](../../pilot/readme.md#nutrient-management-and-shallow-phosphorus).
+The fixed and regional parcel packages use the same physical crop units
+as the [enrollment study](../../equal_budget/enrollment.md).
+See the [pilot assumptions](../../fivemile/pilot/readme.md#can-pathway-shares-reverse-a-ranking)
+and [susceptibility rationale](../../fivemile/pilot/readme.md#nutrient-management-and-shallow-phosphorus).

@@ -22,8 +22,8 @@ python -m examples.east_fork.tools.field_costs outputs/services --verify
 ```
 
 To price the six uniform alternatives in every block and inventory of
-a [completed funding comparison](../research/workflows.md), supply the
-directory containing `inputs/`, `runs/` and `report/`.
+a [completed funding comparison](../research/workflows.md#reprice-treatments-and-enroll-new-plans),
+supply the directory containing `inputs/`, `runs/` and `report/manifest.json`.
 
 ```bash
 python -m examples.east_fork.tools.field_costs outputs/service_review --from-review outputs/fivemile_prices --draws 8192
@@ -34,19 +34,12 @@ completed studies and joins the county enrollment ledger to the actual
 inventories. It reads a single scientific case because each plan is
 identical across the four cases. Each inventory counts once.
 
-For a [historical decision review](../demonstration/decisions.md), give
-`--from-review` the directory with the original manifest and block
-directories. A table-only summary lacks the booked inventories.
-The example keeps the exact booked fields and prices, even
-when the historical payment schedule was statewide. No offers are redrawn.
-To compare new county enrollments, use the funding comparison above.
-
 `plans.csv` records the inventory hash, FY 2025 public and gross dollars,
 treated acres and ordered field IDs. All 2026 alternatives use these
 same plans. No service draw changes enrollment or pollutant response.
-`settings.json` records the original payment schedule. It distinguishes
-the fresh preview (`generated`), a price comparison (`retained`), a
-framework decision run (`decision_review`) and earlier offers (`historical`).
+`settings.json` records the payment schedule and the source of the
+fields. A preview uses `generated` and a completed price comparison
+uses `retained`.
 
 ### Example for the first budget inventory
 

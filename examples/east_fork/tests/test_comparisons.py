@@ -1,9 +1,7 @@
-"""Check archives in the East Fork example."""
+"""Check paired comparisons and price sensitivity in the East Fork example."""
 
 from __future__ import annotations
 
-import json
-from dataclasses import asdict
 from hashlib import sha256
 from math import sqrt
 
@@ -11,114 +9,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from examples.east_fork.tests.fixtures import _checksums, _export
-from examples.east_fork.tools.archive import (
-    ARCHIVES,
-    KEY,
-    _compare,
-    _estimates,
-    check_frozen_costs,
-    interval,
-    load_programs,
-)
+from examples.east_fork.tools.comparisons import interval
 from examples.east_fork.tools.cost_metrics import crossings, screen_block
 from examples.east_fork.tools.land import ACRE_HA, pilot_land
 from examples.east_fork.tools.records import ROOT, RULES
-from examples.east_fork.tools.verify import _files, check_inputs
-
-
-def test_signed_block_estimates():
-    """Retain adverse draws and use independent paired blocks for the standard error."""
-    rows = []
-    for block, masses in ((1, {329: [1., 3.], 590: [-2., 10.]}), (2, {329: [2., 2.], 590: [8., 8.]})):
-        for code, pair in masses.items():
-            for kg in pair:
-                rows.append(("county", "susceptible", "TP", "uniform", "budget", code, block, 1, 60., kg))
-    gaps, ratios = _estimates(pd.DataFrame(rows, columns=[*KEY, "block", "inventory", "usd", "kg"]))
-    # Differences of 2 and 6 across two independent blocks.
-    assert gaps.loc[("county", "uniform"), "mean_kg_yr"] == 4.
-    assert gaps.loc[("county", "uniform"), "mcse_kg_yr"] == pytest.approx(2.)
-    assert ratios.xs(590, level="cps").public_usd_kg.item() == 10.
-    reference = gaps.reset_index()
-    assert _compare(gaps, reference, 1).difference_mean_kg_yr.eq(0).all()
-    with pytest.raises(ValueError, match="grid"):
-        _compare(gaps, reference, 9)
-    with pytest.raises(ValueError, match="endpoint"):
-        _compare(gaps, reference.assign(mean_kg_yr=-4.), 1)
-    with pytest.raises(ValueError, match="endpoint"):
-        _compare(gaps, reference.assign(mcse_kg_yr=float("nan")), 1)
-
-
-def test_reject_altered_archive(tmp_path):
-    """Protect the existing comparison and reject archive changes before extraction.
-
-    Parameters
-    ----------
-    tmp_path : pathlib.Path
-        Test location for an invalid archive and a pre-existing directory.
-    """
-    output = tmp_path / "check"
-    (tmp_path / next(iter(ARCHIVES))).write_bytes(b"changed")
-    with pytest.raises(ValueError, match="archive"):
-        check_frozen_costs(tmp_path, output)
-    assert not output.exists()
-    output.mkdir()
-    with pytest.raises(FileExistsError):
-        check_frozen_costs(tmp_path, output)
-
-
-def test_checked_exports(tmp_path):
-    """Recover identical grids with exact seeds without inventing a missing root.
-
-    Parameters
-    ----------
-    tmp_path : pathlib.Path
-        Synthetic two-block review and its table export.
-    """
-    spec, cases, annual = _export(tmp_path)
-    folder = tmp_path / "review"
-    meta, accounts, records = load_programs(tmp_path)
-    assert meta["source_kind"] == "tables" and meta["source_seed_policy"] is None
-    assert meta["blocks"] == 2 and meta["design"] == dict(asdict(spec), seed=None)
-    assert set(records.evaluation_seed) == {str(2**64 - i) for i in range(1, 5)}
-
-    for name in ("summary.csv", "offers.csv.gz", "reductions.csv", "price_screen.csv.gz", "crossings.csv"):
-        (folder / name).write_bytes(b"companion artifact")
-    manifest = dict(cost_format=3, experiment="all_programs", plans_only=False, reference_case="county_standard",
-                    source_seed_policy="archived-east-fork", all_strategies=True, cases=cases, blocks=2,
-                    design=asdict(spec), source_design=asdict(spec), inputs=check_inputs(), results=_files(folder))
-    index = folder / "manifest.json"
-    index.write_text(json.dumps(manifest), encoding="utf-8")
-    full, original, observations = load_programs(folder)
-    assert full["source_kind"] == "review" and full["design"]["seed"] == spec.seed
-    pd.testing.assert_frame_equal(records, observations)
-    pd.testing.assert_frame_equal(accounts, original)
-    index.unlink()
-
-    annual.loc[0, "landscape_seed"] = "42"
-    annual.to_csv(folder / "annual.csv.gz", index=False)
-    with pytest.raises(ValueError, match="checksum"):
-        load_programs(tmp_path)
-    _checksums(tmp_path)
-    with pytest.raises(ValueError, match="landscape_seed"):
-        load_programs(tmp_path)
-
-
-def test_incomplete_program_source(tmp_path):
-    """Reject partial checksums and plans-only reviews.
-
-    Parameters
-    ----------
-    tmp_path : pathlib.Path
-        Input folder with missing observations.
-    """
-    (tmp_path / "SHA256SUMS.txt").write_text("", encoding="utf-8")
-    with pytest.raises(ValueError, match="Incomplete checksums"):
-        load_programs(tmp_path)
-    plans = dict(cost_format=3, experiment="all_programs", plans_only=True)
-    (tmp_path / "manifest.json").write_text(json.dumps(plans), encoding="utf-8")
-    with pytest.raises(ValueError, match="annual results"):
-        load_programs(tmp_path)
 
 
 def test_shared_parameter_sets_have_five_draws():
@@ -210,9 +104,9 @@ def test_reject_invalid_resampling_options(option):
         interval(np.zeros((10, 1, 1)), **option)
 
 
-def test_archived_crossings():
-    """Check the analytical screen on the exact orders retained by Cost 06a."""
-    source = ROOT / "demonstration/archived_orders.csv"
+def test_fivemile_crossings():
+    """Check analytical price crossings on the published Fivemile field orders."""
+    source = ROOT / "fivemile/field_orders.csv"
     digest = sha256(source.read_text(encoding="ascii").encode("ascii")).hexdigest()
     assert digest == "de811bdd4203c5c40b4e61b3bc6b13c8a4fc6afea9c0a397d2b1d07d95831103"
     offers = pd.read_csv(source)

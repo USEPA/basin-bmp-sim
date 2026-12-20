@@ -9,7 +9,7 @@ import shutil
 import sqlite3
 from contextlib import closing
 from copy import deepcopy
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from decimal import Decimal
 from hashlib import sha256
 from math import fsum, isclose, isfinite
@@ -30,7 +30,6 @@ from basin_bmp_sim.common.provenance import (
 )
 from basin_bmp_sim.common.random_streams import scoped_seed
 from basin_bmp_sim.config.annual.settings import resolve_config_paths
-from basin_bmp_sim.config.replications import replication_seeds
 from basin_bmp_sim.config.strategy import absolute_strategy_paths, resolve_strategy
 from basin_bmp_sim.config.study import prepare_study
 from basin_bmp_sim.domain.inventory import validate_inventory
@@ -63,8 +62,6 @@ from examples.east_fork.tools.records import (
     RULES,
     verify_case,
 )
-
-SEED_POLICY = "framework-evaluation-root-v1"
 
 EXAMPLE = Path("examples/east_fork")
 
@@ -128,58 +125,8 @@ SELECTION = "BMPStrategy"
 DECISIONS = SOURCE.parent / "science" / "decisions"
 
 
-def block_design(design, block):
-    """Preserve the pilot as block one and redraw every axis for later blocks.
-
-    Parameters
-    ----------
-    design : Design
-        Pilot dimensions and root seed.
-    block : int
-        One-based independent repeat number.
-
-    Returns
-    -------
-    Design
-        A new root for offers, prior use, landscapes, response and implementation.
-    """
-    if type(block) is not int or block < 1:
-        raise ValueError("Expected a positive block number")
-    # Fivemile needs a fresh set of offers before publishing inventory_source.
-    # The pilot uses one root for its distinct physical and scientific streams.
-    roots = replication_seeds({"evaluation_base_seed": design.seed}, {},
-                              {"count": block, "redraw_crossed_seed": None}, block)
-    return replace(design, seed=roots["evaluation_base_seed"])
-
-
-def saved_block_design(design, block, manifest):
-    """Recover a saved cohort without assigning new random streams to old data.
-
-    Parameters
-    ----------
-    design : Design
-        Root design from a verified review.
-    block : int
-        One-based block within the saved run.
-    manifest : dict
-        Source metadata. Reviews predating framework replication had no seed tag.
-
-    Returns
-    -------
-    Design
-        Physical and scientific settings to check against the recorded cohort.
-    """
-    if "seed_policy" not in manifest:
-        # Read-only replay of the original decision reviews.
-        seed = design.seed if block == 1 else scoped_seed(design.seed, "ensemble", "east_fork_decisions", block)
-        return replace(design, seed=seed)
-    if manifest["seed_policy"] != SEED_POLICY:
-        raise ValueError("Unknown decision seed policy")
-    return block_design(design, block)
-
-
-def _strategy(code, count, legacy_costs):
-    """Read the native strategy, optionally fixing prices at archived expectations.
+def _strategy(code, count):
+    """Resize the native strategy while retaining its FY 2025 cost table.
 
     Parameters
     ----------
@@ -187,8 +134,6 @@ def _strategy(code, count, legacy_costs):
         Active practice.
     count : int
         Number of ten-field draws.
-    legacy_costs : bool
-        Select archived component means instead of FY 2025 benchmarks.
 
     Returns
     -------
@@ -197,16 +142,6 @@ def _strategy(code, count, legacy_costs):
     """
     config = absolute_strategy_paths(read_config(MATCHED / f"strategy_{code}.yaml"), MATCHED)
     config["n_realizations"] = count
-    if legacy_costs:
-        del config["cost_table"]
-        with (MATCHED.parents[1] / "practices/legacy/stochastic.csv").open(encoding="utf-8-sig") as stream:
-            rows = list(csv.DictReader(stream))
-        for practice in config["practices"]:
-            components = [r for r in rows if int(r["cps"]) == practice["cps"]]
-            if not components or any(r["unit"].lower() != "usd/ha" for r in components):
-                raise ValueError("Expected archived area-based component prices")
-            price = fsum(quantile_mean(r) for r in components)
-            practice["cost_components"] = [dict(unit="usd/ha", statistics=dict(value=price))]
     return config
 
 
@@ -241,15 +176,13 @@ def _index(inventories):
     return index
 
 
-def paired_inventories(count, *, legacy_costs=False):
+def paired_inventories(count):
     """Use the same native strategies for callers needing only the physical plans.
 
     Parameters
     ----------
     count : int
         Number of independent ten-site draws per alternative.
-    legacy_costs : bool, optional
-        Use expectations of the archived stochastic components for reproduction.
 
     Returns
     -------
@@ -258,7 +191,7 @@ def paired_inventories(count, *, legacy_costs=False):
     """
     rows = []
     for code in CODES:
-        strategy = BMPStrategy(resolve_strategy(_strategy(code, count, legacy_costs), MATCHED))
+        strategy = BMPStrategy(resolve_strategy(_strategy(code, count), MATCHED))
         rows.extend(strategy.generate(i, seed) for i, seed in enumerate(strategy.worker_seeds(), 1))
     _index(rows)
     return rows
@@ -317,8 +250,8 @@ def _replay_evaluation(folder, source, model, case):
     return destination
 
 
-def _inputs(folder, count, legacy_costs, replay):
-    """Prepare the six standard study files for nondefault sizes, prices or replay.
+def _inputs(folder, count, replay):
+    """Prepare the six standard study files for new draws or replay.
 
     Parameters
     ----------
@@ -326,8 +259,6 @@ def _inputs(folder, count, legacy_costs, replay):
         Fresh destination for the runnable inputs.
     count : int
         Number of physical draws per practice.
-    legacy_costs : bool
-        Select archived component expectations.
     replay : dict or None
         Verified records by practice and realization, supplied only for replay.
     """
@@ -335,7 +266,7 @@ def _inputs(folder, count, legacy_costs, replay):
     strategies = []
     for code in CODES:
         name = f"cps_{code}"
-        config = _strategy(code, count, legacy_costs)
+        config = _strategy(code, count)
         if replay is None:
             path = folder / f"strategy_{code}.yaml"
             path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
@@ -390,7 +321,7 @@ def _matched_grid(inputs):
     return _index(physical)
 
 
-def prepare_matched(output, pairs=24, *, replay=None, legacy_costs=False):
+def prepare_matched(output, pairs=24, *, replay=None):
     """Generate the physical ensembles once and share them across six studies.
 
     Parameters
@@ -401,23 +332,19 @@ def prepare_matched(output, pairs=24, *, replay=None, legacy_costs=False):
         Independent ten-host draws per practice. Ignored for fixed replays.
     replay : pathlib.Path or None, optional
         Archived inventories.json supplying exact placements and booked costs.
-    legacy_costs : bool, optional
-        Reproduce the original component expectations on new draws.
 
     Returns
     -------
     list of tuple
         Study files and corresponding output directories.
     """
-    if replay is not None and legacy_costs:
-        raise ValueError("Replay preserves booked prices")
     archived = _index(json.loads(replay.read_text(encoding="utf-8"))) if replay is not None else None
     count = len(archived) // len(CODES) if archived is not None else pairs
     if type(count) is not int or count < 1:
         raise ValueError("Expected a positive number of paired draws")
     output.mkdir(parents=True)
     inputs = output / "inputs"
-    _inputs(inputs, count, legacy_costs, archived)
+    _inputs(inputs, count, archived)
     plans = _matched_grid(inputs)
     if len(plans) != count * len(CODES) or (archived is not None and plans != archived):
         raise ValueError("Matched design differs from requested draws")
@@ -426,7 +353,7 @@ def prepare_matched(output, pairs=24, *, replay=None, legacy_costs=False):
 
 
 def collect_matched(output):
-    """Export the two historical CSVs after checking all six retained studies.
+    """Export the two matched comparison tables after checking all six retained studies.
 
     Parameters
     ----------

@@ -41,7 +41,7 @@ from examples.east_fork.tools.contact import (
 )
 from examples.east_fork.tools.delivery import STAT
 from examples.east_fork.tools.enrollment import Design
-from examples.east_fork.tools.land import CRS, HA
+from examples.east_fork.tools.land import ACRE_HA, CRS, HA
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -151,13 +151,14 @@ def test_waterway_mass_balance_and_persistent_contact(tmp_path):
     assert booked.gross_usd.item() == 1039.88 and booked.county_standard_usd.item() == 848.60
     np.testing.assert_allclose(booked.linear_length_m * booked.width_m / 10000, booked.quantity_ha)
     np.testing.assert_allclose(booked.portion_treated, .25)
-    for source, destination in prepare_contact(tmp_path / "legacy", land, seeds, scenario=None):
+    alternate = tmp_path / "checks"
+    for source, destination in prepare_contact(alternate, land, seeds, scenario=5):
         run_study(source, destination)
-    legacy = collect_contact(tmp_path / "legacy", scenario=None)
-    assert legacy.cost_usd.eq(746.76).all()
-    assert not legacy.inventory_sha256.equals(rows.inventory_sha256)
+    checked = collect_contact(alternate, scenario=5)
+    assert checked.cost_usd.eq(1747.61).all()
+    assert not checked.inventory_sha256.equals(rows.inventory_sha256)
     keep = rows.columns.difference(["cost_usd", "inventory_sha256"])
-    pd.testing.assert_frame_equal(rows[keep], legacy[keep], check_exact=True)
+    pd.testing.assert_frame_equal(rows[keep], checked[keep], check_exact=True)
     np.testing.assert_allclose(rows.contributing_area_ha, .25)
     np.testing.assert_allclose(rows.outside_design_kg_yr, 187.5)
     np.testing.assert_allclose(rows.bypassed_kg_yr + rows.exposed_kg_yr, 62.5)
@@ -426,7 +427,7 @@ def test_native_connected_wetland(tmp_path, network):
                 assert [p["baseline"] for p in lower] == pytest.approx((85., 4.42, 700.))
                 assert [-p["change"] for p in lower] == pytest.approx(expected[case])
             elif seed == WETLAND_SEEDS[0] and case in ("beta", "variable"):
-                # The first archived landscape distinguishes the two equal-mean contact distributions.
+                # The first landscape distinguishes the two equal-mean contact distributions.
                 expected_tn = {"beta": 88.85127959850524, "variable": 93.39752236127924}
                 assert -values["TN_export"]["lower"]["change"] == pytest.approx(expected_tn[case])
     assert len(inventory_hashes) == 1
@@ -527,26 +528,29 @@ def test_fixed_design_paired_inputs_and_bypass(review):
         prepare_wetland(review)
 
 
-def test_legacy_prices_preserve_routing(review, tmp_path):
-    """Match both native experiments through contact, bypass and downstream export.
+def test_planting_prices_preserve_routing(review, tmp_path):
+    """Compare dense and light planting through contact, bypass and downstream export.
 
     Parameters
     ----------
     review : pathlib.Path
         Reference light planting review.
     tmp_path : pathlib.Path
-        Directory for the archived-price rerun.
+        Directory for the dense planting rerun.
     """
-    old = tmp_path / "legacy"
-    for source, destination in prepare_wetland(old, Design(landscapes=3), scenario=None):
+    dense = tmp_path / "dense"
+    for source, destination in prepare_wetland(dense, Design(landscapes=3), scenario=1):
         run_study(source, destination)
-    collect_wetland(old, scenario=None)
-    for folder, cost in (("benchmark", 22000.), (".", 52778.33)):
-        previous, current = old / folder, review / folder
-        legacy, = pd.read_csv(previous / "installation.csv").itertuples()
-        assert legacy.gross_usd == cost and pd.isna(legacy.county_standard_usd) and pd.isna(legacy.county_hu_usd)
+    collect_wetland(dense, scenario=1)
+    for folder in ("benchmark", "."):
+        alternate, current = dense / folder, review / folder
+        pool, = pd.read_csv(alternate / "installation.csv").itertuples()
+        assert pool.scenario == 1
+        cost, standard, hu = [round(rate * pool.quantity_ha / ACRE_HA, 2)
+                              for rate in (15054.05, 11898.64, 14231.77)]
+        assert (pool.gross_usd, pool.county_standard_usd, pool.county_hu_usd) == (cost, standard, hu)
         for name in ("sites", "background_pathways", "routes", "contact", "outcomes"):
-            left, right = [pd.read_csv(root / f"{name}.csv") for root in (previous, current)]
+            left, right = [pd.read_csv(root / f"{name}.csv") for root in (alternate, current)]
             if "cost_usd" in left:
                 assert left.cost_usd.eq(cost).all() and not right.cost_usd.eq(cost).any()
                 assert left.inventory_sha256.iloc[0] != right.inventory_sha256.iloc[0]

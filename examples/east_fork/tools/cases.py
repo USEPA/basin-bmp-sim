@@ -362,7 +362,7 @@ def summarize_pilot(output):
     summarize_sensitivities(folder, evaluations, details, fields, enrolled, design.landscape_seeds)
 
 
-def prepare_control(root, name, *, legacy_costs=False):
+def prepare_control(root, name):
     """Stage a detailed copy of an original study for the installed commands.
 
     Parameters
@@ -371,15 +371,10 @@ def prepare_control(root, name, *, legacy_costs=False):
         New output directory.
     name : str
         Example key in STUDIES.
-    legacy_costs : bool, optional
-        Stage the archived fixed or stochastic component table for reproduction.
     """
     source = Path(__file__).resolve().parents[1] / STUDIES[name][0]
     folder = root / ("copy_" + name)
     shutil.copytree(source, folder)
-    if legacy_costs:
-        archive = Path(__file__).resolve().parents[1] / "practices/legacy"
-        shutil.copyfile(archive / f"{source.name}.csv", folder / "bmp_cost.csv")
     path = folder / "study.yaml"
     study = yaml.safe_load(path.read_text(encoding="utf-8"))
     execution = study["execution"]
@@ -426,8 +421,6 @@ def main():
         command.add_argument("output", type=Path)
         if name != "ranked":
             command.add_argument("--collect", action="store_true", help="read completed native studies")
-        if name in ("controls", "matched"):
-            command.add_argument("--legacy-costs", action="store_true")
         if name == "controls":
             command.add_argument("--study", choices=STUDIES, action="append")
         if name == "matched":
@@ -440,9 +433,7 @@ def main():
         if name in ("wetland", "waterways"):
             command.add_argument("--landscapes", type=int, default=4)
             command.add_argument("--seed", type=int, default=901)
-            group = command.add_mutually_exclusive_group()
-            group.add_argument("--scenario", type=int, default=2)
-            group.add_argument("--legacy-costs", dest="scenario", action="store_const", const=None)
+            command.add_argument("--scenario", type=int, default=2)
     args = parser.parse_args()
     folder = args.output.resolve()
     name = args.group
@@ -475,10 +466,10 @@ def main():
         folder.mkdir(parents=True)
         pairs = []
         for key in args.study or STUDIES:
-            prepare_control(folder, key, legacy_costs=args.legacy_costs)
+            prepare_control(folder, key)
             pairs.append((folder / ("copy_" + key) / "study.yaml", folder / key))
     elif name == "matched":
-        pairs = prepare_matched(folder, args.pairs, replay=args.replay, legacy_costs=args.legacy_costs)
+        pairs = prepare_matched(folder, args.pairs, replay=args.replay)
     elif name == "practices":
         pairs = prepare_practices(folder, payment_schedule=args.payment_schedule)
     else:

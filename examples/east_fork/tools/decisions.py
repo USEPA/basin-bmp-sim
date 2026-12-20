@@ -19,12 +19,7 @@ from basin_bmp_sim.analysis.replications import summarize_replications
 from basin_bmp_sim.config.experiments import parse_experiment
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from basin_bmp_sim.outputs.studies import load_completed_study
-from examples.east_fork.tools.enrollment import Design, saved_block_design
-from examples.east_fork.tools.rates import (
-    DEFAULT_BUDGET_USD,
-    STATEWIDE,
-    resolve_pricing,
-)
+from examples.east_fork.tools.rates import DEFAULT_BUDGET_USD
 from examples.east_fork.tools.records import (
     CASES,
     CELL,
@@ -38,7 +33,7 @@ from examples.east_fork.tools.records import (
     _describe,
     scientific_draws,
 )
-from examples.east_fork.tools.verify import _digest, _files, verify_review
+
 
 PAIR = ["case", "pollutant", "rule", "limit", "left_cps", "right_cps"]
 
@@ -51,9 +46,6 @@ CROSSED_COMPONENTS = (
 )
 
 TOL = 1e-9  # kg/yr, consistent with the pilot's paired comparisons
-
-REQUIRED = ("scores.csv", "pairs.csv", "variance.csv", "evaluations.csv", "index.html", "decisions.pdf")
-
 
 def _averages(values, levels):
     """Retain paired effects, group sizes and the effect of omitting each group.
@@ -505,7 +497,7 @@ def _pool(runs, budget):
     targets = first.manifest["targets"]
     if len(runs) == 1:
         summary = first.summary
-        # An earlier run can have an enrollment cap but no analysis threshold.
+        # A study with an enrollment cap can omit the analysis threshold.
         if summary["decisions"].get("budget_usd") != budget:
             summary = dict(summary, decisions=decision_summary(first.records, targets, budget))
         return summary
@@ -608,10 +600,8 @@ def _block(case, root, enrollment, seeds, checks, on_run):
                 if enrollment is not None:
                     for rid in ids:
                         extra = enrollment / f"block_{block}" / f"{case}_{rid}"
-                        if not extra.exists():
-                            extra = enrollment / f"{case}_b{block}_i{rid}"
                         studies.append((extra, (rid,)))
-            # Patch 3 uses the original equal-budget formulation for susceptibility.
+            # The susceptible budget study shares equal_budget/formulation.yaml.
             model = data.configuration["input_files"]["model_config"].replace("\\", "/").split("/")[-1]
             if model != f"formulation_{case}.yaml" and (case, model) != ("susceptible", "formulation.yaml"):
                 raise ValueError("Scientific case does not match the retained formulation")
@@ -768,7 +758,6 @@ def compare_programs(output, budget, enrollment=None, *, budget_usd=DEFAULT_BUDG
         stage = Path(temp) / "results"
         stage.mkdir()
         if ranks:
-
             data = pd.DataFrame(annual)
             if any((metrics.loc[metrics.pollutant == pol, "target_kg_yr"] != target).any()
                    for pol, target in TARGETS.items()):
@@ -834,128 +823,17 @@ def _summarize(stage, results, *, all_strategies):
     variance_shares(variance, data.block.nunique()).to_csv(stage / "variance_shares.csv", index=False)
 
 
-def verify(folder):
-    """Check scientific inputs and every recorded decision artifact.
-
-    Parameters
-    ----------
-    folder : pathlib.Path
-        Completed decision review.
-    """
-    folder = Path(folder)
-    metadata = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-    if "payment_schedule" in metadata["design"] or "pricing" in metadata:
-        design = Design(**metadata["design"])
-        if metadata.get("pricing") != resolve_pricing(design.payment_schedule, design.nutrient_scenario):
-            raise ValueError("Recorded decision prices disagree with the selected FY2025 schedule")
-    version = metadata.get("decision_format", 1)
-    required = [*REQUIRED[:-2], "variance_shares.csv"] if version == 3 else list(REQUIRED)
-    # Existing reviews retain their original manifest and can be reanalyzed.
-    if version in (2, 3):
-        required.extend(TABLES)
-    elif "decision_format" in metadata:
-        raise ValueError("Unknown decision review format")
-    if metadata["all_strategies"]:
-        required.append("enrollment.csv")
-    if "summary_of" in metadata:
-        if version not in (2, 3):
-            raise ValueError("Missing summary format")
-        verify_review(folder, required)
-        return
-    for block in range(1, metadata["blocks"] + 1):
-        prefix = f"block_{block}/"
-        required.extend(prefix + name for name in ("plans.csv.gz", "design.json", "fields.csv", "orders.csv.gz"))
-        for case in CASES:
-            required.append(prefix + f"inputs/study_{case}.yaml")
-            if not (block == 1 and case == "stochastic" and metadata["reference_from_pilot"]):
-                required.append(prefix + f"{case}/study_manifest.json")
-    verify_review(folder, required)
-
-
-def _publish(stage, output, **settings):
-    """Record portable review checksums before publishing the new directory.
-
-    Parameters
-    ----------
-    stage, output : pathlib.Path
-        Temporary review and its new destination.
-    **settings : dict
-        Source and design metadata for the simulated or reanalyzed review.
-    """
-    manifest = dict(decision_format=3, **settings, results=_files(stage),
-                    scripts={p.name: _digest(p, True) for p in sorted(Path(__file__).parent.glob("*.py"))})
-    (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    verify(stage)
-    stage.rename(output)
-
-
-def reanalyze(source, output):
-    """Rebuild the decision tables from an intact saved review.
-
-    Parameters
-    ----------
-    source : pathlib.Path
-        Original decision review, including its manifest and retained tables.
-    output : pathlib.Path
-        New compact review. Native studies remain at the source.
-    """
-    source, output = Path(source).resolve(), Path(output).resolve()
-    if output.exists():
-        raise FileExistsError(f"Choose a new directory, {output} exists")
-    if output.is_relative_to(source):
-        raise ValueError("Choose a directory outside the source review")
-    verify(source)
-    path = source / "manifest.json"
-    saved = json.loads(path.read_text(encoding="utf-8"))
-    seeds = {key: str for key in ("evaluation_seed", "response_seed", "landscape_seed")}
-    data = pd.read_csv(source / "evaluations.csv", dtype=seeds, float_precision="round_trip")
-    variance = pd.read_csv(source / "variance.csv", float_precision="round_trip")
-    # Earlier reviews always used the statewide payment list.
-    design = Design(**{"payment_schedule": STATEWIDE, **saved["design"]})
-    sizes = [saved["blocks"], design.inventories, design.landscapes, design.parameters, design.replicates]
-    if (list(data[CELL].nunique()) != sizes or saved["all_strategies"] != (data.rule.nunique() > 1)):
-        raise ValueError("Saved design differs from the evaluation grid")
-    expected = {(b, i, str(seed)) for b in range(1, saved["blocks"] + 1)
-                for i, seed in enumerate(saved_block_design(design, b, saved).landscape_seeds, 1)}
-    maps = data[["block", "landscape_id", "landscape_seed"]].drop_duplicates()
-    if set(maps.itertuples(index=False, name=None)) != expected:
-        raise ValueError("Saved root seed disagrees with the landscape draws")
-    output.parent.mkdir(exist_ok=True, parents=True)
-    with TemporaryDirectory(dir=output.parent) as temp:
-        stage = Path(temp) / "summary"
-        stage.mkdir()
-        _summarize(stage, [(data, variance)], all_strategies=saved["all_strategies"])
-        settings = {k: saved[k] for k in ("inputs", "design", "blocks", "all_strategies", "reference_from_pilot")}
-        if "seed_policy" in saved:
-            settings["seed_policy"] = saved["seed_policy"]
-        if "pricing" in saved:
-            settings["pricing"] = saved["pricing"]
-        _publish(stage, output, summary_of=_digest(path), **settings)
-
-
 def main():
-    """Read split native studies or verify and reanalyze an archived review."""
+    """Compare completed budget studies with optional matched and prior-use studies."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--budget", type=Path, help="completed budget studies grouped by case")
-    mode.add_argument("--verify", action="store_true", help="check an archived review")
-    mode.add_argument("--from-review", type=Path, help="rebuild tables from a verified archive")
+    parser.add_argument("--budget", type=Path, required=True, help="completed budget studies grouped by case")
     parser.add_argument("--enrollment", type=Path, help="completed studies split by block and inventory ID")
-    parser.add_argument("--budget-usd", type=float)
-    parser.add_argument("--cases", nargs="+", choices=CASES)
+    parser.add_argument("--budget-usd", type=float, default=DEFAULT_BUDGET_USD)
+    parser.add_argument("--cases", nargs="+", choices=CASES, default=CASES)
     args = parser.parse_args()
-    if args.budget is not None:
-        cap = DEFAULT_BUDGET_USD if args.budget_usd is None else args.budget_usd
-        cases = args.cases or CASES
-        compare_programs(args.output, args.budget, args.enrollment, budget_usd=cap, cases=cases,
-            ranks=args.enrollment is not None and set(cases) == set(CASES))
-    elif any(v is not None for v in (args.cases, args.enrollment, args.budget_usd)):
-        parser.error("Only native studies accept enrollment, case or budget settings")
-    elif args.verify:
-        verify(args.output)
-    else:
-        reanalyze(args.from_review, args.output)
+    compare_programs(args.output, args.budget, args.enrollment, budget_usd=args.budget_usd, cases=args.cases,
+                     ranks=args.enrollment is not None and set(args.cases) == set(CASES))
 
 
 if __name__ == "__main__":

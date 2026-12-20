@@ -6,7 +6,6 @@ import csv
 import json
 import shutil
 from decimal import ROUND_HALF_UP, Decimal
-from itertools import product
 
 import geopandas as gpd
 import numpy as np
@@ -20,17 +19,12 @@ from basin_bmp_sim.config.strategy import resolve_strategy
 from basin_bmp_sim.config.study import prepare_study
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from examples.east_fork.tests.fixtures import (
-    build_decision_fixture,
-    compare_saved,
     evaluate_fixture,
     prepare_cases,
     rebuild_fixture,
 )
-from examples.east_fork.tests.fixtures import fields as fields
 from examples.east_fork.tools import rates as pricing
-from examples.east_fork.tools.archive import verify_costs
 from examples.east_fork.tools.cases import _prepare
-from examples.east_fork.tools.cost_metrics import _direction, tp_contrasts
 from examples.east_fork.tools.enrollment import (
     DECISIONS,
     Design,
@@ -172,16 +166,21 @@ def test_all_programs_keep_pairing(tmp_path):
                         assert "budget_usd" not in row and row["max_placements"] > 0
 
 
-def test_legacy_payers_and_quantile_expectations():
-    """A fixed component total differs from the mean and neither identifies the payer."""
-    rates = pricing.costs()
+@pytest.mark.parametrize("schedule", pricing.SCHEDULES)
+def test_field_price_cases(schedule):
+    """Require complete resource and public costs while keeping net farm expense unknown.
+
+    Parameters
+    ----------
+    schedule : str
+        One of the supported FY 2025 payment schedules.
+    """
+    rates = pricing.costs(pricing.resolve_pricing(schedule))
     assert rates.net_farm_usd_ha.isna().all()
-    assert len(rates) == 15 and not rates.duplicated(["cps", "case"]).any()
-    control = rates.loc[rates.case.str.startswith("legacy_")]
-    assert control[["public_usd_ha", "benchmark_residual_usd_ha"]].isna().all().all()
-    prices = control.pivot(index="cps", columns="case", values="resource_usd_ha")
-    np.testing.assert_allclose(prices.legacy_fixed, [33., 95., 38.])
-    np.testing.assert_allclose(prices.legacy_mean, [64.275, 163.30, 86.525])
+    assert len(rates) == 9 and not rates.duplicated(["cps", "case"]).any()
+    assert set(rates.cps) == {"329", "340", "590"}
+    assert set(rates.case) == {"fy25_unassisted", "fy25_eqip", "fy25_cost_up"}
+    assert np.isfinite(rates[["public_usd_ha", "resource_usd_ha", "benchmark_residual_usd_ha"]]).all().all()
 
 
 def test_statewide_prices_and_payer_split():
@@ -201,18 +200,18 @@ def test_statewide_prices_and_payer_split():
         np.testing.assert_allclose(case.benchmark_residual_usd_ha + case.public_usd_ha, case.resource_usd_ha)
 
 
-def test_matched_reference_and_legacy_costs():
-    """The same ten fields receive the gross benchmark or the original expected price."""
+def test_matched_reference_costs():
+    """Book the gross resource benchmark on the same ten fields across all practices."""
     plans = paired_inventories(1)
-    original = paired_inventories(1, legacy_costs=True)
     rates = pricing.costs().set_index(["case", "cps"]).resource_usd_ha
-    assert len(plans) == len(original) == 3
-    for new, old in zip(plans, original):
-        assert [p["pid"] for p in new["placements"]] == [p["pid"] for p in old["placements"]]
-        for plan, case in ((new, "fy25_eqip"), (old, "legacy_mean")):
-            for p in plan["placements"]:
-                price = rates.at[case, str(p["cps"])]
-                assert p["cost_usd"] == pytest.approx(price * p["design"]["cost_quantity_ha"], abs=.005)
+    assert len(plans) == 3
+    hosts = [p["pid"] for p in plans[0]["placements"]]
+    assert len(set(hosts)) == 10
+    for plan in plans:
+        assert [p["pid"] for p in plan["placements"]] == hosts
+        for p in plan["placements"]:
+            price = rates.at["fy25_eqip", str(p["cps"])]
+            assert p["cost_usd"] == pytest.approx(price * p["design"]["cost_quantity_ha"], abs=.005)
 
 
 def test_wrong_units_and_duplicate_cost_scenario(tmp_path, monkeypatch):
@@ -306,79 +305,6 @@ def test_nutrient_rates():
     assert rates[-1]["590"]["payment_override"]["s46_pages"] == {"Brown": "640", "Clermont": "1115"}
 
 
-def test_paired_block_errors():
-    """Shared variation cancels in the price effect even with repeated inventories and reused plans."""
-    design = Design(inventories=2, landscapes=1, parameters=1, replicates=1)
-    county, other = "county_standard", "price_2800"
-    cases = {name: nutrient_cases(87990)[name] for name in (county, other)}
-    accounts, records = [], []
-    for block, inventory, code in product((1, 2), (1, 2), (329, 590)):
-        fields = dict(block=block, inventory=inventory, rule="uniform", limit="budget", cps=code)
-        for price in cases:
-            if code == 329 and price == other:
-                accounts.append(dict(**fields, price_case=price, experiment="reenroll", physical_sha256=county))
-                continue
-            plan = dict(**fields, physical_sha256=price)
-            accounts.append(dict(**plan, price_case=price, experiment="reenroll"))
-            if price == county:
-                accounts.append(dict(**plan, price_case=price, experiment="same_treatment"))
-            gap = {county: [10., 20.], other: [8., 16.]}[price][block - 1]
-            for case in CASES:
-                records.append(dict(**plan, case=case, landscape_id=1, response_id=1, replicate_id=1,
-                                    pollutant="TP", avoided_kg_yr=inventory + (gap if code == 590 else 0.)))
-    ledger = pd.DataFrame(accounts)
-    data = pd.DataFrame(records).sample(frac=1, random_state=48)
-    table, blocks = tp_contrasts(ledger, data, cases, design)
-    row = table.query("case == 'susceptible' and price_case == 'price_2800'").iloc[0]
-    assert row.blocks == 2 and row.draws == 4 and row.gap_kg_yr == 12.
-    assert row.mcse_kg_yr == pytest.approx(4.) and row.change_kg_yr == -3.
-    assert row.change_mcse_kg_yr == pytest.approx(1.)
-    assert row.direction == "favors_590"
-    assert list(blocks.query("case == 'clustered' and price_case == 'price_2800'").change_kg_yr) == [-2., -4.]
-    with pytest.raises(ValueError, match="Incomplete"):
-        tp_contrasts(ledger, data.iloc[:-1], cases, design)
-    assert _direction(30.77, 39.57, pd.Series([30., 31.54])) == "unresolved"
-    assert _direction(-20., np.nan, pd.Series([-20.])) == "unresolved"
-    assert _direction(-20., 1., pd.Series([-19., -21.])) == "favors_329"
-
-
-def test_nutrient_workflow(tmp_path, fields):
-    """Run the packaged annual evaluator only when new whole-field prefixes require it.
-
-    Parameters
-    ----------
-    tmp_path : pathlib.Path
-        New study and comparison directories.
-    fields : fixture
-        Three one-hectare fields with known price cutoffs.
-    """
-    spec = Design(public_budget_usd=130., area_limit_acres=3., inventories=1, landscapes=1, parameters=1, replicates=1)
-    source, out = tmp_path / "review", tmp_path / "prices"
-    build_decision_fixture(source, spec, blocks=1)
-    compare_saved(out, source=source, nutrient_prices=True)
-    verify_costs(out)
-    assert not (out / "county_standard").exists()
-    # At $25.22/ac two hectares fit. All five higher prices buy just one.
-    assert len(list(out.rglob("study_manifest.json"))) == 4
-    accounts = pd.read_csv(out / "accounting.csv")
-    assert len(accounts) == 72
-    rebuilt = accounts.query("experiment == 'reenroll' and limit == 'budget' and cps == 590")
-    assert rebuilt["count"].tolist() == [2, 1, 1, 1, 1, 1]
-    assert rebuilt.evaluation_source.tolist() == ["source"] + ["price_2800"] * 5
-    assert rebuilt.overrun_usd.eq(0).all()
-    table = pd.read_csv(out / "tp_contrasts.csv")
-    assert len(table) == 7 * 4 and set(table.case) == set(CASES)
-    assert table.mcse_kg_yr.isna().all() and table.direction.eq("unresolved").all()
-    assert table.query("price_case == 'county_standard'").change_kg_yr.eq(0).all()
-    assert table.query("price_case == 'nutrient_369'").change_kg_yr.ne(0).any()
-    assert len(pd.read_csv(out / "price_screen.csv.gz")) == 793 * 3
-    meta = json.loads((out / "manifest.json").read_text())
-    assert meta["experiment"] == "nutrient_prices" and meta["cost_format"] == 2
-    (out / "tp_block_contrasts.csv").write_text("changed")
-    with pytest.raises(ValueError, match="tp_block_contrasts"):
-        verify_costs(out)
-
-
 def test_common_590_field_draws(tmp_path, monkeypatch):
     """Compare overlapping fields by parcel ID across payments and offer rules.
 
@@ -414,7 +340,7 @@ def test_common_590_field_draws(tmp_path, monkeypatch):
     folders = []
     for label in ("county_standard", "nutrient_369"):
         folder = tmp_path / label
-        _, entries, plans = rebuild_fixture(folder, source, spec, 1, land, offers, list(queues), prices[label])
+        entries, plans = rebuild_fixture(folder, source, spec, 1, land, offers, list(queues), prices[label])
         evaluate_fixture(folder, source, 1, entries, plans, set(queues))
         folders.append(folder)
 

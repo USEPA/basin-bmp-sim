@@ -56,7 +56,7 @@ and measured dimensions from the retained inventory of each completed study.
 The seven comparison rows require no new annual evaluations. For a new
 booking, see [workflows](../research/workflows.md). During waterway or wetland
 preparation and collection, use the same `--scenario` number for that
-practice or use `--legacy-costs` for the [earlier components](legacy/deterministic.csv).
+practice.
 The comparison still prices all seven FY 2025 alternatives. To change
 capital assumptions or candidate pool areas, use a fresh destination and
 the same two study directories.
@@ -80,7 +80,7 @@ inventories, booked rates and source hashes. Each gross amount and each
 payment is rounded to cents per installation. Count it once across maps,
 routes and pollutants. Use the separate 12-site and benchmark studies
 for contact checks. Verification checks the saved files and recalculates
-costs after a move, including on archived structural reviews.
+costs even if you move the completed comparison to another directory.
 
 ## Check the 12 local wetland candidates
 

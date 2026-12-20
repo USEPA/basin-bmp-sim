@@ -1,8 +1,8 @@
 # East Fork evidence and sensitivity results
 
 Start with the [four introductory runs and three decision studies](../studies.md).
-The cases below keep the original seven configurations, archived controls,
-model code, and nominal budgets intact. Each optional configuration reuses
+The cases below keep the seven control configurations, model code and
+nominal budgets intact. Each optional configuration reuses
 an existing comparison and runs directly with the installed commands.
 The [evidence register](evidence.csv) links decisions to the supporting
 tables. The [source manifest](sources.csv) identifies the original files.

@@ -5,7 +5,7 @@ and [20 empirical cases](../empirical/readme.md) run with the installed framewor
 comparisons that span multiple studies. Work at the repository root after
 installation. The commands write inputs or inspect verified results.
 Use `basin-bmp-run` for each simulation and `basin-bmp-report` for standard
-study analysis. Keep historical outputs and fresh runs separate.
+study analysis.
 
 ## Run a prepared list
 
@@ -56,7 +56,7 @@ python -m examples.east_fork.tools.cases balance outputs/balance --collect
 | Group | Design and evidence |
 |---|---|
 | `balance` | All six studies reuse the same first 20-placement inventory. The 18 rows in `source_balance.csv` separate gross erosion, delivered erosion, animal sources and treatment. Only PLET sheet and rill erosion receives the HUC adjustment. |
-| `matched` | Six studies share three saved ensembles with identical host order. The default 24 draws give 432 annual evaluations. Choose `--pairs 1` for the one-draw design, `--legacy-costs` for the archived expected rates, or `--replay PATH/TO/inventories.json` for the original plans and booked prices. Run and collect on the same checkout. The prepared evaluations reference that checkout. |
+| `matched` | Six studies share three saved ensembles with identical host order. The default 24 draws give 432 annual evaluations. Choose `--pairs 1` for the one-draw design or `--replay PATH/TO/inventories.json` for the original plans and booked prices. Run and collect on the same checkout. The prepared evaluations reference that checkout. |
 | `transport` | Ten whole-host and 24 single-pollutant crop studies. The 480 entries in `host_impacts.csv` must reconcile to 48 outlet reductions in `evaluator.csv`. See `tile_comparison.csv` and `harsha.csv` for mixed drainage and bypass. PLET crop values are area allocations of whole-host results. |
 
 For the five untreated source cases, follow the [source study list](../science/sources/readme.md).
@@ -101,21 +101,33 @@ python -m examples.east_fork.tools.enrollment outputs/custom --area-acres 1000
 python -m examples.east_fork.tools.enrollment outputs/blocks --blocks
 ```
 
-The first command creates the budget study and two studies with inventory-specific counts and masks. Supply `--source` with an edited copy of `equal_budget` to change the base seed or weights. The second command uses the four published decision studies' common replication schedule and emits 16 inventory-specific enrollment studies. Run their `studies.csv` in the same way. Use `outputs/blocks/runs` as the enrollment directory for the decision comparison with the four replicated budget outputs.
+The first command creates the budget study and two studies with
+inventory-specific counts and masks. Supply `--source` with an edited copy
+of `equal_budget` to change the base seed or weights. The second command
+uses the [four decision studies](../science/readme.md#four-paired-decision-cases)
+and their common replication schedule to prepare 16 enrollment studies.
+Run each row of `outputs/blocks/studies.csv` using the [batch instructions](#run-a-prepared-list)
+before comparing all 24 programs.
 
-For an exact replay, retain the published masks. For new physical roots, add `--redraw-masks` to sample fresh prior-use flags from the six-county proxies for each block and inventory. Alternatively pass one `--masks` list of CSVs in block order. The generator determines whole-field order before applying a matched count. Prior-use programs redraw from eligible fields under the payment cap. Keep historical offers filtered after selection separate.
+For an exact replay, retain the published masks. For new physical roots,
+add `--redraw-masks` to sample fresh prior-use flags from the six-county
+proxies for each block and inventory. With `--blocks` you can also pass
+`--masks` followed by one CSV per block, in order. The generator determines
+whole-field order before applying a matched count. Prior-use programs
+redraw from eligible fields under the payment cap.
 
 ## Compare paired programs
 
 Use separate completed studies for each payment schedule. The four budget
 outputs go in `outputs/budget/{stochastic,combined,clustered,susceptible}`.
-For the 24-program comparison, also run the 16 prepared enrollment studies.
-Use `outputs/enrollment/block_1/stochastic_1` for the first inventory, then
-substitute each independent block, case and original inventory ID.
+The 24-program comparison also needs the 16 enrollment runs.
+For example, `outputs/blocks/runs/block_1/stochastic_1` contains the first
+inventory in block 1 for the stochastic case. Keep the same directory
+structure for each block, case and inventory ID.
 
 ```bash
 python -m examples.east_fork.tools.decisions outputs/one --budget outputs/budget --cases susceptible
-python -m examples.east_fork.tools.decisions outputs/paired --budget outputs/budget --enrollment outputs/enrollment
+python -m examples.east_fork.tools.decisions outputs/paired --budget outputs/budget --enrollment outputs/blocks/runs
 ```
 
 `block_metrics.csv` pools the inventory-specific outcomes within each block
@@ -130,10 +142,6 @@ adjacent assumptions on the same draws. `variance_shares.csv` averages
 component variances before computing shares. The 24-program design adds
 `enrollment.csv` for rule and prior-use contrasts. Simulation error uses
 independent blocks. Omitting one response profile is a sensitivity check.
-
-To check an archived decision review, use `python -m examples.east_fork.tools.decisions
-outputs/old --verify`. Rebuild only its tables with `python -m
-examples.east_fork.tools.decisions outputs/review --from-review outputs/old`.
 
 ## Crop treatments and flow paths
 
@@ -213,7 +221,7 @@ schedule independently. The two ledgers share the resulting records.
 - `inputs/plans/accounting.csv` previews the actual selections and payments.
   With either nutrient option, `price_screen.csv.gz` checks all 793 whole-cent
   prices against unrestricted offers. These analytical expectations are
-  separate from the simulated schedules. The historical pooled payment
+  separate from the simulated schedules. The pooled payment
   retains the unrounded ratio of $264,227 to 8,260.8 acres.
 - `report/fixed_treatment.csv` reprices each county plan once and retains
   overruns. `report/reenrollment.csv` records fresh cap-constrained plans.
@@ -238,24 +246,6 @@ performs no selection or annual evaluation.
 python -m examples.east_fork.tools.prices outputs/repriced --fixed-study outputs/fivemile_budget
 ```
 
-### Historical prices
-
-Retain historical files separately from freshly generated experiments.
-Use the three original Cost 06 ZIPs for the first command. The next
-two accept an extracted 24-program review or its checked tables.
-
-```bash
-python -m examples.east_fork.tools.archive cost outputs/check --archives archives
-python -m examples.east_fork.tools.archive cost-summary archives/tables outputs/costs
-python -m examples.east_fork.tools.archive cost-precision archives/tables outputs/precision
-```
-
-Use `archive cost-check DIRECTORY --kind funding` for a saved comparison.
-Other choices are `cohort` for a complete BMPStrategy decision review,
-`precision` for a precision summary and `report` for a payer-specific report.
-Retain original figures for archived report verification. Fresh analyses
-publish tables and manifests.
-
 ## Additional spatial and cost analyses
 
 Use fresh output directories. The land command rebuilds six GIS layers and area tables from the bundled evidence. Add `--review review.gpkg` for independent priority and management polygons. Missing management evidence leaves available land unknown. Open the GeoPackage in a GIS to inspect the footprint.
@@ -266,7 +256,12 @@ python -m examples.east_fork.tools.field_costs outputs/services --draws 8192
 python -m examples.east_fork.tools.field_costs outputs/services --verify
 ```
 
-The field comparison uses the packaged generator for six uniform plans by default. Use `--from-review outputs/fivemile_prices` for completed native prices or give a verified historical review. Annual farm subtotals in 2026 dollars stay separate from FY 2025 enrollment. Use `--jobs` for observed contractor groupings and `--farm` for known local costs.
+The [field cost comparison](../practices/field_costs.md) generates six
+uniform plans by default. Add `--from-review outputs/fivemile_prices` to
+the first field cost command to reuse fields from the completed price
+comparison. Keep annual farm subtotals in 2026 dollars separate from
+FY 2025 enrollment. Use `--jobs` for observed contractor groupings and
+`--farm` for known local costs.
 
 For capital decisions, supply completed single-site study directories. If both studies exist, start at the third command. No additional annual evaluations are needed for the seven design alternatives or 12 wetland candidates.
 

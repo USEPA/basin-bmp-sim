@@ -8,14 +8,7 @@ from copy import deepcopy
 import pandas as pd
 import pytest
 
-from examples.east_fork.tests.fixtures import build_decision_fixture, compare_saved
-from examples.east_fork.tests.fixtures import fields as fields
-from examples.east_fork.tools import archive as costs
-from examples.east_fork.tools.archive import (
-    summarize_costs,
-    verify_costs,
-    verify_summary,
-)
+from examples.east_fork.tests.fixtures import _trials
 from examples.east_fork.tools.cost_metrics import (
     CHOICE,
     COLUMNS,
@@ -24,17 +17,19 @@ from examples.east_fork.tools.cost_metrics import (
     _block_means,
     _paired_ratios,
     _ratios,
-    program_blocks,
+    comparison_tables,
+    cost_tables,
     program_summary,
     validate_costs,
 )
-from examples.east_fork.tools.enrollment import Design
 from examples.east_fork.tools.land import ACRE_HA
 from examples.east_fork.tools.ledgers import _accounts as ledgers_accounts
 from examples.east_fork.tools.ledgers import (
+    REQUIRED,
     _booking,
     _charge,
     _mode,
+    _publish,
     _study_inputs,
     account,
     check_accounts,
@@ -50,7 +45,8 @@ from examples.east_fork.tools.rates import (
     price_settings,
     program_cases,
 )
-from examples.east_fork.tools.records import RULES, SEEDS
+from examples.east_fork.tools.records import PLAN, SEEDS, check_paired_outcomes
+from examples.east_fork.tools.verify import verify_review
 
 
 def _plan(code, price, count=1):
@@ -363,103 +359,69 @@ def test_price_selection(tmp_path):
     assert not (tmp_path / "conflict").exists()
 
 
-def test_six_to_twenty_four(tmp_path, fields):
-    """Recover all queues from six saved programs and check the new annual treatments.
+def test_all_program_report(tmp_path):
+    """Check a 24-program ledger against the annual records and its published tables.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
-        Isolated decision review and output directories.
-    fields : fixture
-        Three one-hectare fields with distinct mapped tile coverage.
+        Temporary report folder.
     """
-    design = Design(seed=12701, payment_schedule="statewide_standard", inventories=1,
-                    landscapes=1, parameters=1, replicates=1, public_budget_usd=130., area_limit_acres=3.)
-    source = tmp_path / "six"
-    build_decision_fixture(source, design, blocks=1)
-    costs.verify_cohort(source)
-    marker = (source / "manifest.json").read_bytes()
-    plans, output = tmp_path / "plans", tmp_path / "programs"
-    compare_saved(plans, source=source, plans_only=True, all_programs=True)
-    verify_costs(plans)
-    assert not (plans / "program_blocks.csv").exists() and not (plans / "reductions.csv").exists()
-    assert pd.read_csv(plans / "annual.csv.gz").empty and not list(plans.rglob("study_manifest.json"))
-    compare_saved(output, source=source, all_programs=True)
-    verify_costs(output)
-    assert (source / "manifest.json").read_bytes() == marker
-    for key in ("offers.csv.gz", "summary.csv", "programs.csv", "crossings.csv", "price_screen.csv.gz"):
-        assert (output / key).read_bytes() == (plans / key).read_bytes()
-    meta = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
-    assert meta["cost_format"] == 3 and meta["reference_case"] == "county_standard"
-    assert meta["all_strategies"] and not meta["source_all_strategies"]
-    assert meta["source_design"]["payment_schedule"] == "statewide_standard"
-    assert meta["design"]["payment_schedule"] == "county_standard"
-    summary = pd.read_csv(output / "programs.csv")
-    assert len(summary) == 72 and summary.plans.eq(1).all()
+    schedules = price_settings(all_programs=True)
+    trials = _trials(full=True)
+    bookings, frames = {}, {}
+    for name, settings in schedules.items():
+        plans = {}
+        for key in trials[PLAN].drop_duplicates().itertuples(index=False, name=None):
+            _, _, limit, code, _ = key
+            rate = settings["pricing"]["rates"][str(code)]
+            inventory = _plan(code, rate["public_usd_ac"])
+            inventory["stop_reason"] = "placement_limit" if limit == "matched" else "eligibility_exhausted"
+            plans[key] = _booking(inventory, code, rate["public_usd_ha"], str(key))
+        bookings[name] = plans
+    ledger = ledgers_accounts(bookings, schedules)
+    summary = program_summary(ledger, schedules, 2, 2)
+    assert len(summary) == 72 and summary.plans.eq(4).all()
     stops = ["exhausted_eligible", "stopped_at_area", "stopped_at_budget"]
-    assert summary[stops].sum(axis=1).eq(1).all()
-    data = pd.read_csv(output / "accounting.csv", keep_default_na=False)
-    assert len(data) == 144
-    fresh = data[data.experiment == "reenroll"]
-    offers = pd.read_csv(output / "offers.csv.gz", keep_default_na=False, dtype=str).set_index("rule")
-    for rule in RULES:
-        p = fresh[fresh.rule == rule]
-        assert set(p.loc[p.limit == "prior", "cps"]) == {329, 340}
-        for prior in p[p.limit == "prior"].itertuples():
-            allowed = set(offers.at[rule, f"available_{prior.cps}_pids"].split())
-            # Prior-use eligibility is set before selection. It can change the draw order.
-            ids = prior.ordered_pids.split()
-            assert set(ids) <= allowed and len(set(ids)) == prior.count
-            assert prior.count == min(len(allowed), 2 if prior.cps == 329 else 0)
-        assert p.loc[p.limit == "matched", "ordered_pids"].nunique() == 1
-        # Both higher rates fit one field. The second can reuse its evaluation.
-        nutrient = p[(p.limit == "budget") & (p.cps == 590)]
-        assert nutrient["count"].tolist() == [2, 1, 1]
-        assert nutrient.evaluation_source.tolist() == ["county_standard", "price_2864", "price_2864"]
-        assert nutrient.inventory_sha256.nunique() == 3
-        assert nutrient.evaluated_inventory_sha256.nunique() == 2
-    assert len(list(output.rglob("study_manifest.json"))) == 8
-    blocks = pd.read_csv(output / "program_blocks.csv")
-    assert len(blocks) == 72 * 4 * 3 and blocks.draws.eq(1).all()
-    assert blocks.loc[(blocks.limit != "budget") | (blocks.cps != 590), "change_from_county_kg_yr"].eq(0).all()
-    accounts = pd.read_csv(output / "accounting.csv")
+    assert summary[stops].sum(axis=1).eq(4).all()
     with pytest.raises(ValueError, match="24-program"):
-        program_summary(accounts.iloc[1:], meta["cases"], 1, 1)
-    annual = pd.read_csv(output / "annual.csv.gz", dtype=dict.fromkeys(SEEDS, str))
-    with pytest.raises(ValueError, match="Incomplete|balanced|Missing"):
-        program_blocks(accounts, annual.iloc[1:], design, 1)
-    # A reused annual result must still use the new program's booked payment.
-    published = tmp_path / "published"
-    summarize_costs(published, output)
-    verify_summary(published)
-    results = pd.read_csv(published / "cost_effectiveness.csv")
-    assert len(results) == 864 and results.mcse_kg_yr.isna().all()
-    assert results.mean_net_farm_usd.isna().all() and results.net_farm_usd_kg.isna().all()
-    pair = results.query("cps == 590 and price_case != 'county_standard' and rule == 'uniform' "
-                         "and case == 'susceptible' and pollutant == 'TP' and limit == 'budget'")
-    assert pair.mean_public_usd.nunique() == 2 and pair.mean_avoided_kg_yr.nunique() == 1
-    assert pair.mean_gross_usd.nunique() == 1 and pair.mean_fixed_overrun_usd.gt(0).all()
-    assert pd.read_csv(published / "validation.csv").empty
-    assert len(pd.read_csv(published / "practice_gaps.csv")) == 756
-    assert set(pd.read_csv(published / "block_means.csv").pollutant) == {"TN", "TP", "TSS"}
-    with pytest.raises(FileExistsError):
-        summarize_costs(published, output)
-    with pytest.raises(ValueError, match="outside"):
-        summarize_costs(output / "nested", output)
-    with pytest.raises(ValueError, match="annual results"):
-        summarize_costs(tmp_path / "invalid", plans)
-    (published / "cost_effectiveness.csv").write_bytes(b"edited")
-    with pytest.raises(ValueError, match="changed"):
-        verify_summary(published)
-    meta["blocks"] = 2
-    (output / "manifest.json").write_text(json.dumps(meta), encoding="utf-8")
-    with pytest.raises(ValueError, match="24-program"):
-        verify_costs(output)
-    meta["blocks"] = 1
-    (output / "manifest.json").write_text(json.dumps(meta), encoding="utf-8")
-    (output / "program_blocks.csv").write_bytes(b"edited")
-    with pytest.raises(ValueError, match="program_blocks"):
-        verify_costs(output)
+        program_summary(ledger.iloc[1:], schedules, 2, 2)
+    cols = ["public_usd", "crop_ha", "inventory_sha256"]
+    for name, plans in ledger[ledger.experiment == "reenroll"].groupby("price_case"):
+        frames[name] = trials.drop(columns=cols).merge(
+            plans[[*PLAN, *cols, "physical_sha256"]], on=PLAN, validate="many_to_one")
+    table, gaps, blocks = cost_tables(*comparison_tables(ledger, frames, schedules), schedules)
+    assert len(table) == 864 and len(gaps) == 756 and len(blocks) == 2 * len(table)
+    assert table.mean_net_farm_usd.isna().all() and table.net_farm_usd_kg.isna().all()
+    assert set(gaps.loc[gaps.limit == "prior", "left_cps"]) == {340}
+    assert gaps.change_mean_kg_yr.eq(0).all()
+    nutrient = table.query("cps == 590 and limit == 'budget' and rule == 'uniform' "
+                           "and case == 'susceptible' and pollutant == 'TP'")
+    assert nutrient.mean_public_usd.nunique() == 3 and nutrient.mean_gross_usd.nunique() == 1
+    assert nutrient.mean_avoided_kg_yr.nunique() == 1
+    _publish(tmp_path, schedules, _mode(schedules), {}, ledger, frames, table, gaps, blocks, studies={}, holdout=None)
+    verify_review(tmp_path, REQUIRED)
+    meta = json.loads((tmp_path / "manifest.json").read_bytes())
+    assert meta["evaluations"] == 4 * 24 * 4 * len(schedules)
+    assert meta["validation_status"] == "pending" and pd.read_csv(tmp_path / "validation.csv").empty
+    assert len(pd.read_csv(tmp_path / "primary_tp.csv")) == 9
+    annual = pd.read_csv(tmp_path / "annual.csv.gz", dtype=dict.fromkeys(SEEDS, str))
+    assert set(annual.evaluation_seed) == {str(2**64 - i) for i in range(1, 5)}
+    (tmp_path / "practice_gaps.csv").write_bytes(b"edited")
+    with pytest.raises(ValueError, match="practice_gaps"):
+        verify_review(tmp_path, REQUIRED)
+
+
+def test_unpaired_payments():
+    """Reject changes to shared draws or outcomes for an unchanged physical plan."""
+    data = _trials()
+    data["physical_sha256"] = data.inventory_sha256
+    with pytest.raises(ValueError, match="Unpaired"):
+        check_paired_outcomes(data, data.assign(response_seed="0"))
+    with pytest.raises(ValueError, match="Incomplete annual"):
+        check_paired_outcomes(data, data.iloc[1:])
+    with pytest.raises(ValueError, match="Identical treatments"):
+        check_paired_outcomes(data, data.assign(avoided_kg_yr=data.avoided_kg_yr + 1))
 
 
 def _sample():

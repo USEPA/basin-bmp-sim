@@ -18,7 +18,7 @@ Join [endpoints.csv](endpoints.csv) on the output directory name and
 report location, both read as text. The 13 pairs cover every location
 in the seven reports. Location 1 has a different meaning across studies.
 The [decision IDs](../../evidence/decision_register.csv) point to the
-[questions under review](../../demonstration/evidence.md). They do not
+[questions under review](../../evidence/interpretation.md). They do not
 indicate approval of any input.
 
 Positive target values are illustrative annual kilograms avoided.

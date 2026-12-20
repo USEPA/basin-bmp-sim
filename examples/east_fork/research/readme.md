@@ -67,15 +67,15 @@ while IFS=, read -r study output scope rest; do
 done < examples/east_fork/research/studies.csv
 ```
 
-## Previous experiments and verification
+## Study design and verification
 
 | Question | Guide |
 |---|---|
-| Which land is represented? | [Watershed coverage](../landscape/readme.md) and [Fivemile crop units and spatial groups](../pilot/land.md) |
+| Which land is represented? | [Watershed coverage](../landscape/readme.md) and [Fivemile crop units and spatial groups](../fivemile/pilot/land.md) |
 | How are loads and delivery compared? | [Annual sources](../sources/readme.md) and [transport on ten hosts](../transport/readme.md) |
 | Which practices and prices apply? | [Cultivated area](../practices/readme.md), [field evidence](../practices/field_evidence.md) and [Ohio prices](../practices/costs.md) |
-| What does the pilot hold fixed? | [Matched land and equal budgets](../pilot/readme.md), [pathways](../pilot/readme.md#can-pathway-shares-reverse-a-ranking) and [load bypass](../pilot/load_contact.md) |
-| How do I repeat an earlier comparison? | [Demonstration](../demonstration/readme.md), [pilot replay](workflows.md#prepare-and-audit-the-fivemile-pilot) and [other workflows](workflows.md) |
+| What does the pilot hold fixed? | [Matched land and equal budgets](../fivemile/pilot/readme.md), [pathways](../fivemile/pilot/readme.md#can-pathway-shares-reverse-a-ranking) and [load bypass](../fivemile/pilot/load_contact.md) |
+| How do I reproduce a comparison? | [Pilot replay](workflows.md#prepare-and-audit-the-fivemile-pilot), [payment schedules](../science/economics.md) and [other workflows](workflows.md) |
 | How do I check a result? | [Reproduction](reproduction.md), [watershed checks](verification.md) and [Monte Carlo uncertainty](monte_carlo.md) |
 
 In an additive comparison, an outside load delivered unchanged in both
@@ -95,7 +95,5 @@ for change and its negative for avoided mass. Keep all signs. Fivemile's 309
 crop units and the 2,563 parcels covering 38.03% of the watershed have different
 source boundaries.
 
-Reference revision [b04a638](https://github.com/GreyREvenson/basin-bmp-sim/tree/b04a638ff40e524a6b05913c59e3dd895d5bbfa5)
-preserves the earlier commands and rendering code. All three catalogs use LF line endings
-for YAML digests. Keep earlier review archives with their own
-input and output manifests. Never substitute a fresh report for saved evidence.
+Preserve LF line endings in the study YAML files when checking their
+digests against the three catalogs.

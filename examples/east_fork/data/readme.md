@@ -24,6 +24,6 @@ For the [empirical comparisons](../empirical/readme.md), start with
 inputs. Each case uses the original control inputs wherever possible.
 
 The [decision register](../evidence/decision_register.csv) identifies
-assumptions and supporting sources. The [input manifest](../demonstration/inputs.csv)
-and [baseline files](../evidence/baseline_files.csv) retain the original paths
-for reproducibility. No external data assembly is required for the four runs.
+assumptions and supporting sources. The [supplementary inputs](../evidence/supplementary_inputs.csv)
+and [baseline files](../evidence/baseline_files.csv) record the files and checksums
+used to verify the controls. No external data assembly is required for the four runs.

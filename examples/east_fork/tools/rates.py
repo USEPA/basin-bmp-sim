@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import csv
 from copy import deepcopy
 from hashlib import sha256
 from io import BytesIO
@@ -15,7 +14,7 @@ import yaml
 
 from basin_bmp_sim.common.money import cents_usd, placement_cents, usd_cents
 from examples.east_fork.tools.land import ACRE_HA
-from examples.east_fork.tools.records import CODES, ROOT
+from examples.east_fork.tools.records import ROOT
 
 SCHEDULES = ("county_standard", "county_hu", "statewide_standard")
 
@@ -32,33 +31,6 @@ DEFAULT_AREA_ACRES = 1_400.
 SOURCE = Path(__file__).resolve().parents[1] / "equal_budget"
 
 STRESS = "gross_stress"
-
-
-def _legacy_rates(mode):
-    """Recover the original per-hectare price or expectation for reproduction.
-
-    Parameters
-    ----------
-    mode : str
-        Deterministic or stochastic statistical study directory name.
-
-    Returns
-    -------
-    dict
-        Nominal USD per hectare by practice code.
-    """
-    amounts = {str(code): {} for code in CODES}
-    path = ROOT / "practices/legacy" / f"{mode}.csv"
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        for row in csv.DictReader(stream):
-            if row["cps"] not in amounts:
-                continue
-            parts = amounts[row["cps"]]
-            name = row["cost_component"]
-            if row["unit"] != "USD/ha" or not name or name in parts:
-                raise ValueError(f"Expected distinct per-hectare components in {path}")
-            parts[name] = float(row["value"]) if mode == "deterministic" else quantile_mean(row)
-    return {code: fsum(parts.values()) for code, parts in amounts.items()}
 
 
 def validate_selection(payment_schedule, nutrient_scenario):
@@ -158,7 +130,7 @@ def resolve_pricing(payment_schedule=DEFAULT_SCHEDULE, nutrient_scenario=370):
 
 
 def costs(pricing=None):
-    """Compare legacy fixed and expected prices with one matched FY2025 schedule.
+    """Compare unassisted, EQIP and higher resource costs on one FY 2025 schedule.
 
     Parameters
     ----------
@@ -173,20 +145,16 @@ def costs(pricing=None):
     """
     if pricing is None:
         pricing = resolve_pricing(STATEWIDE)
-    fixed = _legacy_rates("deterministic")
-    expected = _legacy_rates("stochastic")
     rows = []
     for code, rate in pricing["rates"].items():
         gross = rate["resource_usd_ha"]
         payment = rate["public_usd_ha"]
         for case, resource, public in (
-            ("legacy_fixed", fixed[code], np.nan),
-            ("legacy_mean", expected[code], np.nan),
             ("fy25_unassisted", gross, 0.),
             ("fy25_eqip", gross, payment),
             ("fy25_cost_up", gross * pricing["stress_factor"], payment),
         ):
-            if not np.isfinite(resource) or resource <= 0:
+            if not np.isfinite(resource) or resource <= 0 or not np.isfinite(public) or public < 0:
                 raise ValueError(f"Missing or invalid price for {code}, {case}")
             rows.append(dict(cps=code, case=case, resource_usd_ha=resource, public_usd_ha=public,
                              benchmark_residual_usd_ha=resource - public, net_farm_usd_ha=np.nan))
@@ -199,7 +167,7 @@ def reprice(prices, inventories):
     Parameters
     ----------
     prices : pandas.DataFrame
-        Gross rates and available public rates in USD per hectare.
+        Gross and public rates in USD per hectare.
     inventories : dict
         Actual physical inventories keyed by practice code as text.
 
@@ -211,21 +179,19 @@ def reprice(prices, inventories):
     rows = []
     for rate in prices.itertuples(index=False):
         inventory = inventories[rate.cps]
-        gross = 0
-        public = 0 if np.isfinite(rate.public_usd_ha) else None
+        gross = public = 0
         for p in inventory["placements"]:
             area = p["design"]["cost_quantity_ha"]
             gross += placement_cents([(rate.resource_usd_ha, area)])
-            if public is not None:
-                payment = placement_cents([(rate.public_usd_ha, area)])
-                if rate.case == "fy25_eqip" and payment != usd_cents(p["cost_usd"]):
-                    raise ValueError("Payment disagrees with the physical inventory")
-                public += payment
+            payment = placement_cents([(rate.public_usd_ha, area)])
+            if rate.case == "fy25_eqip" and payment != usd_cents(p["cost_usd"]):
+                raise ValueError("Payment disagrees with the physical inventory")
+            public += payment
         if rate.case == "fy25_eqip" and public != usd_cents(inventory["total_cost_usd"]):
             raise ValueError("Program total disagrees with the physical inventory")
         rows.append(dict(cps=rate.cps, case=rate.case, resource_usd=cents_usd(gross),
-                         public_usd=np.nan if public is None else cents_usd(public),
-                         benchmark_residual_usd=np.nan if public is None else cents_usd(gross - public),
+                         public_usd=cents_usd(public),
+                         benchmark_residual_usd=cents_usd(gross - public),
                          net_farm_usd=np.nan))
     return pd.DataFrame(rows)
 
@@ -309,7 +275,7 @@ def price_cases(budget):
 
 
 def program_cases(budget):
-    """Keep the county reference, the archived crossover and the high payment.
+    """Keep the county reference, the $28.64 crossover sensitivity and the high payment.
 
     Parameters
     ----------
@@ -345,7 +311,7 @@ def nutrient_cases(budget):
     history = dict(obligated_usd=264227, acres=8260.8, huc12="050902021102")
     rates = [
         ("price_2800", 28., "illustrative", {}),
-        ("price_2864", 28.64, "archived analytical crossing", {}),
+        ("price_2864", 28.64, "analytical crossover sensitivity", {}),
         ("price_2900", 29., "illustrative", {}),
         ("fivemile_ratio", history["obligated_usd"] / history["acres"], "Ohio EPA draft TMDL Table 29", history),
         ("nutrient_369", alternative["public_usd_ac"], "Ohio EQIP S46 scenario 369",

@@ -70,9 +70,7 @@ of freedom for precision. The example cannot settle a close ranking.
 - Target fractions use each study's inclusive annual thresholds. The
   joint fraction counts outcomes meeting both that pollutant's target
   and the public cap. Matched acreage has no public cap, so affordability
-  and joint fractions are blank. For an earlier budget study without an
-  analysis threshold, the framework applies its decision summary to the
-  retained records with the original enrollment cap.
+  and joint fractions are blank.
 - The mean payment counts each inventory once. It appears on each
   pollutant row. Funding three pollutants does not triple that cost.
 - Each block contains both original inventory IDs. For the enrollment

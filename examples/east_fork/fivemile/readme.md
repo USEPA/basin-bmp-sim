@@ -49,5 +49,11 @@ whether the apparent benefit of targeting persists across independent draws.
 - What changes on identical land or after excluding prior users? See [enrollment](../equal_budget/enrollment.md).
 - Which assumptions affect rankings? Compare the [paired cases](../science/readme.md) or [eight uncertainty combinations](factorial/readme.md).
 - How often does one plan meet both nutrient targets? See [joint attainment](attainment/readme.md).
+- How does the model generate plans and paired responses? See the [pilot design](pilot/readme.md).
+- What does an avoided kilogram cost? Compare [payment schedules](costs/funding.md), [offer rules](costs/programs.md) and [cost effectiveness](costs/cost_report.md).
+
+The [recorded field orders](field_orders.csv) let the [enrollment test](../tests/test_land.py)
+check how statewide and county payment rates change the acreage that fits
+under a fixed cap. The study generates its own field orders.
 
 Compare [historical obligations per acre](../empirical/fivemile/readme.md) or [weaker shallow phosphorus removal](../empirical/response/paired_checks.md) against the original runs.

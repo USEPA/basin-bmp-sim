@@ -177,6 +177,8 @@ def test_use_booked_fields_without_reselection(tmp_path, monkeypatch):
     monkeypatch : pytest.MonkeyPatch
         Supply the retained records and intercept any fresh generation attempt.
     """
+    with pytest.raises(ValueError, match="report/manifest.json"):
+        study._selection(tmp_path)
     report = tmp_path / "report"
     report.mkdir()
     pricing = resolve_pricing()

@@ -61,7 +61,7 @@ the retained study, then exports `inventories.json`, `statistical.csv` and `plet
 Without `--pairs`, preparation uses 24 draws per strategy,
 432 annual evaluations in all. Detailed diagnostics can take substantial
 disk space. Keep the checkout that the prepared studies reference.
-Use `--legacy-costs` for archived expected rates on new draws, or add
-`--replay path/to/inventories.json` to the preparation command to retain
-the original placements and booked costs. See the [two-revision procedure](../../research/verification.md)
-for the decision thresholds, matching rules and historical price options.
+To reuse the same placements and booked costs, add
+`--replay path/to/inventories.json` to the preparation command. See the
+[two-revision procedure](../../research/verification.md) for the decision
+thresholds, matching rules and comparison steps.

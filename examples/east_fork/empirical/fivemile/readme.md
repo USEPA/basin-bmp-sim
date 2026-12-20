@@ -64,7 +64,7 @@ for assigning additional parcels.
   Area is projected polygon area in EPSG 32617 divided by 10,000.
   A 1 means membership, eligibility or simulated enrollment as named.
   The three cumulative flags come from `parcel_outlets` and the eligibility
-  flag from `lower_340`. Fields beginning with `cps` identify the archived
+  flag from `lower_340`. Fields beginning with `cps` identify the county
   inventories. Fields beginning with `price` identify the rerun. Both are
   hypothetical placements.
 - Count the mutually exclusive `band` values once. The 35 upper, 26 added
@@ -219,21 +219,19 @@ an annual per-acre program payment.
 
 ## Reproduce the checks
 
-Use the original Patch 7 verification archive
-`east_fork_07_verification_results.zip` (SHA-256
-`c68fe007e2912c0fc84934178e25cb98e9e847ce1acff2a951a05bb9ef6b2ee1`).
+Run the Fivemile and monitoring controls in the [study guide](../../studies.md).
+The [source manifest](../sources.csv) identifies the reference outputs as R07.
 Within `outputs/east_fork/`, read the `inventories` and `evaluations`
 tables in `runs/uniform_budget_<cps>/stream.sqlite` under both
 `fivemile` and `monitoring`. Match by practice and inventory, then by
 parameter set and replicate. Check each database against its run manifest.
 The monitoring parcel file matched SHA-256
 `95dc2ced53d50d681ab932ac9fa576cf7e5b2988bfab77913c441859a9e6a54f`.
-The [study guide](../../studies.md) describes the study runs.
 
 The parent parcel file matched SHA-256
 `953189e8427a4b6d7645a5d99bcbe101d79292962bbec3df77bf851af658c0ac`.
 The October 2026 report matched SHA-256
 `9491ee3af5e4b744192cccb9ddb738baa96cf7f472bc9ad3cc3701dd3b95ab3a`.
-Use `price/runs/uniform_budget_<cps>/stream.sqlite` from the rerun for
+Use `outputs/east_fork/empirical/price/runs/uniform_budget_<cps>/stream.sqlite` from the rerun for
 the revised records, matching keys before subtraction. A positive value in
 a mass difference column means that the revised price case avoids more.

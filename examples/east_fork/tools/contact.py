@@ -65,8 +65,8 @@ def _inputs(folder, land, seeds, *, scenario=2):
         Projected crop units with parent IDs.
     seeds : list of int
         Distinct landscape seeds shared by all five contact assumptions.
-    scenario : int or None
-        Ohio price case or legacy reproduction.
+    scenario : int
+        FY 2025 Ohio waterway design number.
     """
     formulation = waterway_inputs(folder, median_site(land), scenario=scenario)
     for case, fraction in CONTACT.items():
@@ -101,8 +101,8 @@ def waterway_inputs(folder, sites, *, variable_loads=False, scenario=2):
         One predetermined installation per projected crop unit.
     variable_loads : bool
         Use the pilot's mean-matched TSS quantile curve instead of a fixed rate.
-    scenario : int or None
-        Ohio price case or legacy reproduction.
+    scenario : int
+        FY 2025 Ohio waterway design number.
 
     Returns
     -------
@@ -232,7 +232,7 @@ def installations(output, placements, scenario):
         Contact experiment folder.
     placements : list of dict
         Saved installations common to the annual study cases.
-    scenario : int or None
+    scenario : int
         Selected price case.
     """
     rows = []
@@ -279,8 +279,8 @@ def prepare_contact(output, land, landscape_seeds, *, scenario=2):
         Projected Fivemile crop footprints with parent parcel IDs.
     landscape_seeds : iterable of int
         One or more landscape seeds, reused to sample hydraulic contact.
-    scenario : int or None
-        Ohio price case or legacy reproduction.
+    scenario : int
+        FY 2025 Ohio waterway design number.
 
     Returns
     -------
@@ -323,7 +323,7 @@ def collect_contact(output, *, scenario=2):
     ----------
     output : pathlib.Path
         Folder containing inputs and completed studies.
-    scenario : int or None
+    scenario : int
         Booked waterway price case.
 
     Returns
@@ -387,8 +387,8 @@ def prepare_load_contact(output, land, landscape_seeds, *, scenario=2):
         Projected Fivemile crop units with integer parent IDs.
     landscape_seeds : iterable of int
         Distinct seeds, one per persistent map.
-    scenario : int or None
-        Ohio price case or legacy reproduction.
+    scenario : int
+        FY 2025 Ohio waterway design number.
 
     Returns
     -------
@@ -483,7 +483,7 @@ def collect_load_contact(output, *, scenario=2):
     ----------
     output : pathlib.Path
         Multi-site waterway output folder.
-    scenario : int or None
+    scenario : int
         Booked installation schedule.
 
     Returns
@@ -539,7 +539,7 @@ def prepare_waterways(output, design=Design(), *, scenario=2):
         New destination.
     design : Design
         Seed and landscape count.
-    scenario : int or None
+    scenario : int
         One installation price case.
 
     Returns
@@ -560,7 +560,7 @@ def collect_waterways(output, *, scenario=2):
     ----------
     output : pathlib.Path
         Completed waterway folder.
-    scenario : int or None
+    scenario : int
         Booked installation schedule.
     """
     collect_contact(output / "waterway", scenario=scenario)
@@ -689,8 +689,8 @@ def _strategy(folder, *, scenario=2):
     ----------
     folder : pathlib.Path
         GeoPackage input directory.
-    scenario : int or None
-        FY 2025 pool design, or None to reproduce the original prices.
+    scenario : int
+        FY 2025 Ohio pool design number.
 
     Returns
     -------
@@ -720,8 +720,8 @@ def build_inputs(folder, network, upper, seeds, *, variable_loads, scenario=2):
         Paired landscape identifiers.
     variable_loads : bool
         Use mean-matched aggregate curves and include both stochastic contact cases.
-    scenario : int or None
-        FY 2025 pool design, or None for the archived components.
+    scenario : int
+        FY 2025 Ohio pool design number.
 
     Returns
     -------
@@ -765,8 +765,8 @@ def _check_design(placement, sites, *, scenario=2):
         The one saved wetland installation.
     sites : pandas.DataFrame
         Projected areas, links and group membership.
-    scenario : int or None
-        Selected FY 2025 pool design, or None for legacy prices.
+    scenario : int
+        Selected FY 2025 pool design.
 
     Returns
     -------
@@ -900,8 +900,8 @@ def prepare_wetland(output, design=Design(), *, scenario=2):
         Fresh experiment directory.
     design : Design
         Number of landscape seeds and root seed.
-    scenario : int or None
-        FY 2025 pool schedule or archived price.
+    scenario : int
+        FY 2025 pool schedule.
 
     Returns
     -------
@@ -931,7 +931,7 @@ def _collect_network(folder, cases, scenario):
         Prepared network inputs and completed annual runs.
     cases : tuple of str
         Contact assumptions for this network.
-    scenario : int or None
+    scenario : int
         Booked pool schedule.
     """
     inputs = folder / "inputs"
@@ -1032,7 +1032,7 @@ def collect_wetland(output, *, scenario=2):
     ----------
     output : pathlib.Path
         Prepared experiment with completed native study results.
-    scenario : int or None
+    scenario : int
         Booked pool schedule.
     """
     _collect_network(output / "benchmark", FIXED_CASES, scenario)

@@ -359,20 +359,19 @@ def test_published_pilot_footprint(published_fields):
 
 
 def test_fivemile_price_replay(published_fields):
-    """Reproduce the 48 Patch 06 plans and test county acreage on identical offers.
+    """Reproduce the 48 statewide plans and test county acreage on identical offers.
 
     Parameters
     ----------
     published_fields : geopandas.GeoDataFrame
-        The same mapped units used to generate the original review.
+        The 309 mapped Fivemile crop units.
     """
     import json
     from hashlib import sha256
 
-
-    offers = pd.read_csv(ROOT / "demonstration/archived_orders.csv").query("rule == 'uniform'")
+    offers = pd.read_csv(ROOT / "fivemile/field_orders.csv").query("rule == 'uniform'")
     assert len(offers) == 16 and offers.groupby("block").size().eq(2).all()
-    archived, matched = [], {}
+    statewide_plans, matched = [], {}
     acreage = {}
     for schedule in ("statewide_standard", "county_standard"):
         fields, cap = candidate_table(published_fields, resolve_pricing(schedule))
@@ -381,7 +380,7 @@ def test_fivemile_price_replay(published_fields):
         assert fields.index.is_unique
         enrolled = []
         for row in offers.itertuples():
-            # Read the historical order once. Only the payment changes between schedules.
+            # Read the recorded order once. Only the payment changes between schedules.
             pids = row.ordered_pids.split()
             assert len(pids) == len(fields) and set(map(int, pids)) == set(fields.index)
             ordered = fields.loc[list(map(int, pids))]
@@ -395,15 +394,15 @@ def test_fivemile_price_replay(published_fields):
                 assert 0 < count < len(pids) and cents[count - 1] <= cap < cents[count]
                 enrolled.append((code, hectares[count - 1]))
                 if schedule == "statewide_standard":
-                    archived.append((row.block, row.inventory, code, count, int(cents[count - 1]),
-                                     " ".join(pids[:count])))
+                    statewide_plans.append((row.block, row.inventory, code, count, int(cents[count - 1]),
+                                            " ".join(pids[:count])))
         totals = pd.DataFrame(enrolled, columns=["cps", "crop_ha"])
         acreage[schedule] = totals.groupby("cps").crop_ha.mean() / ACRE_HA
     assert len(matched) == 16
 
-    # Canonical sorted records from the original eight blocks' plans.csv.gz.
-    payload = json.dumps(sorted(archived), separators=(",", ":")).encode("ascii")
-    assert len(archived) == 48
+    # The plan fingerprint includes the selected fields, their order and the payment in cents.
+    payload = json.dumps(sorted(statewide_plans), separators=(",", ":")).encode("ascii")
+    assert len(statewide_plans) == 48
     assert sha256(payload).hexdigest() == "5bf38892c3039d9d06cf885e40460caef7be0c1d31fd92a0abfdbfdc69ed2924"
     np.testing.assert_allclose(acreage["statewide_standard"].loc[[329, 340, 590]],
                                [5058.77817, 1377.84322, 3637.23862], atol=.0001, rtol=0)

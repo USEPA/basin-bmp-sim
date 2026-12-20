@@ -1,6 +1,6 @@
 # What does a kilogram of avoided export cost?
 
-Use the [framework comparison](../science/economics.md) with
+Use the [framework comparison](../../science/economics.md) with
 `--all-programs` to ask how much public
 funding each practice uses, how much the work would cost at FY 2025
 gross benchmark rates and how much annual mass it avoids at the crop
@@ -8,35 +8,13 @@ source. Results cover no-till (329), cover crops (340) and nutrient
 management (590). Compare one pollutant at a time. The same spending
 can affect all three pollutants.
 
-Follow the [price and ledger instructions](../research/workflows.md) to create
+Follow the [price and ledger instructions](../../research/workflows.md) to create
 `report/cost_effectiveness.csv` and `report/practice_gaps.csv`.
 The companion files `fixed_treatment.csv` and `reenrollment.csv` keep
-the two accounts separate. Use the [archive check](archive_check.md)
-to verify the original nine TP differences and 864 public ratios.
-
-## Reanalyze a completed program review
-
-Choose a fresh directory outside the archived source. From the repository
-root with the package installed, run
-
-```bash
-python -m examples.east_fork.tools.archive cost-summary archives/programs outputs/costs
-python -m examples.east_fork.tools.archive cost-check outputs/costs --kind report
-```
-
-Supply a completed historical [program review](programs.md) or the
-extracted Cost 06a tables folder containing `rates.json`, `SHA256SUMS.txt`
-and `review/`. For the Cost 06b results archive use its `source/`
-subdirectory. This command reads existing annual evaluations and keeps
-the source's field selection. Historical offer orders can produce different
-rankings from fresh framework draws. A plans-only run or precision summary
-by itself lacks the required outcomes.
-
-The former interactive `index.html` and `report.pdf` are archived
-presentations. Retain those files when checking the original report.
-For fresh analyses filter the tables by pollutant, scientific case, offer
-rule, constraint and nutrient payment. The [precision analysis](cost_precision.md)
-describes the direction check and how to choose a fresh simulation size.
+the two accounts separate. Filter the tables by pollutant, scientific case,
+offer rule, constraint and nutrient payment. The
+[precision analysis](cost_precision.md) describes the direction check
+and how to choose a fresh simulation size.
 
 ## Read the two cost measures
 
@@ -47,25 +25,23 @@ describes the direction check and how to choose a fresh simulation size.
 | Benchmark residual | Gross less public. A payment can exceed the benchmark in a payment sensitivity. A negative residual alone tells us nothing about realized farm profit. |
 | Net farm cost | Blank. We would need changes in operations, revenue, avoided expenses and assistance in comparable dollars. |
 
-The [pricing guide](../practices/costs.md) lists units, designs and source
+The [pricing guide](../../practices/costs.md) lists units, designs and source
 pages. The payment sensitivities keep synthetic-only management and its
-$32.07/ac resource rate. The [2026 service quotes](../practices/field_costs.md)
-have a different year and narrower scope. The [structural examples](../practices/structural_costs.md)
+$32.07/ac resource rate. The [2026 service quotes](../../practices/field_costs.md)
+have a different year and narrower scope. The [structural examples](../../practices/structural_costs.md)
 need separate project and lifetime accounts. Neither enters these ratios.
 
 The ledger keeps fixed treatment and re-enrollment separate. Fixed
 overrun is the extra money needed to keep the original fields after
 repricing. All cost-per-kg estimates use re-enrolled plans. A blank
 dollar balance indicates matched acreage. Prior-use exclusions apply
-only to 329 and 340. An outcome reused at a different price takes its
-payment from the new ledger entry.
+only to 329 and 340.
 
 ## How the estimates work
 
 1. Within each block, average spending over inventories once per program.
    Average the signed reductions over the full balanced grid of draws.
-   Keep adverse outcomes, including when an unchanged treatment is
-   evaluated once and reused under several price schedules.
+   Keep adverse outcomes and count each plan once when averaging costs.
 2. For each cost basis divide the mean of the block costs by the mean
    of the block reductions. This gives dollars per kg for one crop
    year. An average of individual cost ratios would let tiny reductions
@@ -120,12 +96,14 @@ calibration. Aggregate repeated lines for that group within each scope.
 | `predicted_usd`, `observed_usd` | Nonnegative comparable totals in the common price year. Enter an explicit zero only for a known zero. |
 | `nominal_coverage`, `lower_usd`, `upper_usd` | Optional predictive interval. Enter a probability between zero and one and both bounds, or leave all three blank. Use one probability per comparison group. |
 
-```bash
-python -m examples.east_fork.tools.archive cost-summary archives/programs outputs/scored --holdout observations.csv
-```
+For a [24-program comparison](programs.md), include the holdout file
+when first collecting the report. Choose a fresh experiment directory
+if you already have a report.
 
-For a fresh experiment, pass `--holdout observations.csv` to the
-`ledgers` command when first collecting its report.
+```bash
+python -m examples.east_fork.tools.ledgers outputs/programs --holdout observations.csv
+python -m examples.east_fork.tools.ledgers outputs/programs --verify
+```
 
 Validation groups rows by holdout unit, practice, price year, evidence,
 cost basis and scope. The report gives sample counts, predicted and
@@ -139,14 +117,11 @@ Review small groups and scope labels for confidentiality before sharing.
 
 ## Audit trail
 
-For the reanalysis command, **schedules.json** retains the selected rates and sources.
-**plan_accounts.csv** includes ordered fields, payment, residual, stopping
-reason and physical hashes for both experiments. The source workflow
-rounds charges to cents per placement. The report checks account identities
-in cents. For multiple fields it checks rate times aggregate area within
-half a cent per field because the exported accounts lack each placement's
-quantity. **block_means.csv** retains the independent means used in the
-ratios. **manifest.json** records the source digest, design, scripts,
-versions and output hashes. Keep the source review for exact draw IDs.
-Verification checks saved outputs and example inputs. External validity
-requires independent observations.
+Keep the experiment's `inputs/`, `runs/` and `report/` folders together.
+In `report/`, `schedules.json` retains the rates, `annual.csv.gz` identifies
+the underlying model runs and `block_means.csv` retains the independent
+means used in the ratios. The [two ledgers](funding.md#trace-a-result)
+record the ordered fields, payment, residual, stopping reason and physical
+hash for every plan. The report manifest records the design dimensions,
+source and output digests, validation status and package versions. Use
+`--verify` to check the saved report, prepared inputs and underlying runs.

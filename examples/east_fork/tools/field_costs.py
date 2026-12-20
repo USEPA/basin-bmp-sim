@@ -20,16 +20,13 @@ from basin_bmp_sim.config.strategy import resolve_strategy
 from basin_bmp_sim.config.study import prepare_study
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from examples.east_fork.tools import ledgers as price_ledgers
-from examples.east_fork.tools.decisions import verify as decisions_verify
-from examples.east_fork.tools.enrollment import SELECTION
 from examples.east_fork.tools.land import ACRE_HA
-from examples.east_fork.tools.ledgers import _booking, account, read_bookings
+from examples.east_fork.tools.ledgers import _booking, account
 from examples.east_fork.tools.rates import (
     DEFAULT_AREA_ACRES,
     DEFAULT_BUDGET_USD,
     DEFAULT_SCHEDULE,
     SOURCE,
-    STATEWIDE,
     resolve_pricing,
 )
 from examples.east_fork.tools.records import PLAN, ROOT
@@ -305,7 +302,7 @@ def _selection(source):
     Parameters
     ----------
     source : pathlib.Path or None
-        Native price study, complete decision review or fresh preview.
+        Completed native price study or fresh preview.
 
     Returns
     -------
@@ -314,40 +311,19 @@ def _selection(source):
     """
     pricing = resolve_pricing()
     budget, limit = DEFAULT_BUDGET_USD, DEFAULT_AREA_ACRES
-    marker = digest = None
+    digest = None
     if source is None:
         origin = "generated"
         bookings = _preview(pricing)
-    elif (source / "report/manifest.json").is_file():
+    else:
         origin = "retained"
         marker = source / "report/manifest.json"
+        if not marker.is_file():
+            raise ValueError("Expected a completed price study with report/manifest.json")
         digest = _digest(marker)
         bookings = _retained(source, pricing)
-    else:
-        marker = source / "manifest.json"
-        digest = _digest(marker)
-        decisions_verify(source)
-        meta = json.loads(marker.read_bytes())
-        if "summary_of" in meta:
-            raise ValueError("A complete decision review with booked inventories is required")
-        spec = meta["design"]
-        pricing = resolve_pricing(spec.get("payment_schedule", STATEWIDE), spec.get("nutrient_scenario", 370))
-        budget, limit = spec.get("public_budget_usd", budget), spec.get("area_limit_acres", limit)
-        bookings = {}
-        selectors = set()
-        for block in range(1, meta["blocks"] + 1):
-            folder = source / f"block_{block}"
-            selectors.add(json.loads((folder / "design.json").read_bytes()).get("selector", "historical"))
-            plans = pd.read_csv(folder / "plans.csv.gz", dtype={"ordered_pids": str}, keep_default_na=False)
-            uniform = plans.query("rule == 'uniform' and limit != 'prior'")
-            if not uniform.block.eq(block).all() or len(uniform) != 6 * spec["inventories"]:
-                raise ValueError("Missing uniform programs in the decision review")
-            bookings.update(read_bookings(folder, uniform, pricing))
-        if selectors not in ({SELECTION}, {"historical"}):
-            raise ValueError("Mixed or unknown field selection methods")
-        origin = "decision_review" if SELECTION in selectors else "historical"
-    if marker is not None and _digest(marker) != digest:
-        raise ValueError("Source review changed during selection")
+        if _digest(marker) != digest:
+            raise ValueError("Source review changed during selection")
     settings = dict(pricing=pricing, budget_usd=budget, gross_factor=1.)
     ledger = account(bookings, bookings, pricing["payment_schedule"], settings, "reenroll", limit)
     columns = [*PLAN, "ordered_pids", "count", "crop_ha", "public_usd", "gross_usd", "acres",
@@ -540,9 +516,8 @@ def verify(folder):
     verify_review(folder, [*TABLES, "farm.json", "settings.json"])
     settings = json.loads((folder / "settings.json").read_text(encoding="utf-8"))
     pricing = resolve_pricing()
-    if settings.get("origin") in ("historical", "decision_review"):
-        recorded = settings["enrollment"]
-        pricing = resolve_pricing(recorded["payment_schedule"], recorded["rates"]["590"]["scenario"])
+    if settings.get("origin") not in ("generated", "retained"):
+        raise ValueError("Unknown field-cost input source")
     if (settings["format"] != 1 or settings["rates"] != load_rates()
             or settings["service_sha256"] != _digest(SERVICE_PATH, True)
             or settings["enrollment"] != pricing):
@@ -558,7 +533,7 @@ def run(output, *, source=None, farm_path=TEMPLATE, jobs=None, seed=901, draws=4
     output : pathlib.Path
         Fresh result directory.
     source : pathlib.Path, optional
-        Complete native price studies or a saved decision review.
+        Completed native price study with verified bookings.
     farm_path : pathlib.Path
         Nominal 2026 farm scenario.
     jobs : pathlib.Path, optional
@@ -599,10 +574,10 @@ def run(output, *, source=None, farm_path=TEMPLATE, jobs=None, seed=901, draws=4
 
 
 def main():
-    """Run a preview, reuse a decision review or verify an itemized cost experiment."""
+    """Run a preview, reuse a completed price study or verify an itemized cost experiment."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--from-review", type=Path, help="reuse a native price study or saved decision review")
+    parser.add_argument("--from-review", type=Path, help="reuse a completed native price study")
     parser.add_argument("--farm", type=Path, help="farm assumptions in the farm_2026.json format")
     parser.add_argument("--jobs", type=Path, help="CSV with service,pid,job_id for the selected fields")
     parser.add_argument("--seed", type=int, help="seed for quotes only (default 901)")

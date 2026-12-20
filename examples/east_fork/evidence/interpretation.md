@@ -6,35 +6,37 @@ crop area under specified assumptions. Reproducing the calculation can
 explain a ranking. Recommending a practice for a particular farm or
 predicting a change at a monitoring station requires further evidence.
 
-The [decision register](../evidence/decision_register.csv) records each
-decision, its alternatives and a review test. The [source guide](../evidence/source_guide.csv)
+The [decision register](decision_register.csv) records each
+decision, its alternatives and a review test. The [source guide](source_guide.csv)
 gives editions, page numbers and limits of transfer. D29, D30 and D31
 are confirmed study choices. D01 through D28 remain under review.
 The checks below include supporting experiments from the linked guides.
 Some cover the full East Fork controls or a smaller selection of hosts.
 Keep their areas and results separate from the 309 Fivemile units.
 
-The [Fivemile pilot](../pilot/readme.md) uses the packaged statistical
-annual model with unit delivery. Three reference studies
+The [Fivemile pilot](../fivemile/pilot/readme.md) uses the packaged
+statistical annual model with unit delivery. Three reference studies
 compare the same plans under uniform rates, persistent field rates and
 those same field rates with uncertain practice effects and failures.
 Five additional studies isolate pathway and spatial uncertainty.
-Three exposure experiments address susceptible mass and hydraulic contact.
-The [whole-host comparison](readme.md) uses separate land and inputs to
-compare the statistical and PLET/RUSLE models.
+The [susceptibility study](../fivemile/pilot/readme.md#nutrient-management-and-shallow-phosphorus)
+and [waterway studies](../science/waterway/readme.md) distinguish the mass
+that can respond to a practice from the mass that reaches it.
+The [whole-host comparison](../science/transport/readme.md) uses separate
+land and inputs to compare the statistical and PLET/RUSLE models.
 
 ## What is being compared?
 
-| Decision | Basis for the demonstration | What still needs evidence |
+| Decision | Study assumptions | What still needs evidence |
 |---|---|---|
 | D01 · Benefit | Subtract treated from baseline mass in kg/yr. A positive difference means a reduction. | Confirm which additional changes are feasible under current management. |
 | D02 · Dates | The 2017 drainage map, 2022–2024 crop screen and FY 2025 prices serve different purposes. | Align weather, land use, management and observations for a historical reconstruction. |
 | D03 · Place | [Fivemile Project 1a](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/nps/Approved%209-Element%20Plans/FivemileCreek-EastForkLittleMiami.pdf#page=56) (S01) describes about 1,363 priority acres. Its modeled 1,400 acres set the pilot scale. | Recover project boundaries, SWAT assumptions and unique enrolled acreage before evaluating the project. |
-| D04 · Targets | Compare continuous reductions. Thresholds count evaluations that clear a chosen level. | Match the pollutant, allocation, endpoint and time basis before any compliance comparison. |
+| D04 · Targets | Compare continuous reductions. Thresholds count evaluations that meet or exceed a chosen level. | Match the pollutant, allocation, endpoint and time basis before any compliance comparison. |
 | D05 · Endpoint | Unit delivery preserves the crop-source change. The [control outlet](../landscape/readme.md) lies in Salt Run. | Verify the intended station, contributing area and routing. |
 | D06 · Coverage | The original parcels cover 38.03% of the mapped domain. The pilot uses a smaller crop subset. | A whole-watershed percentage needs the full baseline at that endpoint. |
 | D07 · Boundaries | Clip parcels to the subwatershed and check that areas reconcile. | Check actual field edges and cross-boundary drainage. |
-| D08 · Eligibility | The [crop screen](../pilot/land.md) retains 3,635.75 ha with mapped corn or soybean in all three years. | Verify rotations, operable units and suitability for each practice. |
+| D08 · Eligibility | The [crop screen](../fivemile/pilot/land.md) retains 3,635.75 ha with mapped corn or soybean in all three years. | Verify rotations, operable units and suitability for each practice. |
 | D09 · Prior use | [County ratios](../landscape/county_practices.csv) (S15) test sensitivity to excluding existing practices. | Verify field histories and distinguish renewals from new treatment. |
 
 ## What determines the mass that can change?
@@ -44,17 +46,17 @@ mass is unchanged and the contributions add. If a wetland intercepts that
 load or altered flow changes retention, recalculate both sides. Within a
 treated field, the starting load sets the mass available for removal.
 
-The [connected wetland example](wetland.md) checks D11, D15 and D16
+The [connected wetland example](../science/wetland/readme.md) checks D11, D15 and D16
 together. It holds one design and six modeled links fixed while
 changing contact. The wetland's effect is zero above the host. Only
 the assumed delivered portion of removal reaches the lower point.
 The example separates the general evidence for bypass and nested
 measurements from the illustrative coefficients used for testing.
 
-| Decision | Basis for the demonstration | What still needs evidence |
+| Decision | Study assumptions | What still needs evidence |
 |---|---|---|
 | D10 · Starting loads | The stochastic curves preserve expected rates of 25 kg TN, 1.3 kg TP and 250 kg TSS per hectare per year. The [source comparison](../sources/readme.md) reviews regional data. | Estimate local rates by management and site. Reserve independent observations. |
-| D11 · Pathways | The reference studies allocate 30%, 40% and 30% of TN and TP to surface, shallow and deep flow. The [sensitivity studies](../pilot/readme.md#can-pathway-shares-reverse-a-ranking) retain those means at concentrations 80 and 8. All TSS uses surface flow. A [waterway test](../pilot/readme.md#how-much-mass-can-a-practice-affect) varies contact separately. | Mapped drainage affects offer weights only. Verify contributing area, pollutant mass reaching treatment and removal conditional on contact. |
+| D11 · Pathways | The reference studies allocate 30%, 40% and 30% of TN and TP to surface, shallow and deep flow. The [sensitivity studies](../fivemile/pilot/readme.md#can-pathway-shares-reverse-a-ranking) retain those means at concentrations 80 and 8. All TSS uses surface flow. A [waterway test](../fivemile/pilot/readme.md#how-much-mass-can-a-practice-affect) varies contact separately. | Mapped drainage affects offer weights only. Verify contributing area, pollutant mass reaching treatment and removal conditional on contact. |
 | D12 · Runoff | Reconstruct rainfall and runoff from workbook inputs. Multiple input pairs can fit a reported total. | Identify the station, records and weather window. |
 | D13 · Erosion and chemistry | Trace sediment, attached nutrients and dissolved loads separately using [PLET Appendix C](https://www.epa.gov/system/files/documents/2024-10/user-guide-oct-24-update_final_508-full.pdf) (S17). | Check local soil, slope, management and chemistry against independent data. |
 | D14 · Livestock | The crop pilot excludes the two illustrative animal operations. The controls account for manure and lot area. | Verify stocking, receiving land and overlap with background loads. |
@@ -64,7 +66,7 @@ measurements from the illustrative coefficients used for testing.
 
 ## Which practices and uncertainties matter?
 
-| Decision | Basis for the demonstration | What still needs evidence |
+| Decision | Study assumptions | What still needs evidence |
 |---|---|---|
 | D18 · Cover crops | [Field comparisons](../practices/field_evidence.md) distinguish tile nitrate from total nitrogen. The stochastic shallow TP effect spans both increases and reductions. | Check species, establishment and the high-tillage condition for PLET phosphorus and sediment credit. |
 | D19 · No-till | Dissolved and total phosphorus can change in opposite directions (S34). | Match previous tillage, residue and phosphorus forms to the field. |
@@ -73,18 +75,19 @@ measurements from the illustrative coefficients used for testing.
 | D22 · Failure | Each stochastic parameter set shares a failure probability drawn uniformly from 0.05 to 0.25. The annual model samples each placement's outcome. Failure retains 25% of its signed effect. | Determine whether observed effectiveness already includes failed installations and how long failures persist. |
 | D23 · Costs | [Ohio schedules](../practices/costs.md) (S45 and S46) separate resource cost from public payment for one implementation. | Verify contract terms, renewal, savings and producer costs over time. |
 | D24 · Enrollment | Compare uniform, area-weighted and drainage-weighted offers. Track inclusion under each cap. | Independently test participation and whether the targeted fields export more nutrients. |
-| D25 · Dependence | Field rates persist across plans. Compare [independent, clustered and regional draws](../pilot/land.md#spatial-sharing-among-crop-units). Separately [vary contact by sediment load](../pilot/load_contact.md). | Test local clustering, load–response dependence and correlations across practices. |
-| D26 · Constraints | [Matched land and equal spending limits](../pilot/readme.md) separate practice performance from affordable area. | Choose the relevant constraint and a meaningful difference for a particular program. |
-| D27 · Precision | The integrated review uses the pilot grid. The standalone decision comparison repeats a smaller grid under independent root seeds. [Precision notes](../pilot/precision.md) describe the limits. | Repeat the full experiment with independent seeds and more draws before interpreting small differences. |
+| D25 · Dependence | Field rates persist across plans. Compare [independent, clustered and regional draws](../fivemile/pilot/land.md#spatial-sharing-among-crop-units). Separately [vary contact by sediment load](../fivemile/pilot/load_contact.md). | Test local clustering, load–response dependence and correlations across practices. |
+| D26 · Constraints | [Matched land and equal spending limits](../fivemile/pilot/readme.md) separate practice performance from affordable area. | Choose the relevant constraint and a meaningful difference for a particular program. |
+| D27 · Precision | The [paired decision studies](../science/decision_metrics.md) use two independent blocks. Their standard errors have one degree of freedom. [Precision notes](../fivemile/pilot/precision.md) describe the limits. | Repeat the full experiment with independent seeds and more draws before interpreting small differences. |
 | D29 · Time | Compare average annual reductions. The reported threshold fractions describe individual evaluations. | Evaluate long-term targets after averaging transient performance. Annual reliability needs explicit weather years. |
 | D30 · Separation | Compare fixed effects on uniform and variable field loads. The stochastic study repeats placement events while holding the map and response setting fixed within a cell. | Separate persistent site variation from observation error and common shocks. |
-| D31 · Contributions | Check how much placement matters within a map. Use the [paired decision review](decisions.md) to compare rankings and the cost of keeping a fixed choice. Review the [crossed variance components](../../../docs/crossed_factor_analysis.md) and paired differences. | Shares depend on the chosen ranges, design and number of replicates. They cannot identify real-world causes alone. |
+| D31 · Contributions | Check how much placement matters within a map. Use the [paired decision studies](../fivemile/costs/decisions.md) to compare rankings and the cost of keeping a fixed choice. Review the [crossed variance components](../../../docs/crossed_factor_analysis.md) and paired differences. | Shares depend on the chosen ranges, design and number of replicates. They cannot identify real-world causes alone. |
 
 ## D28 · Reproducibility and release review
 
-1. **Check the calculation.** Preserve the [control file hashes](../evidence/baseline_files.csv),
-   inputs, seeds and run settings. Rebuild offline and compare inventories,
-   prices, baseline and treated masses, and paired results. Use the
+1. **Check the calculation.** Preserve the [control file hashes](baseline_files.csv),
+   [supplementary input hashes](supplementary_inputs.csv), seeds and run
+   settings. Rebuild offline and compare inventories, prices, baseline and
+   treated masses, and paired results. Use the
    [revision checks](../research/verification.md) when a control changes.
 2. **Check the evidence.** Reconcile the exported results with the saved
    framework evaluations. An independent PLET run with matching inputs and
@@ -101,5 +104,5 @@ measurements from the illustrative coefficients used for testing.
    workbook, reference document and field record included in a release.
    Keep confidential management histories outside public outputs.
 4. **Record the review.** Document the reviewer, date, evidence, exceptions
-   and scope of any authorized use in the register. This demonstration
+   and scope of any authorized use in the register. The study
    carries no agency approval or site-specific recommendation.

@@ -35,11 +35,11 @@ python -m examples.east_fork.tools.cases practices $root --collect
 Check the accounting and practice responses separately with
 `python -m pytest examples/east_fork/tests/test_practices.py examples/east_fork/tests/test_prices.py`.
 
-This standalone ten-host study defaults to `statewide_standard` to preserve
-the historical comparison below. For a separate comparison, choose
+This standalone ten-host study defaults to `statewide_standard` for the
+public spending comparison below. For county rates, choose
 `county_standard` or `county_hu` with `--payment-schedule` during preparation. Check
 `inputs/pricing.json` for the [rates](costs.md) used in each run. The
-[Fivemile pilot](../pilot/readme.md#choose-prices-and-limits) defaults
+[Fivemile pilot](../fivemile/pilot/readme.md#choose-prices-and-limits) defaults
 to `county_standard`.
 
 Start with `benefits.csv` for the three ten-unit studies. The
@@ -75,8 +75,8 @@ hosts cover 200.92 ha. Intersect them with the 2024 Annual NLCD cultivated
 class (S29–S30). Reunite the pieces of each parent across subwatershed
 boundaries. This gives ten new units totaling **162.00 ha**, of which
 **25.42 ha** overlap the AgTile-US drainage screen (S42–S43). The model
-now treats and prices the entire cropped unit. The old host area is kept
-only for the comparison. A unit can contain disconnected pixels. Check
+treats and prices each cropped unit. Keep the whole-host area only
+for comparison. A unit can contain disconnected pixels. Check
 actual boundaries, crop, operations and participation before enrollment.
 
 This is a comparison of the same land under alternative practices. It assumes
@@ -169,7 +169,8 @@ The map predicts exposure. No drain or connectivity is verified.
   cannot justify the larger credit under this split. The study pooled
   several fertilizer sources, including manure. This is a mechanism check,
   separate from the synthetic-only cost scenario. Fields with different
-  soil tests, application histories or legacy responses need a new split.
+  soil tests, application histories or responses to legacy phosphorus
+  need a new split.
 
 ### What does a change in fertilizer rate establish?
 
@@ -201,8 +202,8 @@ a probability distribution without evidence for its population and shape.
 
 ## D23 · Compare public spending on the same plan
 
-The historical figures below use FY 2025 statewide standard payments
-and nutrient scenario 370. Round the resource benchmark and payment to
+The default study uses FY 2025 statewide standard payments and nutrient
+scenario 370. Round the resource benchmark and payment to
 cents separately on each placement, then subtract the payment to obtain
 the benchmark residual. Compare one implementation with one year's
 avoided mass.

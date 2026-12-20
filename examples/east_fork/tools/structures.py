@@ -17,7 +17,6 @@ import pandas as pd
 from basin_bmp_sim.common.money import cents_usd, placement_cents
 from basin_bmp_sim.common.units import FT_TO_M
 from basin_bmp_sim.common.validation import fields, finite, integer
-from basin_bmp_sim.outputs.inventories import inventory_source, read_inventory
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from basin_bmp_sim.outputs.studies import load_completed_study
 from examples.east_fork.tools.land import ACRE_HA, HA
@@ -26,8 +25,6 @@ from examples.east_fork.tools.records import ROOT
 from examples.east_fork.tools.verify import _digest, _files, check_inputs, verify_review
 
 SCENARIOS = {412: (2, 5, 9, 10), 656: (12, 2, 1)}
-
-QUANTITY = {412: "installed ac", 656: "pool ac"}
 
 TEMPLATE = ROOT / "practices/capital_2025.json"
 
@@ -48,18 +45,16 @@ PAIRS = ["site", "system_ha", "catchment_ha"]
 
 INSTALLATIONS = {"waterway": 412, "wetland": 656}
 
-ARCHIVED = {**INSTALLATIONS, "load_contact": 412, "wetland/benchmark": 656}
-
 
 def prices(cps, scenario):
-    """Resolve one gross rate and both public tiers, or the archived component prices.
+    """Resolve one FY 2025 gross rate and both public payment tiers.
 
     Parameters
     ----------
     cps : int
         Grassed waterway (412) or constructed wetland (656).
-    scenario : int or None
-        FY 2025 Ohio design number. None selects the legacy fixed components.
+    scenario : int
+        FY 2025 Ohio design number.
 
     Returns
     -------
@@ -68,16 +63,6 @@ def prices(cps, scenario):
     """
     if type(cps) is not int or cps not in SCENARIOS:
         raise ValueError("Only CPS 412 and 656 have structural prices")
-    if scenario is None:
-        source = "practices/legacy/deterministic.csv"
-        raw = (ROOT / source).read_bytes().replace(b"\r\n", b"\n")
-        rows = [r for r in csv.DictReader(StringIO(raw.decode())) if r["cps"] == str(cps)]
-        amounts = {r["cost_component"]: float(r["value"]) for r in rows}
-        if (len(amounts) != len(rows) or len(rows) != 2 or any(r["unit"] != "USD/ha" for r in rows)
-                or any(not isfinite(v) or v <= 0 for v in amounts.values())):
-            raise ValueError("Invalid legacy structural components")
-        return dict(cps=cps, scenario=None, design="Legacy fixed components", quantity=QUANTITY[cps],
-                    components_usd_ha=amounts, source=source, sha256=sha256(raw).hexdigest())
     if type(scenario) is not int or scenario not in SCENARIOS[cps]:
         raise ValueError(f"Unsupported Ohio scenario for CPS {cps}")
     source, raw, table = design_table()
@@ -103,8 +88,8 @@ def write_prices(folder, cps, scenario):
         Study inputs folder.
     cps : int
         Structural practice.
-    scenario : int or None
-        Selected Ohio design or historical reproduction.
+    scenario : int
+        Selected Ohio design number.
     """
     selected = prices(cps, scenario)
     (folder / "pricing.json").write_text(json.dumps(selected, indent=2) + "\n", encoding="utf-8")
@@ -137,8 +122,7 @@ def extend_price(selected, area_ha):
     row = dict(cps=selected["cps"], scenario=selected["scenario"], quantity_ha=area_ha,
                quantity_ac=area_ha / ACRE_HA, gross_usd=cents_usd(gross))
     for tier in ("county_standard_usd", "county_hu_usd"):
-        rate = selected.get(tier + "_ha")
-        row[tier] = None if rate is None else cents_usd(placement_cents([(rate, area_ha)]))
+        row[tier] = cents_usd(placement_cents([(selected[tier + "_ha"], area_ha)]))
     return row
 
 
@@ -169,7 +153,7 @@ def check_price(placement, scenario):
     ----------
     placement : dict
         Generated installation from the packaged strategy.
-    scenario : int or None
+    scenario : int
         Selected cost case.
 
     Returns
@@ -420,7 +404,7 @@ def _installation(folder, name, rates):
     # itself is checked independently to the exact cent in check_price.
     recorded = [c["statistics"]["value"] for c in components]
     matches = []
-    for rate in [*rates, prices(code, None)]:
+    for rate in rates:
         expected = rate["components_usd_ha"].values()
         if len(recorded) == len(expected) and all(abs(x - y) <= 2 * ulp(y) for x, y in zip(recorded, expected)):
             matches.append(rate)
@@ -432,7 +416,7 @@ def _installation(folder, name, rates):
 
 
 def design_costs(snapshots, rates, config):
-    """Apply alternative schedules to the two single-site demonstration inventories.
+    """Apply alternative schedules to the two single-site inventories.
 
     Parameters
     ----------
@@ -458,7 +442,7 @@ def design_costs(snapshots, rates, config):
             raise ValueError("Unexpected booked structural schedule")
         placement, = inventory["placements"]
         if placement["cps"] != code or inventory["total_cost_usd"] != placement["cost_usd"]:
-            raise ValueError("Expected one priced installation for each demonstration")
+            raise ValueError("Expected one priced installation for each study")
         footprint = check_price(placement, booked["scenario"])
         for case in rates[code]:
             values = extend_price(case, footprint["quantity_ha"])
@@ -478,17 +462,11 @@ def verify(folder):
         Completed structural review.
     """
     folder = Path(folder)
-    required = ["settings.json", "design_costs.csv", "sites.csv", "candidate_costs.csv", "capital.json"]
+    required = ["settings.json", "installations.json", "design_costs.csv", "sites.csv",
+                "candidate_costs.csv", "capital.json"]
     settings = json.loads((folder / "settings.json").read_text(encoding="utf-8"))
-    native = settings.get("format") == 2
-    if native:
-        required.append("installations.json")
-    else:
-        required.extend(["waterway/contact.csv", "load_contact/load_contact_routes.csv", "wetland/routes.csv",
-                         "wetland/outcomes.csv", "wetland/benchmark/outcomes.csv"])
-        for name in ARCHIVED:
-            required.extend(f"{name}/{file}" for file in ("inputs/pricing.json", "installation.csv",
-                                                          "inputs/inventory/inventory_1.json"))
+    if settings.get("format") != 2:
+        raise ValueError("Unsupported structural review format")
     if settings["site_input"]:
         required.append("pool_input.csv")
     verify_review(folder, required)
@@ -496,21 +474,7 @@ def verify(folder):
     if (settings["rates"] != {str(k): v for k, v in rates.items()}
             or settings["candidate_sha256"] != _digest(CANDIDATES, True)):
         raise ValueError("Changed candidate pairs or structural prices")
-    if native:
-        snapshots = json.loads((folder / "installations.json").read_bytes())
-    else:
-        snapshots = {}
-        for name, code in ARCHIVED.items():
-            source = folder / name / "inputs"
-            booked = json.loads((source / "pricing.json").read_bytes())
-            if booked != prices(code, settings["booked"][str(code)]):
-                raise ValueError("The selected design differs from the saved inventory schedule")
-            if name in INSTALLATIONS:
-                n, hashes, _ = inventory_source(source / "inventory")
-                if n != 1:
-                    raise ValueError("Expected a single structural inventory")
-                inventory, digest = read_inventory(source / "inventory", 1, hashes)
-                snapshots[name] = dict(pricing=booked, inventory=inventory, inventory_sha256=digest)
+    snapshots = json.loads((folder / "installations.json").read_bytes())
     capital = load_capital(folder / "capital.json")
     mapping = folder / "pool_input.csv" if settings["site_input"] else None
     sites = candidates(mapping, settings["pool_fraction"])

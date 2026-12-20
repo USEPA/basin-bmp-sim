@@ -4,14 +4,12 @@ These two studies add **nine matched-area programs** and **six programs
 with prior use** to the [nine equal-budget alternatives](readme.md).
 They use the same 309 crop units, FY 2025 county payments, scientific
 inputs and packaged statistical annual model. All three studies generate
-inventories through the framework. No saved offers or preliminary script
-are required to run them.
+inventories through the framework.
 
 ## Run both inventory IDs
 
 Run from the repository root after installation. Choose fresh output
-directories. The parcel GeoPackage has four new eligibility tables,
-so an earlier checkpoint refers to a different input file.
+directories for the two sets of results.
 
 ```bash
 basin-bmp-run examples/east_fork/equal_budget/study_enrollment_1.yaml outputs/fivemile_enrollment_1
@@ -62,20 +60,17 @@ produce baseline loads. There is no prior-use scenario for 590.
 
 [prior_use.csv](prior_use.csv) records one row per parent ID. In
 `prior_329_2`, for example, 1 means prior no-till in the second scenario
-and 0 means available. The CSV transcribes the complement of
-`available_329_pids` and `available_340_pids` in block 1 of the archived
-[24-program comparison](../demonstration/programs.md) (Cost 06a,
-`review/offers.csv.gz`, seed 12701). The original simulation used
-[six-county adoption proxies](../pilot/readme.md#d24-and-d26--how-a-plan-is-built)
-of about 59.81% and 7.00%. These are illustrative scenarios. Actual
-field histories are unknown.
+and 0 means available. The flags use illustrative
+[six-county adoption proxies](../fivemile/pilot/readme.md#d24-and-d26--how-a-plan-is-built)
+of about 59.81% for no-till and 7.00% for cover crops. Actual field
+histories are unknown.
 
 Only available pairs are in the four `eligible_<CPS>_<ID>` tables in
 `parcels.gpkg`. Each table is fixed across the three rules within its
 scenario. The framework draws from the eligible pool. This changes the
 order of offers relative to the unrestricted program, even under the
 same seed. The contrast includes both exclusion and the resulting change
-in placement. Use archived plans for the historical skip-in-place test.
+in placement.
 
 ## Read the outputs
 

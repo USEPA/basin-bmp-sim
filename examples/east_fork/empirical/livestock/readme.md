@@ -69,8 +69,8 @@ confound animal equivalence, manure collection and runoff.
 ## Reproduce the balance
 
 Use the [treatment commands](../../livestock/treatment.md) with diagnostics.
-The original balances use the Patch 7 verification archive, one realization
-per program, zero background and unit delivery. All masses are annual kg
+The [reference balances](../sources.csv) use the R07 treatment study with
+one realization per program, zero background and unit delivery. All masses are annual kg
 of N or elemental P. Use the names in `report/diagnostics/index.json`
 to identify each strategy's files.
 

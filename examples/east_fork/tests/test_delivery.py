@@ -45,6 +45,7 @@ from examples.east_fork.tools.enrollment import (
     paired_inventories,
     prepare_matched,
 )
+from examples.east_fork.tools.land import ACRE_HA
 from examples.east_fork.tools.rates import quantile_mean
 from examples.east_fork.tools.records import CODES
 
@@ -96,30 +97,41 @@ def test_matched_generator_and_replay(tmp_path):
     with pytest.raises(ValueError, match="Incomplete"):
         _index(plans[:-1])
 
-    folder = tmp_path / "inputs"
-    _inputs(folder, 1, False, _index(plans))
+    # A saved booking can differ from today's schedule, even on the same fields.
+    plans[0]["placements"][0]["cost_usd"] += 1.
+    plans[0]["total_cost_usd"] += 1.
+    saved = tmp_path / "inventories.json"
+    saved.write_text(json.dumps(plans), encoding="utf-8")
+    prepare_matched(tmp_path / "replay", replay=saved)
+    folder = tmp_path / "replay" / "inputs"
     for inv, code in zip(plans, CODES, strict=True):
         source = load_inventory_source(folder / f"cps_{code}")
         assert source.read_inventory(1)[0] == inv
 
 
-def test_archived_component_means(tmp_path):
-    """Confirm a resized study uses the correct archived rates for all practices.
+def test_resized_matched_prices(tmp_path):
+    """Check the gross FY 2025 rates on both draws of each native strategy.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
-        Temporary definitions using the archived component costs.
+        Temporary definitions and generated inventories.
     """
-    folder = tmp_path / "legacy"
-    _inputs(folder, 2, True, None)
+    folder = tmp_path / "resized"
+    _inputs(folder, 2, None)
     for code in CODES:
         strategy = read_config(folder / f"strategy_{code}.yaml")
-        assert strategy["n_realizations"] == 2 and "cost_table" not in strategy
+        assert strategy["n_realizations"] == 2
+        assert Path(strategy["cost_table"]) == MATCHED.parents[1] / "statistical/stochastic/bmp_cost.csv"
         active, = (p for p in strategy["practices"] if p["weight"] > 0)
         assert active["cps"] == code
-        assert active["cost_components"][0]["statistics"]["value"] == pytest.approx(
-            {329: 64.275, 340: 163.300, 590: 86.525}[code])
+        source = load_inventory_source(folder / f"cps_{code}")
+        gross = {329: 23.07, 340: 83.80, 590: 32.07}[code]
+        for draw in (1, 2):
+            inventory, _ = source.read_inventory(draw)
+            for p in inventory["placements"]:
+                charge = gross * p["design"]["cost_quantity_ha"] / ACRE_HA
+                assert p["cost_usd"] == pytest.approx(round(charge, 2))
 
 
 def test_shared_matched_grid(tmp_path):
@@ -141,8 +153,6 @@ def test_shared_matched_grid(tmp_path):
             assert Path(row["inventory_source"]) == output / "inputs" / row["name"]
     with pytest.raises(ValueError, match="positive"):
         prepare_matched(output, 0)
-    with pytest.raises(ValueError, match="booked"):
-        prepare_matched(output, replay=tmp_path, legacy_costs=True)
 
 
 def test_disjoint_tile_partition():

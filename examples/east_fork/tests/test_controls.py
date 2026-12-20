@@ -23,16 +23,14 @@ from basin_bmp_sim.bmp_generation.strategy import BMPStrategy
 from basin_bmp_sim.common.random_streams import experiment_evaluation_seed
 from basin_bmp_sim.config.strategy import resolve_strategy
 from basin_bmp_sim.config.study import prepare_study
-from examples.east_fork.tools.archive import compare, grid, summarize
+from examples.east_fork.tools.comparisons import compare, grid, summarize
 from examples.east_fork.tools.rates import quantile_mean, resolve_pricing
 from examples.east_fork.tools.records import STUDIES, footprint, huc_delivery
 from examples.east_fork.tools.structures import prices
 from examples.east_fork.tools.verify import (
-    REQUIRED_RESULTS,
     _digest,
     _files,
     check_inputs,
-    verify_demo,
     verify_review,
 )
 
@@ -99,7 +97,7 @@ def test_evidence_links_and_decision_status():
         assert row["what_changes"] and row["what_stays_aligned"]
         expected = "Separate future extension" if row["id"] == "E8" else "Primary study proposal"
         assert row["proposed_timing"] == expected
-        assert row["demonstration_scope"] and row["interpretation_limit"]
+        assert row["study_scope"] and row["interpretation_limit"]
         if row["id"] == "E8":
             assert not row["run_guides"] and not row["result_files"]
         else:
@@ -389,93 +387,88 @@ def test_paired_contrasts_preserve_ties_and_rank_within_case():
         compare(before, after, (2, 1, 1))
 
 
-def test_input_and_output_integrity(tmp_path):
-    """Detect edits and missing files, allow user extras and protect previous output.
+def test_published_inputs(tmp_path):
+    """Verify both inventories and detect missing, altered or duplicated inputs.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
-        Temporary copies and intentionally incomplete output.
+        Synthetic evidence indexes and a tiny input table.
     """
-    assert len(check_inputs()) == 71
-    demo = tmp_path / "demonstration"
-    demo.mkdir()
-    index = demo / "inputs.csv"
-    index.write_bytes(b"path,sha256\nmissing.csv,abc\n")
-    original = _digest(index, normalize=True)
-    index.write_bytes(index.read_bytes().replace(b"\n", b"\r\n"))
-    assert original == _digest(index, normalize=True) and original != _digest(index)
-    (tmp_path / "missing.csv").write_text("wrong")
-    with pytest.raises(ValueError, match="missing.csv"):
+    published = check_inputs()
+    assert len(published) == 69
+    assert {"evidence/supplementary_inputs.csv", "evidence/baseline_files.csv",
+            "evidence/decision_register.csv", "practices/cost_inputs.csv"} <= published.keys()
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    table = tmp_path / "example.csv"
+    table.write_bytes(b"field,area\n1,2\n")
+    original = _digest(table, normalize=True)
+    table.write_bytes(table.read_bytes().replace(b"\n", b"\r\n"))
+    assert original == _digest(table, normalize=True) and original != _digest(table)
+    baseline = evidence / "baseline_files.csv"
+    baseline.write_text(f"path,sha256\nexample.csv,{original}\n")
+    index = evidence / "supplementary_inputs.csv"
+    text = f"path,sha256\nevidence/baseline_files.csv,{_digest(baseline, True)}\n"
+    index.write_text(text)
+    assert check_inputs(tmp_path)["example.csv"] == original
+    index.write_text(text + f"example.csv,{original}\n")
+    with pytest.raises(ValueError, match="example.csv"):
+        check_inputs(tmp_path)
+    index.write_text(text)
+    table.write_text("wrong")
+    with pytest.raises(ValueError, match="example.csv"):
+        check_inputs(tmp_path)
+    table.unlink()
+    with pytest.raises(ValueError, match="example.csv"):
         check_inputs(tmp_path)
 
-    folder = tmp_path / "result"
-    for key in REQUIRED_RESULTS:
-        path = folder / key
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"original")
-    manifest = dict(inputs=check_inputs(), results=_files(folder))
-    (folder / "manifest.json").write_text(json.dumps(manifest))
-    (folder / "personal_notes.txt").write_text("keep")
-    verify_demo(folder)
-    assert (folder / "personal_notes.txt").read_text() == "keep"
-    (folder / "models.csv").write_bytes(b"changed")
-    with pytest.raises(ValueError, match="models.csv"):
-        verify_demo(folder)
-    (folder / "models.csv").unlink()
-    with pytest.raises(ValueError, match="models.csv"):
-        verify_demo(folder)
 
-
-def test_earlier_cost_review(tmp_path):
-    """Accept the exact earlier input set and reject even one changed fingerprint.
+def test_review_integrity(tmp_path):
+    """Bind a report to its inputs and recorded results while allowing personal notes.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
-        Temporary manifest with original reference table and index digests.
+        Report, input identity and unrelated files.
     """
-
-    inputs = check_inputs()
-    manifest = tmp_path / "manifest.json"
-    inputs["evidence/decision_register.csv"] = "d65bf8ddd5a6032c51a28ee78b0925c0b5e30bf07538a7c4278a3d689377b544"
-    inputs["evidence/experiment_matrix.csv"] = "47fe2392fa91f77f123f96755a1206509ed71a77c9c8c63c9604953e76d42766"
-    inputs["demonstration/inputs.csv"] = "077ecf8d924124f50c8d628d0702140b6d16486b08c7c954a731d3990c56e069"
-    manifest.write_text(json.dumps(dict(inputs=inputs, results={})))
-    verify_review(tmp_path, [])
-    mixed = dict(inputs)
-    mixed["evidence/experiment_matrix.csv"] = check_inputs()["evidence/experiment_matrix.csv"]
-    manifest.write_text(json.dumps(dict(inputs=mixed, results={})))
-    with pytest.raises(ValueError, match="differs"):
-        verify_review(tmp_path, [])
-
-    for model in ("statistical", "plet_rusle"):
-        inputs[f"{model}/deterministic/bmp_cost.csv"] = "66a63c652b0a572392883a73b3ea1cebd947ce702213ecbc9820abc5adebbdba"
-        inputs[f"{model}/stochastic/bmp_cost.csv"] = "2db809db6337669c3b87d240f76e42b0ef0f57ec03dc4560e38e9cae0532b8d6"
-    inputs["evidence/baseline_files.csv"] = "722bc00253bfd4e02d16944ad0bfe0185218e350c5954c1a0c52ca4a080bfca0"
-    inputs["demonstration/inputs.csv"] = "78c81f2d67e6dbaff63a3a35bd6b8af92d2a6edb0d364895580ebad615d5672a"
-    manifest.write_text(json.dumps(dict(inputs=inputs, results={})))
-    verify_review(tmp_path, [])
-
-    for mode in ("deterministic", "stochastic"):
-        digest = inputs.pop(f"practices/legacy/{mode}.csv")
-        for model in ("statistical", "plet_rusle"):
-            inputs[f"{model}/{mode}/bmp_cost.csv"] = digest
-    inputs["evidence/baseline_files.csv"] = "5553e1cf9cbfce9924f66d30b876d76b8ede8c04fc79b7382e5c7e48c5a5f871"
-    inputs["evidence/decision_register.csv"] = "ff30d5022ae321fec3afe4670aaddc59bc5ba9609185bd2b99f94b9f216cd94a"
-    inputs["demonstration/inputs.csv"] = "c71fb23e5586d76bab25a703588be61dda15360cfa1bd3ee54472813b46626ab"
-    manifest.write_text(json.dumps(dict(inputs=inputs, results={})))
-    verify_review(tmp_path, [])
-    inputs["practices/cost_inputs.csv"] = "0" * 64
-    manifest.write_text(json.dumps(dict(inputs=inputs, results={})))
-    with pytest.raises(ValueError, match="differs"):
-        verify_review(tmp_path, [])
+    folder = tmp_path / "report"
+    folder.mkdir()
+    table = folder / "reenrollment.csv"
+    table.write_bytes(b"original")
+    manifest = dict(inputs=check_inputs(), results=_files(folder))
+    marker = folder / "manifest.json"
+    marker.write_text(json.dumps(manifest))
+    notes = folder / "personal_notes.txt"
+    notes.write_text("keep")
+    verify_review(folder, [table.name])
+    assert notes.read_text() == "keep"
+    with pytest.raises(ValueError, match="Missing result record"):
+        verify_review(folder, [table.name, "annual.csv.gz"])
+    other = tmp_path / "outside.csv"
+    other.write_bytes(table.read_bytes())
+    manifest["results"]["../outside.csv"] = _digest(other)
+    marker.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="outside.csv"):
+        verify_review(folder, [table.name])
+    del manifest["results"]["../outside.csv"]
+    marker.write_text(json.dumps(manifest))
+    table.write_bytes(b"changed")
+    with pytest.raises(ValueError, match=table.name):
+        verify_review(folder, [table.name])
+    table.unlink()
+    with pytest.raises(ValueError, match=table.name):
+        verify_review(folder, [table.name])
+    table.write_bytes(b"original")
+    manifest["inputs"]["practices/cost_inputs.csv"] = "0" * 64
+    marker.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="input package"):
+        verify_review(folder, [table.name])
 
 
 def test_evidence_covers_all_design_decisions():
     """Keep every decision addressable in the review."""
-    docs = Path(__file__).resolve().parents[1] / "demonstration"
-    evidence = (docs / "evidence.md").read_text(encoding="utf-8")
+    evidence = (EXAMPLE / "evidence/interpretation.md").read_text(encoding="utf-8")
     for i in range(1, 32):
         assert f"D{i:02} ·" in evidence
 
@@ -814,7 +807,7 @@ def test_detailed_control_export(tmp_path):
         Fresh output and staged study copy.
     """
     from basin_bmp_sim.execution.study import run_study
-    from examples.east_fork.tools.archive import study_records
+    from examples.east_fork.tools.comparisons import study_records
     from examples.east_fork.tools.cases import collect_control, prepare_control
 
     name = "statistical_deterministic"

@@ -155,7 +155,7 @@ def footprint(inventory):
 
 
 def extract(directory, study):
-    """Check the archived study decisions and flatten one detailed strategy.
+    """Check the retained study decisions and flatten one detailed strategy.
 
     Parameters
     ----------
@@ -184,7 +184,7 @@ def extract(directory, study):
     for record in results.records:
         i = record["realization_id"]
         inventory = results.inventories[i]
-        # Preserve historical sub-cent totals even when the post hoc reader books cents.
+        # Use the booked total so a revision comparison preserves the exact original amount.
         cost = inventory["total_cost_usd"]
         row = dict(model=model, case=case, strategy=directory.name, inventory_id=i,
                    parameter_set_id=record["parameter_set_id"], replicate_id=record["replicate_id"],
@@ -305,7 +305,7 @@ def enrolled_loads(fields, details):
     return pd.concat(rows, ignore_index=True)
 
 
-def read_cases(folder, cases, strategies, details, *, response_cases=("stochastic",), pilot=None):
+def read_cases(folder, cases, strategies, details, *, response_cases=("stochastic",)):
     """Check the retained studies and read signed changes and framework variance components.
 
     Parameters
@@ -320,8 +320,6 @@ def read_cases(folder, cases, strategies, details, *, response_cases=("stochasti
         Booked enrollment decisions indexed by strategy and inventory ID.
     response_cases : sequence of str
         Studies that cross maps with response profiles and implementation draws.
-    pilot : pathlib.Path, optional
-        Completed pilot providing the historical stochastic reference.
 
     Returns
     -------
@@ -334,15 +332,14 @@ def read_cases(folder, cases, strategies, details, *, response_cases=("stochasti
     identities = {}
     for case in cases:
         parameters = None
-        root = pilot if pilot is not None and case == "stochastic" else folder
-        study, manifest = load_completed_study(root / case)
+        study, manifest = load_completed_study(folder / case)
         if not {row["name"] for row in strategies} <= {row["name"] for row in study["strategies"]}:
             raise ValueError("Unexpected Fivemile study strategies")
         for strategy in strategies:
             name = strategy["name"]
             rule, limit, code = name.split("_")
             code = int(code)
-            results = load_retained_stream_results(root / case / "runs" / name)
+            results = load_retained_stream_results(folder / case / "runs" / name)
             if results.manifest_sha256 != manifest["runs"].get(f"runs/{name}/run_manifest.json"):
                 raise ValueError("Fivemile run differs from the completed study")
             draws = scientific_draws(results, [] if case == "fixed" else design["landscape_seeds"],

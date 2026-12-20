@@ -680,7 +680,7 @@ def pilot_summary():
     return pd.DataFrame(summary[::-1])
 
 
-def test_offline_review_uses_reported_values(pilot_summary):
+def test_pilot_summary_preserves_reported_values(pilot_summary):
     """Retain adverse outcomes, signed quantiles, public payments and sample sizes.
 
     Parameters
@@ -695,7 +695,7 @@ def test_offline_review_uses_reported_values(pilot_summary):
     assert adverse.n.eq(2 * 3 * 2 * 2).all()
 
 
-def test_rejects_inconsistent_tables_before_rendering(pilot_summary):
+def test_pilot_summary_rejects_inconsistent_tables(pilot_summary):
     """Reject missing alternatives, unordered percentiles and invalid dimensions.
 
     Parameters

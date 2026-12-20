@@ -79,7 +79,7 @@ and cannot resolve a close ranking. The thresholds are illustrative.
 
 ## Inputs and interpretation
 
-- [The land screen](../pilot/land.md) supplies 309 crop units covering
+- [The land screen](../fivemile/pilot/land.md) supplies 309 crop units covering
   3,635.75 ha in HUC12 050902021102. The mapped tile overlap is 399.44 ha.
   Drainage weights guide offers. They do not set pollutant loading rates.
   Tile overlap uses the 2017 AgTile-US layer by Valayamkunnath et al.
@@ -91,14 +91,11 @@ and cannot resolve a close ranking. The thresholds are illustrative.
   field. The latter also contains the two source areas in hectares for
   checking the weights. All fields are assumed eligible.
 - [The formulation](formulation.yaml) uses the
-  [partial susceptibility case](../demonstration/decisions.md#what-changes-across-the-four-cases)
+  [partial susceptibility case](../fivemile/costs/decisions.md#what-changes-across-the-four-cases)
   with spatially clustered load rates, uncertain nutrient pathways and
   [signed efficiencies](bmp_efficiency.csv). Only the shallow TP effect
   of 590 is conditional on a susceptible fraction with mean 0.5.
   The experiment measures modeled crop-source mass with unit delivery.
   It excludes livestock, reservoir routing and unmodeled land.
-- The [earlier paired comparison](../demonstration/programs.md) uses saved
-  offers for the matched-area and prior-use experiments as well as its
-  budget cases. Its random ordering differs from native generation.
-  A matching seed alone cannot reproduce those field lists. Keep the
-  two experiments separate when reporting results.
+- Compare [all 24 programs](../fivemile/costs/programs.md) to assess
+  how acreage limits and prior use change the fields selected for each practice.

@@ -27,7 +27,7 @@ basin-bmp-report outputs/east_fork_smoke_study
 
 The first command runs both strategies. One allows up to 20 cover crop placements per inventory and the other allows 10. Each strategy file defines 12 possible realizations. The study generates and evaluates only the three inventory IDs selected in `evaluation.yaml` (1, 2 and 3). Scientific inputs and design assumptions are fixed while parcel placement can vary. Each inventory receives one evaluation of annual total nitrogen (TN), total phosphorus (TP) and total suspended solids (TSS) export at outlet `1`.
 
-The second command verifies the completed study and produces its report. Open `outputs/east_fork_smoke_study/report/decision_report.json` and compare each strategy's `decisions.targets` with `decisions.joint_budget_targets`. For the 38.03% modeled area, both strategies meet the 100 kg/yr TN reduction target in all three evaluations. At the FY 2025 gross prices, even the least expensive 10-placement inventory costs $41,604.85. Neither strategy meets the $20,000 budget in any of the three inventories. The [archived prices](../research/verification.md#reproduce-the-earlier-cost-tables) put two of the three 10-placement inventories within budget.
+The second command verifies the completed study and produces its report. Open `outputs/east_fork_smoke_study/report/decision_report.json` and compare each strategy's `decisions.targets` with `decisions.joint_budget_targets`. For the 38.03% modeled area, both strategies meet the 100 kg/yr TN reduction target in all three evaluations. At the FY 2025 gross prices, even the least expensive 10-placement inventory costs $41,604.85. Neither strategy meets the $20,000 budget in any of the three inventories.
 
 Open `report/figures/plot_index.json` under the same study directory to find the SVGs by plot type and see why a plot was skipped. The `budget` plot shows attainment at each specified investment level using the ordered placements in an inventory.
 
@@ -131,7 +131,7 @@ The [eligibility tables](../eligibility.md) allow field practices on 2,433 crop-
 
 These means integrate the piecewise linear inverse CDF by summing trapezoid areas between the supplied percentile points from probability zero to one. Comparing the statistical studies changes expected loading and its variability.
 
-Both parameterizations in both formulations use the same [FY 2025 Ohio gross design prices](../practices/costs.md) for 329, 340 and 590. The four studies use gross costs for their budget checks. The Fivemile pilot uses public payments to determine enrollment. The [earlier component curves](../research/verification.md#reproduce-the-earlier-cost-tables) remain available for reproduction.
+Both parameterizations in both formulations use the same [FY 2025 Ohio gross design prices](../practices/costs.md) for 329, 340 and 590. The four studies use gross costs for their budget checks. The Fivemile pilot uses public payments to determine enrollment.
 
 **PLET/RUSLE inputs.** Both [rebuilt HUC packages](../plet_rusle/rebuild.md) use Table 7 for nonurban surface nutrients and Table 7a for groundwater. Urban runoff and concentrations use nine categories on 24 parcels. Two HUCs covering 513 parcels retain ambiguous rainfall corrections. Stochastic ranges are illustrative. The four studies use a unit-delivery control. The separate [sediment delivery comparison](../delivery.md) varies the fraction of RUSLE soil loss and associated nutrients delivered at HUC scale. Neither case establishes observed watershed export.
 

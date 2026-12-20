@@ -16,8 +16,6 @@ import numpy as np
 import pandas as pd
 
 from basin_bmp_sim.common.money import cents_usd, placement_cents, usd_cents
-from basin_bmp_sim.domain.inventory import validate_inventory
-from basin_bmp_sim.outputs.inventories import inventory_source, read_inventory
 from basin_bmp_sim.outputs.streaming import load_streaming_summary
 from basin_bmp_sim.outputs.studies import load_completed_study
 from examples.east_fork.tools.cost_metrics import (
@@ -43,7 +41,7 @@ from examples.east_fork.tools.rates import (
     DEFAULT_SCHEDULE,
     price_settings,
 )
-from examples.east_fork.tools.records import CASES, OPTION, PLAN, TARGETS
+from examples.east_fork.tools.records import CASES, PLAN, TARGETS
 from examples.east_fork.tools.verify import _digest, _files, check_inputs, verify_review
 
 REQUIRED = ("fixed_treatment.csv", "reenrollment.csv", "annual.csv.gz", "block_means.csv",
@@ -65,44 +63,6 @@ def physical_record(inventory):
     """
     return dict(landscape_sha256=inventory["landscape_sha256"],
                 placements=[{k: v for k, v in p.items() if k != "cost_usd"} for p in inventory["placements"]])
-
-
-def read_bookings(folder, plans, pricing):
-    """Bind each plan to its complete booked inventory before any counterfactual.
-
-    Parameters
-    ----------
-    folder : pathlib.Path
-        Block with standalone inventory sources inside inputs.
-    plans : pandas.DataFrame
-        Expected selections in order, including empty plans.
-    pricing : dict
-        Schedule used to book the inventory.
-
-    Returns
-    -------
-    dict
-        Original inventories, full hashes and price-independent fingerprints by plan.
-    """
-
-    records = {}
-    for (rule, limit, cps), group in plans.groupby(OPTION, sort=False):
-        root = folder / "inputs" / "inventories" / f"{rule}_{limit}_{cps}"
-        n, hashes, _ = inventory_source(root)
-        if sorted(group.inventory) != list(range(1, n + 1)):
-            raise ValueError("Incomplete Fivemile inventory cohort")
-        rate = pricing["rates"][str(cps)]["public_usd_ha"]
-        for row in group.itertuples(index=False):
-            inv, digest = read_inventory(root, row.inventory, hashes)
-            validate_inventory(inv)
-            items = inv["placements"]
-            area = fsum(p["design"]["cost_quantity_ha"] for p in items)
-            if (len(items) != row.count or [p["pid"] for p in items] != row.ordered_pids.split()
-                    or not isclose(area, row.crop_ha, rel_tol=1e-9, abs_tol=1e-9)
-                    or inv["stop_reason"] != row.stop_reason or inv["total_cost_usd"] != row.public_usd):
-                raise ValueError("Inventory differs from the expected Fivemile plan or public price")
-            records[row.block, rule, limit, cps, row.inventory] = _booking(inv, cps, rate, digest)
-    return records
 
 
 def account(bookings, original, name, settings, experiment, area_limit):
@@ -420,7 +380,7 @@ def reconcile(ledger, frames, schedules, metrics, estimates):
                                        "joint_fraction"]].mean()
     table = table.join(decisions, on=group, validate="one_to_one")
     # The native reports pair lower CPS minus higher CPS in avoided mass.
-    # The historical East Fork contrast is higher CPS minus lower CPS.
+    # Report higher CPS minus lower CPS throughout the comparison.
     pairs = estimates[estimates.right != ""].copy()
     lower = pairs.left < pairs.right
     pairs["lower"] = pairs.left.where(lower, pairs.right)
@@ -440,7 +400,7 @@ def reconcile(ledger, frames, schedules, metrics, estimates):
 
 
 def _case_changes(frames, gaps):
-    """Keep the historical comparison sign when moving between scientific cases.
+    """Keep the comparison sign when moving between scientific cases.
 
     Parameters
     ----------
@@ -457,7 +417,7 @@ def _case_changes(frames, gaps):
     changes = []
     for name, data in frames.items():
         summary, _, _ = precision(data)
-        # The earlier scientific comparison orients each pair in the opposite order.
+        # Decision precision uses lower CPS minus higher CPS. Reverse it to match the cost tables.
         summary = summary.rename(columns={"left_cps": "right_cps", "right_cps": "left_cps"})
         changes.append(summary.assign(price_case=name, gap=-summary["mean"], step_kg_yr=-summary.step_kg_yr))
     steps = pd.concat(changes, ignore_index=True)

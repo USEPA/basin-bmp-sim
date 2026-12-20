@@ -10,7 +10,7 @@ The budget programs can enroll different numbers of whole fields.
 Use the [24-program comparison](programs.md) to extend the county rate
 and two selected payments to area and drainage weighting.
 
-Start with the [framework price experiment](../science/economics.md)
+Start with the [framework price experiment](../../science/economics.md)
 using `--nutrient-prices`. Include `--plans-only` to inspect the
 analytical screen at each cent before annual evaluation.
 
@@ -24,7 +24,7 @@ python -m examples.east_fork.tools.prices outputs/prices/inputs --nutrient-price
 ```
 
 Inspect `inputs/plans/price_screen.csv.gz` and `inputs/plans/crossings.csv`.
-Follow the [batch instructions](../research/workflows.md) using `outputs/prices` as
+Follow the [batch instructions](../../research/workflows.md) using `outputs/prices` as
 the experiment root. After all 120 studies and their required budget
 reports are complete, reconcile and verify the results.
 
@@ -37,23 +37,20 @@ Only the six uniform-offer programs enter the annual comparison. The
 other two proposal rules appear in the analytical check. Within each
 block the framework retains the physical seed, inventory ID and
 eligibility for a given rule across prices. The budget is $87,990 and
-the independent matched area is 1,400 acres. The archived comparison
-used a statewide reference and could also read a 24-program decision
-review. Keep the original studies for replay. Use the
-[archive check](archive_check.md) to verify the earlier three-price comparison.
+the independent matched area is 1,400 acres.
 
 ## What the payments represent
 
 | Price case | Public USD/ac for 590 | Basis |
 |---|---:|---|
 | `county_standard` | 25.22 | FY 2025 Ohio EQIP, scenario 370 |
-| `price_2800` | 28.00 | Illustrative price below the archived uniform crossing |
-| `price_2864` | 28.64 | First cent with a negative mean in the archived partial-susceptibility screen |
-| `price_2900` | 29.00 | Illustrative price above that crossing |
+| `price_2800` | 28.00 | Illustrative payment below $28.64 |
+| `price_2864` | 28.64 | Intermediate payment shared with the 24-program comparison |
+| `price_2900` | 29.00 | Illustrative payment above $28.64 |
 | `fivemile_ratio` | 31.985643… | $264,227 in historical obligations divided by 8,260.8 acres |
 | `nutrient_369` | 33.14 | Payment borrowed from scenario 369, synthetic fertilizer plus manure |
 
-The [Ohio schedule](../practices/costs.md) and [price table](../practices/cost_inputs.csv)
+The [Ohio schedule](../../practices/costs.md) and [price table](../../practices/cost_inputs.csv)
 identify the gross benchmark and Brown and Clermont payment pages.
 The numerator and denominator for the historical ratio come from
 [Ohio EPA's November 2025 draft East Fork TMDL](https://dam.assets.ohio.gov/image/upload/v1763752472/epa.ohio.gov/Portals/35/tmdl/EFLMR-TMDL-Draft.pdf#page=125),
@@ -70,41 +67,29 @@ operations, eligibility, loading and effectiveness.
 
 ## Read the annual results
 
-For new studies, read `report/primary_tp.csv` for the susceptible case
+Read `report/primary_tp.csv` for the susceptible case
 and `report/practice_gaps.csv` for all cases. Select 590 as the left
 practice and 329 as the right. For each block and scientific case, average
 **590 minus 329** avoided TP over matched inventory, map, response and
 implementation draws. A positive gap favors 590 in kg TP/yr. The
-decision report orders practice codes in ascending order, so its 329
-minus 590 column has the opposite sign.
+[paired decision tables](decisions.md#read-the-tables) report 329 minus
+590 avoided mass in `pairs.csv`, so their sign is reversed.
 
-In the archived comparison, read `tp_contrasts.csv` as follows.
-
-- `source` recovers the saved run, whose 329 payment may also differ.
-  Use `county_standard` as the reference for the five price changes.
-- `gap_kg_yr` is the mean across independent block gaps.
-  `change_kg_yr` subtracts the county gap within each block before
-  averaging. Read `tp_block_contrasts.csv` for individual blocks.
-- `mcse_kg_yr` and `change_mcse_kg_yr` use the framework replication
-  summary for the two paired quantities. The latter preserves covariance
-  between prices. A precise price effect can coexist with an uncertain
-  ranking. Extra response draws within a block do not add independent blocks.
-- `direction` is a descriptive screen. Mark the ranking unresolved with
-  fewer than two blocks, when the mean is within two Monte Carlo standard
-  errors of zero, or when dropping one block loses or reverses the sign.
-  A directional flag is conditional on the design and provides no formal
-  significance test or guarantee of a material benefit.
+In `practice_gaps.csv`, `mean_kg_yr` gives the mean across independent
+block gaps. `change_mean_kg_yr` subtracts the county gap within each
+block before averaging. `mcse_kg_yr` and `change_mcse_kg_yr` describe
+the corresponding Monte Carlo standard errors. Pairing prices within
+a block preserves covariance. A precise price effect can coexist with
+an uncertain ranking. See the [precision guide](cost_precision.md) for
+the direction check and sample size calculation.
 
 Compare `clustered` (full shallow TP susceptibility) with `susceptible`
 (mean 0.50) to isolate this assumption on the same spatially dependent
 maps. The other cases use full susceptibility on different load designs.
 See [funding outputs](funding.md#trace-a-result) for annual reductions
-of all three pollutants and per-plan costs. The historical comparison
-reused an outcome for the same physical treatment, program and draw.
-Current studies evaluate each schedule independently with the packaged
-annual evaluator. The checks cover plan
-prefixes, map and response seeds, implementation seeds, failure
-probabilities and baseline loads. A diagnostic regression test compares
+of all three pollutants and per-plan costs. Each schedule runs independently.
+The checks cover plan prefixes, map and response seeds, implementation
+seeds, failure probabilities and baseline loads. A diagnostic regression test compares
 actual pathway loads, failures, efficiencies and susceptibility on fields
 retained under two 590 prices. Different practices can have different
 placement events.
@@ -129,39 +114,8 @@ historical ratio is evaluated at its own price.
 `crossings.csv` reports the first strictly negative **mean signed gap**
 and the range of first negative gaps across individual orders, in cents/ac.
 Blank thresholds indicate no negative gap in the range. Rules share
-physical seeds. Counts across rules are dependent.
-
-## Check against the archived statewide review
-
-The historical rankings below apply to the original offer orders.
-New studies can select different fields even with the same seed.
-These results use the original eight blocks, two inventories, two maps,
-two response profiles and two implementation draws. Each comparison has
-128 paired draws and eight independent block means. The source check
-under partial susceptibility gives **+30.77 kg TP/yr** with MCSE 39.57
-at statewide payments of $24.05 for 590 and $17.31 for 329.
-
-The table uses $18.15/ac for 329 and the same $87,990 cap for each
-practice. Full and partial columns show the simulated gap in kg TP/yr
-with MCSE in parentheses. The last column shows the paired change in
-the partial gap from $25.22/ac, also in kg TP/yr.
-
-| 590 USD/ac | Mean 590 acres | Full gap | Partial gap | Change in partial gap |
-|---|---:|---:|---:|---:|
-| 25.22 | 3,471 | +106.23 (34.92) | +34.49 (34.65) | Reference |
-| 28.00 | 3,116 | +66.41 (33.43) | +1.95 (33.03) | −32.54 (2.49) |
-| 28.64 | 3,053 | +58.40 (32.76) | −4.50 (32.25) | −38.99 (3.07) |
-| 29.00 | 3,018 | +54.29 (32.40) | −7.99 (31.95) | −42.48 (3.33) |
-| 31.985643… | 2,717 | +19.58 (28.62) | −36.43 (28.86) | −70.91 (7.10) |
-| 33.14 | 2,634 | +9.52 (28.27) | −45.19 (28.64) | −79.67 (7.50) |
-
-The analytical mean under partial susceptibility first favors 329 at
-$28.64/ac for uniform offers, $28.56 for area weighting and $28.59 for
-drainage weighting. For uniform offers at $28.64, eight of 16 orders
-favor 590. Full susceptibility yields no analytical crossing in this
-range. In the annual simulation the partial gap moves substantially as
-price rises, but all six partial rankings remain unresolved. These
-results cannot identify a local break-even payment.
+physical seeds. Counts across rules are dependent. Recalculate crossings
+for each new set of field orders.
 
 ## Local records to request first
 

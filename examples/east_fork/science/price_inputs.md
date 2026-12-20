@@ -4,8 +4,7 @@ The [input preparation command](../tools/prices.py)
 writes ordinary studies. The installed framework chooses funded fields,
 books payments and evaluates the plans. Preparation uses the framework's
 uncapped field order to set matched counts and copies the two prior-use
-scenarios from the [decision studies](readme.md). It needs no annual
-results or archived offer queues.
+scenarios from the [decision studies](readme.md). It requires no annual model results.
 
 ## Run a price comparison
 
@@ -30,17 +29,17 @@ of fields enrolled by 590 without changing its response coefficients.
 
 | Preparation option | Payment and funding assumptions | Programs per schedule |
 |---|---|---:|
-| Default | [Six funding cases](../demonstration/funding.md), including higher assistance, a coverage target and gross cost stress | 6 |
-| `--nutrient-prices` | [Six nutrient management payments](../demonstration/nutrient_prices.md) with county payments for the other two practices | 6 |
-| `--all-programs` | [Three schedules](../demonstration/programs.md) with 590 payments of $25.22, $28.64 and $33.14 per acre | 24 |
+| Default | [Six funding cases](../fivemile/costs/funding.md), including higher assistance, a coverage target and gross cost stress | 6 |
+| `--nutrient-prices` | [Six nutrient management payments](../fivemile/costs/nutrient_prices.md) with county payments for the other two practices | 6 |
+| `--all-programs` | [Three schedules](../fivemile/costs/programs.md) with 590 payments of $25.22, $28.64 and $33.14 per acre | 24 |
 
 Use either flag on its own. Add `--cases susceptible` to prepare one
 science case or list any subset of `stochastic combined clustered susceptible`.
 For a smaller check, add `--reduced`. This retains both independent
 blocks, two inventories and two crossed load maps per block, with a single
 response and replicate per map. The full grid includes two responses
-and two replicates. Compare schedules on the same grid. Two blocks provide
-a demonstration of precision, with only one degree of freedom.
+and two replicates. Compare schedules on the same grid. Two blocks leave
+only one degree of freedom for the precision estimate.
 
 To inspect the actual orders and public payments before running the
 model, add `--plans-only`. The command also writes ordinary studies and a
@@ -89,7 +88,7 @@ pairing.
 The price index in `rates.json` records payment, gross resource and cap
 assumptions. Each `payments.csv` contains only public dollars per acre.
 The framework converts the rate to dollars per hectare and rounds each
-placement to cents. For the pooled historical payment, retain the ratio
+placement to cents. For the pooled payment, retain the ratio
 $264,227 / 8,260.8 acres through input preparation. The gross stress
 factor changes accounting alone. The $33.14 sensitivity keeps the
 synthetic-only treatment and $32.07/ac resource benchmark.
@@ -97,6 +96,4 @@ synthetic-only treatment and $32.07/ac resource benchmark.
 A fixed-treatment ledger asks what it costs to pay for the original
 fields under the alternative schedule. The studies here answer how many
 fields a fresh program can afford. Use the signed avoided export of the
-re-enrolled plans for [cost per kilogram](../demonstration/cost_report.md).
-The archived offer experiment used different selection rules. Keep
-those historical and fresh results separate.
+re-enrolled plans for [cost per kilogram](../fivemile/costs/cost_report.md).

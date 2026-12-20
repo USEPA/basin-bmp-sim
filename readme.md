@@ -74,7 +74,7 @@ The example's input files have distinct roles:
 
 See the [configuration guide](docs/study_execution.md#configuration-roles) for how these files connect. The [East Fork tutorial](examples/east_fork/readme.md) starts with a 36-evaluation watershed preview and links to the full 3,000-evaluation experiment. The [independent tutorial](examples/independent/readme.md) uses a two-parcel recharge example and compares fixed deterministic, parameter-perturbed deterministic and stochastic responses on the same saved inventories.
 
-### Explore the East Fork planning demonstration
+### Explore the East Fork studies
 
 The [four short runs](examples/east_fork/studies.md) demonstrate watershed
 uncertainty, Fivemile Creek enrollment and livestock source accounting in
@@ -87,7 +87,7 @@ basin-bmp-report outputs/east_fork/fivemile
 ```
 
 See the [research guide](examples/east_fork/research/readme.md) for larger
-studies and the [evidence review](examples/east_fork/demonstration/evidence.md)
+studies and the [evidence review](examples/east_fork/evidence/interpretation.md)
 for the limits of transferring crop-source results to the watershed.
 
 ## Framework guides

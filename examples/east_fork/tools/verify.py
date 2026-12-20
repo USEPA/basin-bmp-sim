@@ -1,4 +1,4 @@
-"""Check published inputs, run identities and earlier review fingerprints."""
+"""Verify published inputs and index completed East Fork studies."""
 
 from __future__ import annotations
 
@@ -14,36 +14,7 @@ from basin_bmp_sim.outputs.studies import load_completed_study
 from examples.east_fork.tools.enrollment import verify_generation
 from examples.east_fork.tools.records import ROOT
 
-# Frozen file list for the last combined review. These historical names
-# must not drift with the present preparation and analysis commands.
-DECISION_RESULTS = ("scores.csv", "pairs.csv", "variance.csv", "evaluations.csv", "index.html", "decisions.pdf")
-
-STUDIES = ('fixed', 'loads', 'stochastic', 'paths_uniform', 'paths_narrow', 'paths_wide', 'neighborhood', 'regional', 'half', 'susceptible', 'audit_paths_uniform', 'audit_paths_narrow', 'audit_paths_wide', 'audit_neighborhood', 'audit_regional')
-
-CONTACT = ('none', 'full', 'half', 'beta', 'mixture')
-
-WETLAND_CASES = ('none', 'half', 'full', 'beta', 'disconnected', 'variable')
-
-FIXED_CASES = ('none', 'half', 'full', 'disconnected')
-
-REQUIRED_RESULTS = (
-    "index.html", "figures/east_fork.pdf", "models.csv", "pilot/summary.csv", "pilot/paired.csv",
-    "pilot/evaluations.csv", "pilot/variance.csv", "pilot/crossed_variance.csv", "pilot/design.json",
-    "pilot/background_pathways.csv.gz", "pilot/susceptibility.csv", "pilot/contact/contact.csv", "pilot/fields.gpkg",
-    "pilot/enrolled_loads.csv", "pilot/inputs/neighborhoods.csv", "pilot/sensitivity_pathways.csv.gz",
-    "pilot/sensitivity_enrolled.csv.gz", "pilot/tn_threshold.csv", "pilot/load_contact/load_contact.csv",
-    "pilot/load_contact/load_contact_routes.csv", "figures/pathways.svg", "figures/dependence.svg",
-    "decisions/manifest.json", *(f"decisions/{name}" for name in DECISION_RESULTS),
-    "wetland/index.html", "wetland/wetland.pdf",
-    *(f"wetland/{prefix}{name}.csv" for prefix in ("", "benchmark/")
-      for name in ("sites", "background_pathways", "routes", "contact", "outcomes")),
-    *(f"wetland/{prefix}{case}/study_manifest.json" for prefix in ("", "benchmark/")
-      for case in (FIXED_CASES if prefix else WETLAND_CASES)),
-    *(f"pilot/{case}/study_manifest.json" for case in STUDIES),
-    *(f"pilot/inputs/study_{case}.yaml" for case in STUDIES),
-    *(f"pilot/contact/{case}/study_manifest.json" for case in CONTACT),
-    *(f"pilot/contact/inputs/study_{case}.yaml" for case in CONTACT),
-)
+SUPPLEMENT = "evidence/supplementary_inputs.csv"
 
 
 def _digest(path, normalize=False):
@@ -80,15 +51,19 @@ def check_inputs(root=ROOT):
     dict
         Verified published input digests and the supplementary index digest.
     """
-    result = {}
-    for index in ("demonstration/inputs.csv", "evidence/baseline_files.csv"):
+    root = root.resolve()
+    result = {SUPPLEMENT: _digest(root / SUPPLEMENT, normalize=True)}
+    for index in (SUPPLEMENT, "evidence/baseline_files.csv"):
         with (root / index).open(encoding="utf-8", newline="") as stream:
             for row in csv.DictReader(stream):
                 key = row["path"]
-                if key in result or _digest(root / key, normalize=True) != row["sha256"]:
-                    raise ValueError(f"Unexpected demonstration input {key}")
+                path = root / key
+                if (key in result or not path.resolve().is_relative_to(root) or not path.is_file()
+                        or _digest(path, normalize=True) != row["sha256"]):
+                    raise ValueError(f"Missing, changed or duplicate East Fork input {key}")
                 result[key] = row["sha256"]
-    result["demonstration/inputs.csv"] = _digest(root / "demonstration/inputs.csv", normalize=True)
+    if "evidence/baseline_files.csv" not in result:
+        raise ValueError("Missing baseline index in supplementary inputs")
     return result
 
 
@@ -98,7 +73,7 @@ def _files(folder):
     Parameters
     ----------
     folder : pathlib.Path
-        Demo result directory.
+        Review directory.
 
     Returns
     -------
@@ -121,26 +96,14 @@ def verify_review(folder, required):
     """
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if manifest["inputs"] != check_inputs():
-        # Allow only complete historical manifests. The evidence update changed
-        # the register, experiment matrix and their index, leaving prices intact.
-        inputs = json.dumps(manifest["inputs"], sort_keys=True, separators=(",", ":"))
-        fingerprint = sha256(inputs.encode()).hexdigest()
-        statewide = "2b23a6984a249e2eb2694251f14d363e5a439edc20334d957379d7760f5e6938"
-        cost_01_to_03 = "8a5acbd5efe97944ff9d8dd0d56f7cc5433e64aa8ed23aed259ac58b72a6b048"
-        cost_04 = "b40551d8c00e26d54f52b217645b01a6df960aeea93cdf50508d872b866e2cc4"
-        before_evidence_update = "109a5e48de4573f4c4a2b2620de08f6ef40879cb6757b8c70a0e65d5fc4a8757"
-        run = manifest.get("pilot", manifest)
-        original = (fingerprint == statewide and "design" in run
-                    and "payment_schedule" not in run["design"] and "pricing" not in run)
-        if not original and fingerprint not in (cost_01_to_03, cost_04, before_evidence_update):
-            raise ValueError("The installed input package differs from the saved run")
+        raise ValueError("The installed input package differs from the saved run")
     for key in required:
         if key not in manifest["results"]:
             raise ValueError(f"Missing result record {key}")
     for key, digest in manifest["results"].items():
         file = folder / key
         if not file.resolve().is_relative_to(folder.resolve()) or not file.is_file() or _digest(file) != digest:
-            raise ValueError(f"Missing or changed demonstration result {key}")
+            raise ValueError(f"Missing or changed result {key}")
 
 
 def study_index(folder):
@@ -179,28 +142,13 @@ def study_index(folder):
     return rows
 
 
-def verify_demo(folder):
-    """Check the offline demonstration against its recorded inputs and results.
-
-    Parameters
-    ----------
-    folder : pathlib.Path
-        Completed review directory.
-    """
-    verify_review(folder, REQUIRED_RESULTS)
-
-
 def main():
     """Write a portable study index to standard output after all checks pass."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help="completed study or directory of studies")
     parser.add_argument("--replay-plans", action="store_true", help="also regenerate all plans of a Fivemile pilot")
-    parser.add_argument("--archived-demo", action="store_true", help="verify a historical combined demo")
     args = parser.parse_args()
     check_inputs()
-    if args.archived_demo:
-        verify_demo(args.folder)
-        return
     if args.replay_plans:
         verify_generation(args.folder)
     rows = study_index(args.folder)

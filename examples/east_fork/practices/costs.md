@@ -24,7 +24,7 @@ are USD per treated field acre. Pages refer to the [Ohio scenario book](https://
 (S45) and [Ohio EQIP schedule](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf)
 (S46) in the [source guide](../evidence/source_guide.csv).
 
-| Practice | Scenario and S45 page | Gross | County standard | County HU | S46 Brown / Clermont pages | Historical statewide standard (S46) |
+| Practice | Scenario and S45 page | Gross | County standard | County HU | S46 Brown / Clermont pages | Statewide standard (S46) |
 |---|---|---:|---:|---:|---|---:|
 | No-till 329 | [1, p. 307](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=307) | 23.07 | 18.15 | 21.78 | 597 / 1072 | [17.31, p. 27](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf#page=27) |
 | Cover crop 340 | [1, p. 331](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=331) | 83.80 | 65.91 | 79.09 | 599 / 1074 | [62.85, p. 29](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf#page=29) |
@@ -54,15 +54,15 @@ The scenario descriptions determine which operations the comparison can represen
   The model keeps the same loads and response assumptions for a given field.
 
 Brown and Clermont list identical payments for these designs. The
-[pilot](../pilot/readme.md#choose-prices-and-limits) assumes all treated
+[pilot](../fivemile/pilot/readme.md#choose-prices-and-limits) assumes all treated
 acres qualify at one selected rate. The historically underserved (HU)
 schedule describes an [eligibility category](https://www.nrcs.usda.gov/getting-assistance/payment-schedules)
 (S47). Use it as a separate scenario. Check the applicable county,
 eligibility, contract terms, caps, administrative costs and actual
 enrollment before projecting spending.
 [Ohio NRCS](https://www.nrcs.usda.gov/state-offices/ohio/payment-schedule)
-(S22) reviews rates annually. For historical replication use the transcribed
-FY 2025 rows of `fy25-oh-eqip.pdf` even if the live selector has changed.
+(S22) reviews rates annually. The input table fixes the FY 2025 rows
+so that each run uses the same rates even when the online schedule changes.
 
 ## Reference prices and service uncertainty
 
@@ -89,20 +89,15 @@ responses fixed. Replanning under a binding budget can also change
 the selected fields. Compare `fixed_treatment.csv` with `reenrollment.csv`
 in the [funding workflow](../research/workflows.md) to separate the two effects.
 
-The historical ten-unit study uses `statewide_standard` and scenario 370.
-Per-hectare values below are rounded independently.
+The [ten-unit comparison](readme.md) defaults to `statewide_standard`
+and scenario 370. Each per-hectare value below is rounded independently.
 
-| Nominal USD/ha | Legacy fixed | Legacy mean | FY 2025 gross | Statewide payment | Benchmark residual |
-|---|---:|---:|---:|---:|---:|
-| No-till | 33 | 64.275 | 57.01 | 42.77 | 14.23 |
-| Cover crop | 95 | 163.300 | 207.07 | 155.31 | 51.77 |
-| Nutrient management | 38 | 86.525 | 79.25 | 59.43 | 19.82 |
+| Nominal USD/ha | FY 2025 gross | Statewide payment | Benchmark residual |
+|---|---:|---:|---:|
+| No-till | 57.01 | 42.77 | 14.23 |
+| Cover crop | 207.07 | 155.31 | 51.77 |
+| Nutrient management | 79.25 | 59.43 | 19.82 |
 
-- `legacy_fixed` sums the [original components](legacy/deterministic.csv),
-  each at its stochastic fifth percentile. `legacy_mean` integrates the
-  [archived curves](legacy/stochastic.csv) and adds their expectations.
-  Both support [historical comparisons](../research/verification.md).
-  Their price year and payer split are unresolved, so payment and residual stay empty.
 - `fy25_unassisted` sets the public payment to zero.
   `fy25_eqip` assigns the scheduled payment to the program.
 - `fy25_cost_up` adds ten percent to every gross price while holding the

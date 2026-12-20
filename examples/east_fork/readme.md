@@ -73,5 +73,5 @@ checksum of each control file.
 | Trace a model input | [Shared data](data/readme.md), [eligibility](eligibility.md), [load and response experiments](science/readme.md) and [delivery](delivery.md) |
 | Check an assumption | [Decision register](evidence/readme.md), [landscape](landscape/readme.md), [sources](sources/readme.md), [transport](transport/readme.md) and [practice costs](practices/readme.md) |
 | Compare sensitivity results | [Input evidence](empirical/evidence.csv), [reported means](empirical/results/sensitivity.csv), [budget and price checks](empirical/results/price_precision.md) and [livestock inventory](livestock/inventory.md) |
-| Reproduce earlier work | [Fivemile pilot](pilot/readme.md), [demonstration](demonstration/readme.md), [interpretation limits](demonstration/evidence.md) and [archive checks](demonstration/archive_check.md) |
+| Interpret a comparison | [Fivemile pilot](fivemile/pilot/readme.md), [offer rules and payments](fivemile/costs/programs.md), [cost per kilogram](fivemile/costs/cost_report.md) and [interpretation limits](evidence/interpretation.md) |
 | Prepare a new design or run checks | [Optional workflows](research/workflows.md) explain the [tools](tools/). Run the [tests](tests/) from the repository root with `python -m pytest examples/east_fork/tests`. |
