@@ -73,8 +73,8 @@ seed 42 and scientific base seed 901. For each of 24 inventory IDs, it
 uses the same ordered set of ten distinct eligible whole fields for each
 alternative. The same field can occur in multiple inventories. The three
 alternatives are mutually exclusive treatments of the same draw. Eligibility
-reflects the example's dominant-cropland rule excluding the two animal
-operation hosts. Actual field suitability requires local confirmation.
+uses the [fixed crop placement pool](../eligibility.md) of 2,433 parcels.
+Actual field suitability requires local confirmation.
 
 Book each placement in cents once using the [FY 2025 gross benchmarks](../practices/costs.md)
 and reuse its cost on both revisions.
@@ -94,7 +94,7 @@ per alternative. Pooling across practices would count the same fields again.
 | Case | Formulations | Meaning |
 |---|---|---|
 | `fixed` | Both | Deterministic scientific inputs |
-| `variable` | Both | Stochastic scientific inputs, including practice efficiency and animal operation assumptions |
+| `variable` | Both | Stochastic scientific inputs, including field loading and any variable practice efficiencies |
 | `mean_loads` | Statistical | Fixed inputs with aggregate background rates set to the expected stochastic rates |
 | `vary_loads_only` | Statistical | Same fixed inputs, drawing only those aggregate background rates |
 
@@ -139,11 +139,12 @@ programs can round long integer seeds.
 Run `python -m pytest tests scripts` for regression, documentation and
 water-quality checks, including [independent hand calculations](../../../docs/bundled_models/independent_checks.md).
 Use the [source and transport balance](../delivery.md) to investigate differences
-in background loading, animal contributions and sediment delivery.
+in background loading, treatment and sediment delivery.
 The default transport control retains unit delivery.
 
-The modeled area covers 2,563 source parcels, or 38.03% of the domain,
-plus illustrative animal sources. No matched external EPA PLET output
+The modeled area covers 2,563 source parcels, or 38.03% of the domain.
+The [livestock studies](../livestock/readme.md) use separate inputs and
+reporting areas. No matched external EPA PLET output
 or observation series is included. For an external comparison, align the
 processes and units described in the independent checks. For validation
 against monitoring data, first reconcile source coverage, omitted loads,

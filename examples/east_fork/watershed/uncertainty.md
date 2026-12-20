@@ -13,11 +13,11 @@ repository root and a fresh output directory for each study.
 | EF-4 | [Statistical](../science/balance/study.yaml), [PLET/RUSLE](study_plet.yaml) and [erosion delivery](study_delivery.yaml) | One cover crop plan | 3 |
 
 The [input guide](../data/watershed/readme.md) documents the assumptions.
-All cases use 2,563 parcels covering 38.03% of the watershed. EF-1 to EF-3
-use field background only and unit delivery. EF-4 uses the original source
-balance, including two illustrative animal operations. Keep these source
-boundaries separate. The [short preview](readme.md) remains a separate
-36-evaluation tutorial.
+All cases use background loads from 2,563 parcels covering 38.03% of
+the watershed. EF-1 to EF-3 use unit delivery. EF-4 also tests sediment
+delivery within PLET/RUSLE. None adds explicit livestock loads. See the
+[livestock studies](../livestock/readme.md) for a separate comparison.
+The [short preview](readme.md) provides 36 evaluations.
 
 ## EF-3 · Compare strategies and explain variation
 
@@ -96,7 +96,7 @@ changes the drawing pool. Compare `mixed_300` with `price_up` for a 10%
 gross price increase on the same placements. Mean gross cost rises from
 $689,074 to $757,981 with identical pollutant outcomes.
 
-The [fixed scientific inputs](../data/sources/formulation_stat.yaml)
+The [fixed scientific inputs](../statistical/deterministic/formulation.yaml)
 use median field rates and fixed efficiencies. The variable curves have
 different means. Subtracting EF-1 means or variances from EF-3 cannot
 isolate scientific uncertainty. Use the crossed partition in EF-3.

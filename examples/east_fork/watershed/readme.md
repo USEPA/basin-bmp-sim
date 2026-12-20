@@ -41,8 +41,9 @@ target. The numerical report also includes phosphorus and suspended
 solids. To render other [plot types](../../../docs/ensemble_analysis.md)
 in a fresh run, edit the study's `plots` settings.
 
-Outlet 1 includes 2,563 parcels covering 38.03% of the watershed and
-two illustrative livestock operations. The strategies place field BMPs.
+Outlet 1 sums background export from 2,563 parcels covering 38.03% of
+the watershed. The strategies place field BMPs. The [livestock studies](../livestock/readme.md)
+use a separate source budget.
 This small sample demonstrates the method. A reliable ranking requires
 more draws.
 

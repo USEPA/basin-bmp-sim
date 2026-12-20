@@ -14,7 +14,7 @@ are annual exports in kg/yr. A negative `change` means a reduction.
 
 ## Four short runs
 
-The [default list](studies.csv) totals 86 evaluations. These first checks
+The [default list](studies.csv) totals 120 evaluations. These first checks
 show how to read summary and detailed reports.
 
 ### Watershed
@@ -27,7 +27,7 @@ basin-bmp-report outputs/east_fork/watershed
 In the [36-evaluation preview](watershed/readme.md), read
 `metrics.TN_export.1.change.pooled.mean`. The mean nitrogen reduction
 rises from **16,323** for `mixed_100` to **49,822** for `mixed_300`.
-The preview includes field sources and two illustrative operations.
+The preview uses the field background without explicit animal sources.
 
 ### Fivemile Creek
 
@@ -45,20 +45,25 @@ under `evaluated_implementation`.
 ### Livestock
 
 ```bash
-basin-bmp-run examples/east_fork/livestock/study_stat.yaml outputs/east_fork/livestock_background
-basin-bmp-report --diagnostics outputs/east_fork/livestock_background
-basin-bmp-run examples/east_fork/livestock/study_stat_animals.yaml outputs/east_fork/livestock_animals
-basin-bmp-report --diagnostics outputs/east_fork/livestock_animals
+basin-bmp-run examples/east_fork/livestock/study_baseline.yaml outputs/east_fork/livestock_baseline
+basin-bmp-report --diagnostics outputs/east_fork/livestock_baseline
+basin-bmp-run examples/east_fork/livestock/study_pasture.yaml outputs/east_fork/livestock_pasture
+basin-bmp-report --diagnostics outputs/east_fork/livestock_pasture
 ```
 
-For these [two untreated runs](livestock/readme.md), subtract the background
-`metrics.TN_export.1.baseline.mean` from the value with animals. The net
-increase is **281.46** for TN and **72.20** for TP. Both runs have zero
-`change.mean` because neither installs BMPs.
+Under [full manure collection](livestock/readme.md), compare `current` and
+`fields` at `metrics.TP_export.receivers.scenario.mean`. Annual field export
+falls from **139.39** to **91.69** kg. The `direct` contribution stays zero.
+These results describe selected regional animal classes under assumed management.
+
+In the [pasture study](data/livestock/pasture/readme.md), compare
+`poplar_grazing` and `poplar_fencing` at `poplar`. The first reduces
+more TN and the second more TP on the same 12.61 ha. Keep this field
+budget separate from the manure and watershed results.
 
 ## Three BMP comparisons
 
-These three [catalog entries](research/studies.csv) total 140 evaluations.
+These three [catalog entries](research/studies.csv) total 200 evaluations.
 Each asks a different question. Keep the source areas and costs separate.
 The small numbers of plans and draws make the results illustrative.
 
@@ -112,16 +117,15 @@ basin-bmp-run examples/east_fork/livestock/study_treatment.yaml outputs/east_for
 basin-bmp-report --diagnostics outputs/east_fork/livestock_treatment
 ```
 
-The [four programs](livestock/treatment.md) isolate manure from two synthetic
-operations. Read `metrics.TN_export.1.scenario.mean`. TN remaining falls
-from **283.96** untreated to **121.34** with waste storage and **111.21**
-with both storage and receiving-field nutrient management. Field treatment
-alone leaves **273.83**. Facility costs are unknown.
+Compare `current`, `storage`, `fields` and `combined` under
+`metrics.TN_export.total.scenario.mean`. The [treatment study](livestock/treatment.md)
+allows incomplete manure collection. All four strategies use the same regional
+stock and occupancy draws. Combined treatment reduces mean annual TN export
+from **4,123.68** to **1,658.04** kg under the specified sensitivity ranges.
 
-The untreated value exceeds the introductory increase by **2.50** kg TN/yr.
-The introductory pair accounts for field background displaced by the lots.
-This study starts with zero field background. Check direct runoff and field
-export in `afo_operation_budgets` via `report/diagnostics/index.json`.
+Use the `direct` and `receivers` reports to reconstruct the total
+by pathway. The three subwatershed reports provide a second partition of
+the same mass. Neither partition provides station loads or farm estimates.
 
 ## Check the outputs
 
@@ -131,5 +135,5 @@ Keep each output directory together. Confirm `status` is `complete` in
 evaluation counts and SHA-256 digests of the study and evaluation YAML
 with LF line endings. The [research guide](research/readme.md) links to
 additional sensitivity tests, including incomplete livestock inventories.
-For the [20 empirical cases](empirical/readme.md), use the separate
+For the [nine empirical cases](empirical/readme.md), use the separate
 [case catalog](empirical/cases.csv) with report flags and model digests.

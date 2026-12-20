@@ -49,6 +49,7 @@ annual run and standard report. See the [default list](../studies.csv) and
 | Experiment and commands | Preparation and checks outside the annual model |
 |---|---|
 | [Source balance](../science/sources/readme.md) and [sediment delivery](../delivery.md) | Prepare zero-placement controls or replay the same 20 cover crops. Reconcile source and outlet diagnostics and check the HUC adjustment once. |
+| [Livestock](../livestock/readme.md) | Check direct and receiving-field exports against operation budgets. Keep the pasture comparison separate. |
 | [Whole hosts](../science/matched/readme.md) and [model substitutions](../science/transport/readme.md) | Hold ten hosts fixed. Compare retained changes as pathway, efficiency and source assumptions change. |
 | [Cropped hosts](../practices/readme.md) and [practice sequences](../practices/stacks.md) | Prepare partial exposure, adverse response, order and performance cases. Weight conditional outcomes only after the model evaluates each state. |
 | [Budget](../equal_budget/readme.md) and [matched land and prior use](../equal_budget/enrollment.md) | Prepare weights, whole-field counts and eligibility. The packaged generator selects the actual fields and applies the payment cap where specified. |

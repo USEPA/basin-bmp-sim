@@ -495,53 +495,35 @@ summed into a watershed-wide percentage.
 
 ## Bundled examples and inspection
 
-The [East Fork examples](../../examples/east_fork/readme.md) contain four
-mass-based packages and one alternative concentration-increment package.
-Paths below are relative to `examples/east_fork/`.
+The [East Fork livestock studies](../../examples/east_fork/livestock/readme.md)
+use a separate source budget. The
+[full collection case](../../examples/east_fork/livestock/study_baseline.yaml)
+compares receiving-field management with current practice. The
+[exposure case](../../examples/east_fork/livestock/study_treatment.yaml)
+also tests facility storage and the combined plan. Compare each treatment
+with the current practice in its own study.
+The regional inputs cannot establish a specific operation's production or
+its contribution to a monitoring station. The four watershed controls
+use parcel background loads alone.
 
-| Package | Method and additional tables |
-|---|---|
-| `plet_rusle/{deterministic,stochastic}/animal_operations.gpkg` | Mass-based Option A, with `afo_manure_management` |
-| `statistical/{deterministic,stochastic}/animal_operations.gpkg` | Mass-based Option A, with management, `afo_field_eligibility` and `afo_hydrology` |
-| `plet_rusle/reference/afo_concentration.gpkg` | Concentration increment, with `manure_months` and `afo_manure_concentration_increments` |
+For a mass-based run, open the study's evaluation file and follow
+`input_files.model_config` to the formulation. Check the selected
+`animal_operations` tables in QGIS or SQLite. Compare the IDs in
+`afo_operations` with the hosts and receivers in the retained diagnostics.
+The host PID determines the model association even when a geometry is
+available. Verify the contributing lot area and account for existing
+management before transferring these inputs to another study.
 
-All contain operations, animals and explicit receiving-field tables. Each
-primary directory selects its own `excretion_factors.csv`. Fixed sets use
-reference mean rates and the median field count. Stochastic sets retain
-their supplied distributions. Statistical eligibility lists parcels 1–4
-within the 2,563-parcel landscape, and one NULL-pid precipitation row covers
-the hosts. Option A needs no receiving-field runoff. To enable Option B,
-provide statistical receiving-field runoff and a positive reference depth,
-or use PLET's calculated runoff with a positive reference depth.
+In the outputs, reconcile annual TN and TP separately. Sum the operation
+budgets to check direct runoff and receiving-field export. Use the
+receiver ledger to trace where the applied mass goes. A storage practice
+that increases collection can reduce direct losses while increasing the
+mass applied to fields. Compare the net response against the paired
+baseline for that same source inventory.
 
-The operation layer contains two synthetic EPSG:4326 points at host-parcel
-centroids, `AFO_DEMO_01` at pid 1 and `AFO_DEMO_02` at pid 3. The first has
-explicit receivers and the second uses sampled allocation with default
-`nearest` selection. All input tables carry row-specific `notes`, and the
-remaining AFO tables are nonspatial. No separate custom documentation tables
-are needed. These are illustrative inputs, including the 5% TN and 2% TP
-export fractions and the statistical 30/40/30% background pathway split.
-The source-method references do not calibrate those example values.
-
-The examples omit manure-recovery rows. Feedlot CPS 313 efficiencies are
-fixed illustrative values. The study strategies select field practices.
-Explicit facility interventions can be supplied as physical feature inventories
-with appropriate design and cost assumptions.
-
-To try concentration loading, copy a PLET parameterization directory to a
-sibling under `plet_rusle/`, select
-`animal_operations: ../reference/afo_concentration.gpkg`, and replace its
-entire `manure_loading` mapping with `method: concentration_increment`.
-Keep the combined efficiency table and `feedlot_bmp_cps: [313]`.
-`evaluation.yaml` discovers the changed scientific dependencies. The
-alternative package retains a sampled receiver count, so it does not become
-fully deterministic by copying the fixed parameterization.
-
-Inspect tables in QGIS or SQLite. When editing inputs, update row notes and
-host-point geometry, check SQLite integrity and `gpkg_contents` registration,
-then run the associated example and inspect allocations, operation budgets
-and source components. A centroid may lie outside an irregular polygon.
-Scientific association continues to use its host PID.
+The [integration tests](../../scripts/test_water_quality_integration.py)
+also exercise both concentration-increment and mass-based loading on
+fixed test fixtures. Those inputs serve only to check model behavior.
 
 ## Method sources
 

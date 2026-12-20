@@ -68,7 +68,7 @@ def test_matched_definitions(tmp_path):
             assert [Path(s["strategy"]) for s in plan["strategies"]] == [
                 MATCHED / f"strategy_{code}.yaml" for code in CODES]
             evaluation = read_config(MATCHED / read_config(source)["evaluation"])
-            assert evaluation["parameters"] == {"bmp_fail_rate": 0., "feedlot_practice_codes": [313]}
+            assert evaluation["parameters"] == {"bmp_fail_rate": 0., "feedlot_practice_codes": []}
             assert evaluation["diagnostics"] and evaluation["evaluation_base_seed"] == 901
 
     stochastic = MATCHED.parents[1] / "statistical/stochastic/parcels.gpkg"

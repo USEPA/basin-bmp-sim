@@ -3,7 +3,7 @@
 The [three BMP comparisons](../studies.md#three-bmp-comparisons) use
 three rows of this catalog. They can be run independently of the
 [four introductory runs](../studies.md#four-short-runs).
-The [research catalog](studies.csv) lists 77 studies in total. Choose
+The [research catalog](studies.csv) lists 76 studies in total. Choose
 a question below and run only the relevant rows. Each row gives a
 repository-relative study, a suggested fresh output path and an evaluation count.
 
@@ -15,8 +15,8 @@ repository-relative study, a suggested fresh output path and an evaluation count
 | Does [targeting or enrollment](../equal_budget/enrollment.md) change the practice comparison? | `enrollment` | 3 |
 | How do [mixed programs and targeting](../fivemile/decisions.md) perform across draws? | `fivemile_programs`, `fivemile_targeting` | 2 |
 | How do [local and total benefits](../monitoring/readme.md) compare near Fivemile monitoring sites? | `monitoring` | 1 |
-| What changes with [facility treatment, manure recovery and treatment coverage](../livestock/treatment.md)? | `afo_treatment`, `afo_recovery`, `afo_coverage` | 3 |
-| How does [omitting a livestock source](../livestock/inventory.md) affect apparent benefits and remaining loads? | `afo_inventory` | 3 |
+| What changes with [treatment, manure recovery, geographic targeting and coverage](../livestock/treatment.md)? | `afo_treatment`, `afo_recovery`, `afo_targeting`, `afo_coverage` | 4 |
+| How does [omitting a livestock source](../livestock/inventory.md) affect apparent benefits and remaining loads? | `afo_inventory` | 1 |
 | Which [assumptions](../science/controls/readme.md) matter for [paired decisions](../science/readme.md)? | `controls`, `decisions` | 13 |
 | How do loads, pathways and susceptibility interact on identical land? [EF-08](../fivemile/factorial/readme.md) | `factorial` | 8 |
 | How often does one plan meet both nutrient targets? [EF-10](../fivemile/attainment/readme.md) | `attainment` | 3 |
@@ -24,7 +24,7 @@ repository-relative study, a suggested fresh output path and an evaluation count
 
 The five watershed uncertainty runs total 100 evaluations. EF-4 also
 uses the statistical balance control, which appears once under `balance`.
-The [four introductory runs](../studies.csv) and [20 empirical cases](../empirical/cases.csv)
+The [four introductory runs](../studies.csv) and [nine empirical cases](../empirical/cases.csv)
 have separate catalogs. They use the same framework commands.
 
 ## Run one comparison

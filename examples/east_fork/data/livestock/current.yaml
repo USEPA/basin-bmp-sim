@@ -1,0 +1,12 @@
+schema_version: 1
+base_seed: 42
+n_realizations: 1
+max_placements: 0
+deterministic_design: true
+parcel_source:
+  path: areas.gpkg
+  domain_path: ../../statistical/deterministic/domain.gpkg
+  downstream_table: parcel_down
+  default_eligible_cps: []
+practices:
+  - {cps: 590, weight: 1}

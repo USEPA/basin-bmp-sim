@@ -5,8 +5,7 @@ evaluation_base_seed: 1234
 input_files:
   model_config: formulation_delivery.yaml
 parameters:
-  feedlot_practice_codes:
-  - 313
+  feedlot_practice_codes: []
 diagnostics: true
 experiment:
   inventory_ids:

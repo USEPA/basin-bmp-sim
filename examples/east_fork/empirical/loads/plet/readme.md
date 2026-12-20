@@ -24,11 +24,12 @@ changes the response coefficients only and has no separate simulation.
 | PLET, HUC area | PLET surface only | 401.54 | 32.19 | 39,305.19 |
 
 [EF-4 loads](ef4_loads.csv) gives the full balance for each pollutant at
-outlet 1. Sum surface, subsurface and animal loads for the baseline. The
+outlet 1. Sum surface and subsurface field loads for the baseline. The
 two `of_which` columns partition PLET surface mass. Blank component cells
 mean that the statistical model supplies only the aggregate. The two
-`covered` columns refer to enrolled land before treatment. None of the 20
-hosts has a baseline animal contribution in these runs.
+`covered` columns refer to enrolled land before treatment. These runs
+use field background only. The [livestock experiments](../../../livestock/readme.md)
+have their own accounting boundary.
 
 - The [statistical control](../../../statistical/deterministic/formulation.yaml)
   assigns 30%, 40% and 30% of each nutrient to surface, shallow and deep
@@ -70,8 +71,8 @@ record period would be needed to establish agreement with the original run.
 1. Join sheets 1, 2, 4, 5, 8 and 9 on the first 12 digits of
    `WATERSHED`. Join `parcel_huc` to `input_land_cover` by parcel in the
    [deterministic package](../../../plet_rusle/deterministic/). Use the
-   framework's clipped parcel areas. Deduct 0.05 ha at each of the two
-   lot hosts, leaving 49,230.25933 ha of background. The repeated HUC
+   framework's clipped parcel areas. All 49,230.35933 ha contribute
+   to the field background in these runs. The repeated HUC
    acreage sets the scale for sediment delivery only. Avoid summing it
    over covers. The dominant HUC covers less than 75% of 143 parcels.
 2. Convert sheet 1 event inches to mm, giving depth `D`. The selected
@@ -93,8 +94,8 @@ record period would be needed to establish agreement with the original run.
    times Animal Weight, using HOG for SWINE, give at most 108.91 lb per
    crop-plus-pasture acre. All 18 HUCs fall in the low class under either
    agricultural or total acreage. Both manure-month columns are zero.
-   These defaults select the concentration row. EF-4 accounts separately
-   for its two illustrative operations. Multiply mm by mg/L and 0.01 to
+   These defaults select the concentration row. EF-4 adds no separate
+   livestock loads. Multiply mm by mg/L and 0.01 to
    get kg/ha/yr. For urban land, calculate each of nine sheet 6a runoff
    depths first. Weight its product with Urban pollutant concentration
    by the sheet 8 share. Multiply the urban infiltration fraction by
@@ -107,8 +108,7 @@ record period would be needed to establish agreement with the original run.
    sediment by the sheet 4 soil fractions and enrichment of two, yielding
    0.0016 kg TN and 0.000616 kg TP per kg. Add these terms to runoff
    chemistry. Weight by `net_background_ha` for baseline loads and
-   `cover_ha` for the enrolled loads. Include the animal terms once
-   in the baseline. They remain unchanged after treatment. Other delivery factors are one.
+   `cover_ha` for the enrolled loads. Other delivery factors are one.
 
 For example, the Fivemile cropland row (050902021102) uses soil group B
 and CN 78. Its 184.34 mm/yr runoff carries 0.553 kg TP/ha/yr before
@@ -122,11 +122,9 @@ the Fivemile study.
 
 Use the linked EF-4 commands with diagnostics. The table index is
 `report/diagnostics/index.json`. Match the initial
-`load_parameters` rows by parcel. Where a manure receiver has a
-`sampled_concentration` field, use that background value before manure.
-For pathway mass checks multiply reported parcel rates by the full parcel
-area. On the workbook side use net background area and add the two
-surface contributions in `afo_load_components`. Compare the enrolled
+`load_parameters` rows by parcel for the PLET runs. For pathway mass
+checks multiply each reported parcel rate by the corresponding full
+parcel area. Use the same area in the workbook calculation. Compare the enrolled
 sums with `bmps` and the baseline, scenario and negative change with the
 outlet records. Full-precision calculations used absolute tolerance
 1e-8 or relative tolerance 1e-10. The CSVs retain 12 significant digits.

@@ -518,8 +518,8 @@ def _check_balance(actual, expected, label):
         raise ValueError(f"{label} differs, got {actual} and expected {expected}")
 
 
-def _sediment(parameters, areas, operations, expected_sdr):
-    """Reconstruct source masses after removing occupied feedlot area.
+def _sediment(parameters, areas, expected_sdr):
+    """Reconstruct erosion over the full background parcel area.
 
     Parameters
     ----------
@@ -527,8 +527,6 @@ def _sediment(parameters, areas, operations, expected_sdr):
         Realized PLET diagnostic rows for the original parcel states.
     areas : dict
         Clipped host hectares by parcel ID.
-    operations : list of dict
-        Illustrative animal operations with physical footprints.
     expected_sdr : dict
         Parcel-specific HUC ratio overrides. Omitted entries use unit delivery.
 
@@ -538,9 +536,6 @@ def _sediment(parameters, areas, operations, expected_sdr):
         Pairs of gross and delivered background masses in kg/yr by pollutant.
         TN and TP values here are exclusively sediment-bound.
     """
-    field = areas.copy()
-    for op in operations:
-        field[str(op["pid"])] -= float(op["feedlot_area_ha"])
     masses = defaultdict(list)
     for row in parameters:
         pid = row["pid"]
@@ -567,12 +562,12 @@ def _sediment(parameters, areas, operations, expected_sdr):
             if pol in ("TN", "TP"):
                 soil_pct = row["initial_sediment_n_pct" if pol == "TN" else "initial_sediment_p_pct"]
                 fraction = soil_pct * row["initial_enrichment_ratio"] / 100.
-            scale = field[pid] * fraction * row["initial_load_multiplier_" + label]
+            scale = areas[pid] * fraction * row["initial_load_multiplier_" + label]
             masses[pol].append((gross * scale, delivered * scale))
     return {pol: tuple(map(fsum, zip(*pairs))) for pol, pairs in masses.items()}
 
 
-def reconcile_balance(values, tables, areas, operations, fractions, expected_sdr):
+def reconcile_balance(values, tables, areas, fractions, expected_sdr):
     """Verify baseline, removal and final outlet mass for the matched controls.
 
     Parameters
@@ -583,8 +578,6 @@ def reconcile_balance(values, tables, areas, operations, fractions, expected_sdr
         Diagnostics from the same evaluation as the export metrics.
     areas : dict
         Clipped host hectares by string parcel ID.
-    operations : list of dict
-        Feedlot footprints for the PLET erosion calculation.
     fractions : dict or None
         Statistical pathway splits, or None for PLET.
     expected_sdr : dict
@@ -596,7 +589,9 @@ def reconcile_balance(values, tables, areas, operations, fractions, expected_sdr
         Baseline components, treatment and outlet exports by pollutant.
     """
     parameters = tables.get("load_parameters", [])
-    sediment = _sediment(parameters, areas, operations, expected_sdr)
+    if tables.get("afo_load_components") or tables.get("afo_operation_budgets"):
+        raise ValueError("The watershed balance requires background sources only")
+    sediment = _sediment(parameters, areas, expected_sdr)
     parcels = tables["parcels"]
     if len(areas) != 2563 or {r["pid"] for r in parcels} != areas.keys():
         raise ValueError("Incomplete modeled parcel domain")
@@ -604,9 +599,6 @@ def reconcile_balance(values, tables, areas, operations, fractions, expected_sdr
     for pol in ("TN", "TP", "TSS"):
         key = pol.lower()
         outlet = values[pol + "_export"]["1"]
-        direct, manure = (fsum(r[f"baseline_{source}_surface_kg_yr"]
-                               for r in tables["afo_load_components"] if r["pollutant"] == pol)
-                          for source in ("direct_feedlot", "manure_field"))
         baseline, final = (fsum(areas[r["pid"]] * r[f"{stage}_load_rate_{pol}_kg_ha_yr"]
                                 for r in parcels) for stage in ("baseline", "final"))
         removed = fsum(r[f"direct_bmp_removed_{pol}_kg_yr"] for r in tables["bmps"])
@@ -614,7 +606,6 @@ def reconcile_balance(values, tables, areas, operations, fractions, expected_sdr
         _check_balance(outlet["scenario"], final, pol + " final")
         _check_balance(baseline - final, removed, pol + " treatment")
         _check_balance(-outlet["change"], removed, pol + " reported change")
-        background = baseline - direct - manure
         if parameters:
             surface, subsurface = (
                 fsum(areas[r["pid"]] * r[f"initial_{path}_{key}_load_rate_kg_ha_yr"]
@@ -622,20 +613,17 @@ def reconcile_balance(values, tables, areas, operations, fractions, expected_sdr
             )
             urban = fsum(areas[r["pid"]] * r[f"initial_surface_{key}_load_rate_kg_ha_yr"]
                          for r in parameters if r["initial_land_cover"] == "urban" and r.get("initial_r") is None)
-            surface -= direct + manure
             gross, bound = sediment[pol]
             if pol == "TSS":
                 _check_balance(urban + bound, surface, "urban plus eroded sediment")
         else:
-            # Aggregate statistical background excludes separate surface AFO sources.
             split = fractions.get(pol, fractions)
-            surface = background * split["surface"]
-            subsurface = background * fsum(v for k, v in split.items() if k != "surface")
+            surface = baseline * split["surface"]
+            subsurface = baseline * fsum(v for k, v in split.items() if k != "surface")
             gross = bound = urban = None
-        _check_balance(surface + subsurface, background, pol + " background")
+        _check_balance(surface + subsurface, baseline, pol + " background")
         rows.append(dict(pollutant=pol, background_surface_kg_yr=surface,
-                         background_subsurface_kg_yr=subsurface, background_kg_yr=background,
-                         direct_feedlot_kg_yr=direct, manure_field_kg_yr=manure,
+                         background_subsurface_kg_yr=subsurface, background_kg_yr=baseline,
                          gross_erosion_component_kg_yr=gross, delivered_erosion_component_kg_yr=bound,
                          urban_surface_kg_yr=urban, baseline_export_kg_yr=outlet["baseline"],
                          treatment_kg_yr=-outlet["change"], scenario_export_kg_yr=outlet["scenario"]))
@@ -663,9 +651,10 @@ def _cover_study(case, folder, ratios):
     model = read_config(folder / "formulation.yaml")
     if ratios is not None and model["load_generation"]["mode"] != "plet_rusle":
         raise ValueError("The erosion sensitivity requires PLET/RUSLE")
+    if model.get("animal_operations"):
+        raise ValueError("The watershed balance requires background sources only")
     files = [model[key] for key in ("domain", "outlets", "parcels", "bmp_efficiency",
-                                    "animal_operations", "huc_parameters") if key in model]
-    files.append(model["manure_loading"]["excretion_factors"])
+                                    "huc_parameters") if key in model]
     for filename in files:
         if Path(filename).name != filename:
             raise ValueError("Balance studies require the distributed local scientific assets")
@@ -711,7 +700,7 @@ def _cover_balances(case, delivery, expected, inventory, folder):
     if result.inventories != {1: inventory}:
         raise ValueError("Matched cover inventory changed")
 
-    # Area, feedlot footprints and the delivery boundary are physical metadata.
+    # Area and the delivery boundary are physical metadata.
     # The annual solver supplies all outlet exports and treatment changes.
     path = case / "formulation.yaml"
     cfg = resolve_config_paths(read_config(path), path)
@@ -725,11 +714,8 @@ def _cover_balances(case, delivery, expected, inventory, folder):
     areas = dict(zip(map(str, parcels.pid), map(float, parcels.area_ha)))
     if not isclose(fsum(areas.values()), union_ha, rel_tol=1e-9):
         raise ValueError("Overlapping parcel areas require separate coverage accounting")
-    with closing(sqlite3.connect(Path(cfg["animal_operations"]).as_uri() + "?mode=ro", uri=True)) as db:
-        db.row_factory = sqlite3.Row
-        operations = db.execute("SELECT pid,feedlot_area_ha FROM afo_operations").fetchall()
-    rows = reconcile_balance(record["values"], record["diagnostics"]["tables"], areas, operations,
-                     cfg.get("pollutant_load_rate_pathway_fractions"), expected)
+    rows = reconcile_balance(record["values"], record["diagnostics"]["tables"], areas,
+                             cfg.get("pollutant_load_rate_pathway_fractions"), expected)
     return [dict(formulation=folder.parent.name, parameterization=folder.name, delivery=delivery,
                  science_seed=result.configuration["evaluation_base_seed"], evaluation_seed=record["evaluation_seed"],
                  inventory_seed=inventory["seed"], inventory_sha256=record["inventory_sha256"],

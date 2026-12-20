@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import shutil
 import sqlite3
 from collections import defaultdict
@@ -21,7 +20,6 @@ from basin_bmp_sim.common.io import read_config
 from basin_bmp_sim.common.random_streams import experiment_evaluation_seed
 from basin_bmp_sim.config.annual.geopackage_schema import GPKG_DELIVERY_RATIO_TABLES
 from basin_bmp_sim.config.study import prepare_study
-from basin_bmp_sim.execution.analyze_inventory import analyze_strategies
 from basin_bmp_sim.execution.study import run_study
 from basin_bmp_sim.outputs.inventory_sources import load_inventory_source
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
@@ -50,11 +48,8 @@ WATER_POLLUTANTS = ("tn", "tp", "tss")
 
 ROOT = Path(__file__).resolve().parents[1] / "plet_rusle"
 
-CASES = ("stat", "stat_animals", "plet", "plet_animals", "managed")
-STUDIES = {
-    case: records_ROOT / ("science/sources" if case == "managed" else "livestock") / f"study_{case}.yaml"
-    for case in CASES
-}
+CASES = ("stat", "plet", "managed")
+STUDIES = {case: records_ROOT / "science/sources" / f"study_{case}.yaml" for case in CASES}
 
 
 @dataclass
@@ -64,7 +59,6 @@ class Baseline:
     values: dict
     tables: dict
     areas: dict
-    operations: list
 
 
 def _check_water(pid, label, computed, recorded):
@@ -353,198 +347,6 @@ def climate_sensitivity(parameters, areas):
     return pd.DataFrame(rows).sort_values(["huc12", "effective_days"]).reset_index(drop=True)
 
 
-def _check_animals(actual, expected, label):
-    """Require closure at numerical precision.
-
-    Parameters
-    ----------
-    actual : float
-        Reported quantity.
-    expected : float
-        Reconstructed quantity in the same units.
-    label : str
-        Operation or parcel and quantity.
-    """
-    if not isclose(actual, expected, rel_tol=1e-10, abs_tol=1e-8):
-        raise ValueError(f"{label} mismatch, got {actual}, expected {expected}")
-
-
-def _reference(parameters):
-    """Read fixed cohort and management inputs outside the evaluator.
-
-    Parameters
-    ----------
-    parameters : dict
-        PLET parameters by host or an empty mapping for statistical loading.
-
-    Returns
-    -------
-    tuple
-        One cohort per operation, management fractions, fixed excretion
-        references and statistical feedlot precipitation in mm if applicable.
-    """
-    mode = "plet_rusle" if parameters else "statistical"
-    folder = Path(__file__).resolve().parents[1] / mode / "deterministic"
-    with closing(sqlite3.connect((folder / "animal_operations.gpkg").as_uri() + "?mode=ro", uri=True)) as db:
-        animals = pd.read_sql_query("SELECT * FROM afo_animals", db)
-        management = pd.read_sql_query("SELECT * FROM afo_manure_management", db)
-        rain = None
-        if not parameters:
-            ((rain,),) = db.execute("SELECT annual_precip_mm FROM afo_hydrology WHERE pid IS NULL")
-    factors = pd.read_csv(folder / "excretion_factors.csv")
-    return (animals.set_index("afo_id", verify_integrity=True), management.set_index("afo_id"),
-            factors.pivot(index="species", columns="parameter", values="value"), rain)
-
-
-def _feedlot_runoff(op, parameters, rain):
-    """Calculate annual direct runoff from the fixed feedlot curve number in mm.
-
-    Parameters
-    ----------
-    op : dict
-        Operation with paved percentage and host ID.
-    parameters : dict
-        PLET parcel diagnostic records keyed by string ID.
-    rain : float or None
-        Statistical annual rainfall in mm, absent for PLET.
-
-    Returns
-    -------
-    float
-        Annual runoff in mm before the nutrient supply constraint.
-    """
-    # Both fixed examples have zero initial abstraction and unit runoff multiplier.
-    if parameters:
-        host = parameters[str(op["pid"])]
-        days = host["initial_rain_days"] * host["initial_runoff_day_fraction"]
-        depth = host["initial_event_rainfall_in"] * 25.4
-    else:
-        # Statistical teaching case in afo_hydrology uses 120 days and 90% correction.
-        days = 120 * .5
-        depth = rain * .90 / days
-    cn = 91 + min(3, int(op["paved_pct"] // 25))
-    storage = 25400 / cn - 254
-    return days * depth ** 2 / (depth + storage)
-
-
-def animal_budget(tables, operations, areas=None):
-    """Audit Option A from excretion through direct and field surface release.
-
-    Parameters
-    ----------
-    tables : dict
-        Annual diagnostics from the fixed, untreated livestock control.
-    operations : list of dict
-        Host IDs and occupied feedlot areas for the illustrative operations.
-    areas : dict or None, optional
-        Gross parcel hectares by string PID for a receiver area check.
-
-    Returns
-    -------
-    pandas.DataFrame
-        One row per operation and nutrient. Footprints repeat by nutrient
-        and a receiving field may occur in more than one operation.
-    """
-    parameters = {str(r["pid"]): r for r in tables.get("load_parameters", [])}
-    animals, management, factors, rain = _reference(parameters)
-    budgets = {r["afo_id"]: r for r in tables["afo_operation_budgets"]}
-    ledger = tables["afo_mass_ledger"]
-    footprints = {str(op["pid"]): op["feedlot_area_ha"] for op in operations}
-    ids = {op["afo_id"] for op in operations}
-    if (len(footprints) != len(operations) or len(ids) != len(operations)
-            or len(ids) != len(tables["afo_operation_budgets"])
-            or not ids == set(animals.index) == set(budgets) == {r["afo_id"] for r in ledger}):
-        raise ValueError("Expected one fixed cohort and budget per East Fork operation")
-    rows = []
-    sources = defaultdict(float)
-    for op in operations:
-        key, host = op["afo_id"], str(op["pid"])
-        animal, mgt, budget = animals.loc[key], management.loc[key], budgets[key]
-        factors_row = factors.loc[animal.species]
-        # The two deterministic animal tables omit animal_days, hence 365.
-        exposure = animal["count"] * 365 * factors_row.representative_mass_kg / 1000
-        runoff = _feedlot_runoff(op, parameters, rain)
-        fields = [r for r in ledger if r["afo_id"] == key]
-        pids = [str(r["receiving_pid"]) for r in fields]
-        if len(set(pids)) != len(fields) or len(fields) != budget["receiver_count"]:
-            raise ValueError(f"Duplicate or missing receiver for {key}")
-        for pid, field in zip(pids, fields):
-            if (field["host_pid"] != host or field["runoff_adjusted_export"]
-                    or field.get("weight") is not None or field["eligible_area_ha"] <= 0):
-                raise ValueError(f"Expected area-weighted Option A for {key}")
-            if areas is not None:
-                _check_animals(field["eligible_area_ha"], areas[pid] - footprints.get(pid, 0.), f"{pid} area")
-        hectares = fsum(r["eligible_area_ha"] for r in fields)
-        for pollutant, retention, max_mg_l in (("TN", mgt.n_retention_fraction, 1500.),
-                                               ("TP", mgt.p_retention_fraction, 300.)):
-            pol = pollutant.lower()
-            produced = exposure * factors_row[f"{pol}_kg_1000kg_day"]
-            collected = produced * mgt.collection_fraction
-            offsite = collected * mgt.export_fraction
-            available = (collected - offsite) * retention
-            loss = collected - offsite - available
-            applied = fsum(r[f"{pol}_applied_kg"] for r in fields)
-            exported = fsum(r[f"{pol}_exported_kg"] for r in fields)
-            for pid, field in zip(pids, fields):
-                share = available * field["eligible_area_ha"] / hectares
-                release = share * mgt[f"{pol}_surface_export_fraction"]
-                _check_animals(field[f"{pol}_applied_kg"], share, f"{key} {pid} {pol} application")
-                _check_animals(field[f"{pol}_exported_kg"], release, f"{key} {pid} {pol} export")
-                sources[pid, pollutant, "manure_field"] += release
-            density = animal["count"] * animal[f"factor_{pol}"] * .40468564224 / footprints[host]
-            demand = runoff * footprints[host] * .01 * max_mg_l * min(density / 100, 1.)
-            supply = produced - collected
-            direct = min(demand, supply)
-            sources[host, pollutant, "direct_feedlot"] += direct
-            unused = supply - direct
-            # Field runoff is a subset of application, never another destination.
-            residual = produced - fsum((offsite, loss, applied, direct, unused))
-            _check_animals(residual, 0., f"{key} {pol} closure")
-            flows = dict(produced=produced, collected=collected, offsite=offsite,
-                         handling_loss=loss, applied=applied, direct_demand=demand,
-                         direct_runoff=direct, uncollected_residual=unused)
-            for name, mass in {**flows, "exported": exported}.items():
-                _check_animals(budget[f"{pol}_{name}_kg"], mass, f"{key} {pol} {name}")
-            rows.append(dict(afo_id=key, host_pid=host, pollutant=pollutant,
-                             feedlot_area_ha=footprints[host], feedlot_runoff_mm=runoff,
-                             receiver_count=len(fields), receiving_area_ha=hectares,
-                             receiver_pids=" ".join(pids), direct_limited=demand > supply,
-                             field_export_kg_yr=exported, source_kg_yr=direct + exported,
-                             closure_error_kg_yr=residual,
-                             **{f"{name}_kg_yr": mass for name, mass in flows.items()}))
-
-    _check_components(tables["afo_load_components"], sources)
-    return pd.DataFrame(rows)
-
-
-def _check_components(components, sources):
-    """Check baseline direct and manure loads by parcel and pathway.
-
-    Parameters
-    ----------
-    components : list of dict
-        Per-parcel diagnostics from the annual evaluator.
-    sources : dict
-        Accumulated released kilograms by PID, pollutant and source.
-        Entries are removed when matched.
-    """
-    # Aggregate overlapping receiver allocations before checking each parcel once.
-    seen = set()
-    for record in components:
-        pair = (str(record["pid"]), record["pollutant"])
-        if pair in seen:
-            raise ValueError(f"Duplicate operation components on {pair}")
-        seen.add(pair)
-        for source in ("direct_feedlot", "manure_field"):
-            expected = sources.pop((*pair, source), 0.)
-            _check_animals(record[f"baseline_{source}_surface_kg_yr"], expected, f"{pair} {source}")
-        for name, value in record.items():
-            if name.startswith("baseline_") and "subsurface" in name:
-                _check_animals(value, 0., f"{pair} {name}")
-    if sources:
-        raise ValueError("Missing operation components on a host or receiving parcel")
-
-
 def ohio_water():
     """Sum complete Ohio field outlet years from USDA ECB-WQ daily depths.
 
@@ -594,7 +396,7 @@ def _untreated(case, output):
         raise ValueError("Unexpected intervention in source study")
     areas = {row["pid"]: row["area_ha"] for row in run.strategy["parcels"]}
 
-    # The independent accounting checks need the original delivery and feedlot assumptions.
+    # Check the delivery settings on the actual input used for each run.
     study = STUDIES[case]
     evaluation = study.parent / yaml.safe_load(study.read_bytes())["evaluation"]
     path = evaluation.parent / run.configuration["input_files"]["model_config"]
@@ -604,16 +406,9 @@ def _untreated(case, output):
         for table in GPKG_DELIVERY_RATIO_TABLES.values():
             if db.execute(f"SELECT 1 FROM {table} WHERE value IS NOT 1 LIMIT 1").fetchone():
                 raise ValueError("Source comparison requires unit delivery at both stages")
-    operations = []
-    if "animal_operations" in cfg:
-        source = (path.parent / cfg["animal_operations"]).resolve()
-        with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as db:
-            db.row_factory = sqlite3.Row
-            rows = db.execute("SELECT afo_id, pid, feedlot_area_ha, paved_pct FROM afo_operations ORDER BY afo_id")
-            operations = [dict(row) for row in rows]
-    if bool(operations) != case.endswith("_animals") or bool(tables.get("afo_operation_budgets")) != bool(operations):
-        raise ValueError("Unexpected animal configuration in source study")
-    return Baseline(record["values"], tables, areas, operations)
+    if cfg.get("animal_operations") or tables.get("afo_operation_budgets"):
+        raise ValueError("An explicit animal source would overlap the background comparison")
+    return Baseline(record["values"], tables, areas)
 
 
 def _check_case(case, pollutant, expected, areas):
@@ -649,17 +444,15 @@ def _check_case(case, pollutant, expected, areas):
     return result["baseline"]
 
 
-def _balances(mode, base, animal, areas, background, managed=None):
-    """Check livestock sources and geographic transfer separately.
+def _balances(mode, base, areas, background, managed=None):
+    """Compare full-parcel background masses and the optional surface transfer.
 
     Parameters
     ----------
     mode : str
         Formulation label.
     base : Baseline
-        Full hosts without any illustrative animals.
-    animal : Baseline
-        Same hosts with the control operations included.
+        Untreated background.
     areas : pandas.Series
         Gross hectares by parcel.
     background : dict
@@ -669,39 +462,24 @@ def _balances(mode, base, animal, areas, background, managed=None):
 
     Returns
     -------
-    tuple
-        Mass ledger rows and operation-level checks.
+    list
+        Mass ledger rows for each pollutant and case.
     """
-    budgets = animal_budget(animal.tables, animal.operations, animal.areas)
-    budgets.insert(0, "formulation", mode)
-    occupied = pd.Series({str(op["pid"]): op["feedlot_area_ha"] for op in animal.operations})
-    if not occupied.index.isin(areas.index).all() or not (occupied <= areas.loc[occupied.index]).all():
-        raise ValueError("Feedlot footprint exceeds host")
-    occupied = occupied.reindex(areas.index, fill_value=0.)
-    external = pd.DataFrame(animal.tables["afo_load_components"])
     rows = []
     for pol, gross in background.items():
-        inputs = external[external.pollutant == pol].set_index("pid", verify_integrity=True)
-        losses = gross * occupied / areas
-        direct = inputs.baseline_direct_feedlot_surface_kg_yr.reindex(areas.index, fill_value=0.)
-        field = inputs.baseline_manure_field_surface_kg_yr.reindex(areas.index, fill_value=0.)
-        _close((direct + field).sum(), budgets.loc[budgets.pollutant == pol, "source_kg_yr"].sum(),
-               f"{pol} animal sources")
-        cases = [("background", base, 0., 0., 0., 0.),
-                 ("illustrative_animals", animal, losses, direct, field, 0.)]
+        cases = [("background", base, 0.)]
         if managed is not None:
             case, delta = managed
-            cases.append(("managed_surface", case, 0., 0., 0., delta[pol]))
-        for name, run, displaced, lot, manure, shift in cases:
-            mass = gross - displaced + lot + manure + shift
+            cases.append(("managed_surface", case, delta[pol]))
+        for name, run, shift in cases:
+            mass = gross + shift
             reported = _check_case(run, pol, mass, areas)
             rows.append(dict(formulation=mode, case=name, pollutant=pol,
                              source_ha=areas.sum(), background_kg_yr=gross.sum(),
-                             displaced_kg_yr=np.sum(displaced), feedlot_kg_yr=np.sum(lot),
-                             manure_field_kg_yr=np.sum(manure), management_change_kg_yr=np.sum(shift),
+                             management_change_kg_yr=np.sum(shift),
                              reconstructed_kg_yr=mass.sum(), model_kg_yr=reported,
                              residual_kg_yr=reported - mass.sum()))
-    return rows, budgets
+    return rows
 
 
 def reconstruct(plet, pieces):
@@ -826,7 +604,7 @@ def _source_checks(hucs, pieces, cases, rates, reference):
     pieces : pandas.DataFrame
         Intersected source parcels.
     cases : dict
-        Deterministic evaluator results with and without illustrative sources.
+        Deterministic background and managed-surface results.
     rates : pandas.DataFrame
         Uniform statistical pathway rates.
     reference : pandas.DataFrame
@@ -839,19 +617,17 @@ def _source_checks(hucs, pieces, cases, rates, reference):
     """
     water, climate = reconstruct(cases["plet"], pieces)
     classes, basins, trials, stats, physics, changes = source_tables(pieces, hucs, water, rates, reference)
-    left, animals_left = _balances("statistical", cases["stat"], cases["stat_animals"], water.area_ha,
-                                  stats, (cases["managed"], changes))
-    right, animals_right = _balances("plet_rusle", cases["plet"], cases["plet_animals"], water.area_ha,
-                                    physics)
+    left = _balances("statistical", cases["stat"], water.area_ha, stats, (cases["managed"], changes))
+    right = _balances("plet_rusle", cases["plet"], water.area_ha, physics)
     return dict(source_balance=pd.DataFrame(left + right), source_scope=pd.read_csv(SOURCES / "source_scope.csv"),
                 land_classes=classes, huc_sources=basins,
                 parcel_water_and_mass=water.reset_index(), rainfall_pairs=climate, ohio_outlets=ohio_water(),
-                managed_comparison=trials, animal_balance=pd.concat([animals_left, animals_right]))
+                managed_comparison=trials)
 
 
 @pytest.fixture(scope="module")
 def report(tmp_path_factory):
-    """Run the five deterministic source studies and independent checks.
+    """Run the three deterministic source studies and independent checks.
 
     Parameters
     ----------
@@ -882,10 +658,8 @@ def test_retained_source_studies(report):
     """
     cases = {
         "stat": ("statistical", "background"),
-        "stat_animals": ("statistical", "illustrative_animals"),
         "managed": ("statistical", "managed_surface"),
         "plet": ("plet_rusle", "background"),
-        "plet_animals": ("plet_rusle", "illustrative_animals"),
     }
     ledger = pd.read_csv(report / "source_balance.csv").set_index(["formulation", "case", "pollutant"])
     assert {p.name for p in (report / "studies").iterdir()} == set(cases)
@@ -903,7 +677,7 @@ def test_retained_source_studies(report):
         assert record["total_cost_usd"] == 0
         tables = record["diagnostics"]["tables"]
         assert not tables["bmps"] and len(tables["parcels"]) == 2563
-        assert bool(tables.get("afo_operation_budgets")) == case.endswith("_animals")
+        assert not tables.get("afo_operation_budgets")
         assert bool(tables.get("load_parameters")) == case.startswith("plet")
         for pol in ("TN", "TP", "TSS"):
             point = record["values"][pol + "_export"]["1"]
@@ -911,158 +685,8 @@ def test_retained_source_studies(report):
             assert ledger.at[(*labels, pol), "model_kg_yr"] == pytest.approx(point["baseline"], rel=1e-12)
 
 
-@pytest.mark.parametrize("case", ["treatment", "recovery", "coverage"])
-def test_livestock_programs(tmp_path, case):
-    """Reconcile animal sources, paired inputs and the actual treatment footprint.
-
-    Parameters
-    ----------
-    tmp_path : pathlib.Path
-        Fresh output directory for the installed annual model.
-    case : str
-        Direct treatment, additional collection or incomplete coverage.
-    """
-    output = tmp_path / case
-    run_study(records_ROOT / "livestock" / f"study_{case}.yaml", output)
-    coverage = case == "coverage"
-    hosts = {"1": "AFO_DEMO_01", "3": "AFO_DEMO_02"}
-    receivers = {"1", "3", "4"}
-    plans = {"untreated": ({}, set()), "facilities": (hosts, set()),
-             "fields": ({}, receivers), "combined": (hosts, receivers)}
-    if coverage:
-        expanded = {**hosts, "6": "AFO_EXTRA"}
-        plans["combined_three_lots"] = (expanded, receivers)
-        plans["all_sites"] = (expanded, receivers | {"6"})
-    paired, failures, recoveries, assignments = {}, {}, {}, set()
-    for name, (lots, fields) in plans.items():
-        result = load_retained_stream_results(output / "runs" / name)
-        placements = result.inventories[1]["placements"]
-        assert len(placements) == len(lots) + len(fields)
-        assert {p["pid"]: p["feature_id"] for p in placements if p["cps"] == 313} == lots
-        assert {p["pid"] for p in placements if p["cps"] == 590} == fields
-        assert len(result.records) == (16 if coverage else 1)
-        for record in result.records:
-            seed = record["evaluation_seed"]
-            tables = record["diagnostics"]["tables"]
-            budgets = {b["afo_id"]: b for b in tables["afo_operation_budgets"]}
-            assert set(budgets) == set(hosts.values()) | ({"AFO_EXTRA"} if coverage else set())
-            allocation = {(r["afo_id"], r["receiving_pid"]) for r in tables["afo_manure_assignments"]}
-            if not coverage:
-                assert {pid for _, pid in allocation} == receivers
-            assignments.add(frozenset(allocation))
-            assert allocation == paired.setdefault((seed, "receivers"), allocation)
-            for bmp in tables["bmps"]:
-                key = (seed, bmp["pid"], bmp["cps"])
-                assert bmp["failed"] == failures.setdefault(key, bmp["failed"])
-            for effect in tables.get("afo_manure_bmp_effects", []):
-                fraction = effect["recovery_fraction"]
-                assert fraction == recoveries.setdefault((seed, effect["afo_id"]), fraction)
-            for op, b in budgets.items():
-                if op not in lots.values() or case == "treatment":
-                    assert b["final_collection_fraction"] == b["collection_fraction"]
-                elif case == "recovery":
-                    assert b["final_collection_fraction"] == pytest.approx(0.9)
-                else:
-                    assert b["collection_fraction"] < b["final_collection_fraction"] < 1
-            assert record["values"]["TSS_export"]["1"]["scenario"] == 0
-            for pol, direct, field in [("tn", .65, .30), ("tp", .60, .40)]:
-                point = record["values"][pol.upper() + "_export"]["1"]
-                for op, b in budgets.items():
-                    for item in ("produced", "applied", "direct_runoff", "exported"):
-                        v = b[f"{pol}_{item}_kg"]
-                        assert v == paired.setdefault((seed, op, pol, item), v)
-                    if op not in lots.values():
-                        assert b[f"final_{pol}_direct_runoff_kg"] == b[f"{pol}_direct_runoff_kg"]
-                    if op == "AFO_EXTRA" and "6" not in lots:
-                        assert b[f"final_{pol}_exported_kg"] == pytest.approx(b[f"{pol}_exported_kg"], abs=1e-10)
-                for prefix, quantity in (("", "baseline"), ("final_", "scenario")):
-                    mass = fsum(b[f"{prefix}{pol}_{part}_kg"] for b in budgets.values()
-                                for part in ("direct_runoff", "exported"))
-                    assert point[quantity] == pytest.approx(mass, abs=1e-9)
-                    assert all(abs(b[f"{prefix}{pol}_unexplained_kg"]) < 1e-9 for b in budgets.values())
-                if not coverage:
-                    # Both lots are supply limited. Recovery halves uncollected mass.
-                    recovery = case == "recovery" and bool(lots)
-                    lot_mass = fsum(b[f"{pol}_direct_runoff_kg"] for b in budgets.values())
-                    field_mass = fsum(b[f"{pol}_exported_kg"] for b in budgets.values())
-                    lot_mass *= (0.5 if recovery else 1) * (1 - direct if lots else 1)
-                    field_mass *= (0.9 / 0.8 if recovery else 1) * (1 - field if fields else 1)
-                    assert point["scenario"] == pytest.approx(lot_mass + field_mass)
-                    rate, retained, exported = (.34, .75, .05) if pol == "tn" else (.092, .95, .02)
-                    produced = (20 + 8) * 360 / 1000 * 365 * rate
-                    baseline = produced * (.2 + .8 * .9 * retained * exported)
-                    assert point["baseline"] == pytest.approx(baseline, abs=1e-9)
-    assert (len(assignments) > 1) == coverage
-    assert len({seed for seed, *_ in paired}) == (16 if coverage else 1)
-
-
-def test_missing_herd_and_shared_receiver(tmp_path):
-    """Separate omission of one herd from omission of its receiving parcel.
-
-    Parameters
-    ----------
-    tmp_path : pathlib.Path
-        Fresh study and combined report destinations.
-    """
-    source = records_ROOT / "livestock"
-    analysis = tmp_path / "examples/east_fork/livestock/inventory_analysis.yaml"
-    analysis.parent.mkdir(parents=True)
-    shutil.copyfile(source / analysis.name, analysis)
-    shared, inventories, production = {}, {}, {}
-    passes = {}
-    for case, head in (("omitted", 0), ("small", 15), ("large", 28)):
-        out = tmp_path / "outputs/east_fork" / f"livestock_inventory_{case}"
-        run_study(source / f"study_inventory_{case}.yaml", out)
-        for plan in (["combined", "all_sites"] if head else ["combined"]):
-            run = load_retained_stream_results(out / "runs" / plan)
-            assert len(run.records) == 16
-            assert run.inventories == inventories.setdefault(plan, run.inventories)
-            local_increases = successes = 0
-            for r in run.records:
-                seed = r["evaluation_seed"]
-                t = r["diagnostics"]["tables"]
-                locations = t["afo_manure_assignments"]
-                assert locations == shared.setdefault((seed, "assignment"), locations)
-                budgets = {b["afo_id"]: b for b in t["afo_operation_budgets"]}
-                extra = budgets["AFO_EXTRA"]
-                tn, tp = (r["values"][p + "_export"] for p in ("TN", "TP"))
-                successes += tn["total"]["scenario"] <= 140 and tp["total"]["scenario"] <= 35
-                local_increases += tn["field_6"]["change"] > 0 or tp["field_6"]["change"] > 0
-                for pol, values in (("tn", tn), ("tp", tp)):
-                    mass = extra[f"{pol}_produced_kg"]
-                    if head:
-                        assert mass / head == pytest.approx(production.setdefault((seed, pol), mass / head))
-                    else:
-                        assert mass == 0
-                    for boundary, when in (("baseline", "baseline"), ("scenario", "final")):
-                        local = fsum(b[f"{when}_{part}_surface_kg_yr"] for b in t["afo_load_components"]
-                                     if b["pid"] == "6" and b["pollutant"] == pol.upper()
-                                     for part in ("direct_feedlot", "manure_field"))
-                        assert values["field_6"][boundary] == pytest.approx(local, abs=1e-9)
-                        prefix = "" if boundary == "baseline" else "final_"
-                        total = fsum(b[f"{prefix}{pol}_{part}_kg"] for b in budgets.values()
-                                     for part in ("direct_runoff", "exported"))
-                        assert values["total"][boundary] == pytest.approx(total, abs=1e-9)
-                    if plan == "combined":
-                        # Only the extra herd's own release disappears when it is omitted.
-                        missing = extra[f"{pol}_direct_runoff_kg"] + extra[f"{pol}_exported_kg"]
-                        for point in ("total", "field_6"):
-                            key = (seed, pol, point)
-                            ref = shared.setdefault(key, values[point])
-                            for quantity in ("baseline", "scenario"):
-                                delta = values[point][quantity] - ref[quantity]
-                                assert delta == pytest.approx(missing, abs=1e-9)
-            assert local_increases == (7 if plan == "combined" else 0)
-            passes[f"{case}_{plan}"] = successes
-    assert len(production) == 32
-    report = analyze_strategies(analysis, tmp_path / "decision_report.json")
-    results = json.loads(report.read_text(encoding="utf-8"))["strategies"]
-    assert {s["name"]: s["decisions"]["all_targets"]["attained"] for s in results} == passes
-    assert passes["omitted_combined"] > passes["small_combined"] > passes["large_combined"]
-
-
-def test_annual_export_and_animal_displacement(report):
-    """Compare absolute scales and both signs of animal displacement.
+def test_annual_export_and_transfer(report):
+    """Check background totals and the change due to the managed crop area.
 
     Parameters
     ----------
@@ -1070,26 +694,18 @@ def test_annual_export_and_animal_displacement(report):
         Checked experiment outputs.
     """
     rows = pd.read_csv(report / "source_balance.csv")
-    assert len(rows) == 15 and rows.residual_kg_yr.abs().max() < 1e-5
+    assert len(rows) == 9 and rows.residual_kg_yr.abs().max() < 1e-5
     totals = rows.pivot(index=["formulation", "case"], columns="pollutant", values="model_kg_yr")
     for key, expected in {
         ("statistical", "background"): [1230758.98, 63999.47, 12307589.83],
         ("statistical", "managed_surface"): [1244756.62, 65581.02, 12307589.83],
-        ("statistical", "illustrative_animals"): [1231040.44, 64071.66, 12307564.83],
         ("plet_rusle", "background"): [960372.15, 259125.05, 362312313.16],
-        ("plet_rusle", "illustrative_animals"): [960654.22, 259196.86, 362311580.04],
     }.items():
         np.testing.assert_allclose(totals.loc[key, ["TN", "TP", "TSS"]], expected, rtol=0, atol=.05)
-    animals = pd.read_csv(report / "animal_balance.csv")
-    assert len(animals) == 8 and animals.direct_limited.all()
-    assert animals.closure_error_kg_yr.abs().max() < 1e-8
-    np.testing.assert_allclose(animals.produced_kg_yr, animals.offsite_kg_yr + animals.handling_loss_kg_yr
-                               + animals.applied_kg_yr + animals.uncollected_residual_kg_yr
-                               + animals.direct_runoff_kg_yr)
-    lots = rows[rows.case == "illustrative_animals"]
-    np.testing.assert_allclose(lots.background_kg_yr - lots.displaced_kg_yr
-                               + lots.feedlot_kg_yr + lots.manure_field_kg_yr, lots.model_kg_yr)
-    assert lots.loc[lots.pollutant == "TSS", "displaced_kg_yr"].min() == pytest.approx(25.)
+    np.testing.assert_allclose(rows.background_kg_yr + rows.management_change_kg_yr, rows.model_kg_yr)
+    assert rows.loc[rows.case == "background", "management_change_kg_yr"].eq(0).all()
+    shift = rows.loc[rows.case == "managed_surface"].set_index("pollutant").management_change_kg_yr
+    np.testing.assert_allclose(shift[["TN", "TP", "TSS"]], [13997.64, 1581.55, 0.], rtol=0, atol=.01)
 
 
 def test_class_and_subwatershed_mass(report):
@@ -1296,54 +912,6 @@ def test_rain_pair_search_rejects_invalid_or_incompatible_inputs():
         rain_pairs(1100., 0., 15.)
     with pytest.raises(ValueError, match="No compatible"):
         rain_pairs(1100., 150., 100.)
-
-
-def test_feedlot_runoff_in_millimetres():
-    """At event rainfall equal to storage, half the event becomes runoff."""
-    storage_mm = 25400 / 91 - 254
-    annual_mm = storage_mm * 60 / .9
-    assert _feedlot_runoff({"paved_pct": 0}, {}, annual_mm) == pytest.approx(30 * storage_mm)
-
-
-def test_application_and_export_are_nested(monkeypatch):
-    """Keep uncollected mass separate and count only field release as a source.
-
-    Parameters
-    ----------
-    monkeypatch : pytest.MonkeyPatch
-        Replace fixed control inputs with one synthetic cohort.
-    """
-    # One 1000 kg animal excretes 1 kg N and 0.2 kg P per day.
-    cohort = pd.DataFrame([dict(species="test", count=1., factor_tn=1., factor_tp=1.)], index=["a"])
-    management = pd.DataFrame([dict(collection_fraction=.8, export_fraction=.5,
-                                    n_retention_fraction=.5, p_retention_fraction=1.,
-                                    tn_surface_export_fraction=.1, tp_surface_export_fraction=.1)],
-                              index=["a"])
-    factors = pd.DataFrame([dict(representative_mass_kg=1000., tn_kg_1000kg_day=1.,
-                                 tp_kg_1000kg_day=.2)], index=["test"])
-    monkeypatch.setitem(animal_budget.__globals__, "_reference", lambda _: (cohort, management, factors, 0.))
-    op = dict(afo_id="a", pid="4", feedlot_area_ha=.1, paved_pct=10)
-    field = dict(afo_id="a", host_pid="4", receiving_pid="4", eligible_area_ha=.9,
-                 runoff_adjusted_export=False, tn_applied_kg=73., tp_applied_kg=29.2,
-                 tn_exported_kg=7.3, tp_exported_kg=2.92)
-    budget = dict(afo_id="a", receiver_count=1, tn_produced_kg=365., tp_produced_kg=73.,
-                  tn_collected_kg=292., tp_collected_kg=58.4, tn_offsite_kg=146., tp_offsite_kg=29.2,
-                  tn_handling_loss_kg=73., tp_handling_loss_kg=0., tn_applied_kg=73., tp_applied_kg=29.2,
-                  tn_exported_kg=7.3, tp_exported_kg=2.92, tn_direct_demand_kg=0., tp_direct_demand_kg=0.,
-                  tn_direct_runoff_kg=0., tp_direct_runoff_kg=0., tn_uncollected_residual_kg=73.,
-                  tp_uncollected_residual_kg=14.6)
-    components = [dict(pid="4", pollutant=pol, baseline_direct_feedlot_surface_kg_yr=0.,
-                       baseline_manure_field_surface_kg_yr=mass) for pol, mass in (("TN", 7.3), ("TP", 2.92))]
-    tables = dict(afo_load_components=components, afo_mass_ledger=[field], afo_operation_budgets=[budget])
-    result = animal_budget(tables, [op], {"4": 1.})
-    assert result.source_kg_yr.tolist() == pytest.approx([7.3, 2.92])
-    assert result.closure_error_kg_yr.abs().max() < 1e-8
-    assert not result.direct_limited.any()
-    with pytest.raises(ValueError, match="area mismatch"):
-        animal_budget(tables, [op], {"4": .9})
-    components[0]["baseline_manure_field_surface_kg_yr"] *= 2
-    with pytest.raises(ValueError, match="manure_field mismatch"):
-        animal_budget(tables, [op])
 
 
 def test_matched_balance_inputs(tmp_path):

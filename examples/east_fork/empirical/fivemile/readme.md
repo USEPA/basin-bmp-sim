@@ -230,6 +230,9 @@ The monitoring parcel file matched SHA-256
 
 The parent parcel file matched SHA-256
 `953189e8427a4b6d7645a5d99bcbe101d79292962bbec3df77bf851af658c0ac`.
+The current package labels the two fixed field exclusions in its metadata.
+Its SHA-256 is `31e1922267b4839ba73d41b4a5d82268b2945e8cc3d062356e480a3ba60ccd46`.
+The parcel geometries and eligibility rows are unchanged.
 The October 2026 report matched SHA-256
 `9491ee3af5e4b744192cccb9ddb738baa96cf7f472bc9ad3cc3701dd3b95ab3a`.
 Use `outputs/east_fork/empirical/price/runs/uniform_budget_<cps>/stream.sqlite` from the rerun for

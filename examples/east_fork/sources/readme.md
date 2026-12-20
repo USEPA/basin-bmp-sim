@@ -15,15 +15,15 @@ additional evidence on contributing sources and transport.
 ## Run the comparison
 
 After [installation](../../../readme.md#install), run any of the
-[five source studies](../science/sources/readme.md) directly from the repository
-root. This example evaluates the statistical background without operations.
+[three source studies](../science/sources/readme.md) directly from the repository
+root. This example evaluates the statistical background.
 
 ```bash
-basin-bmp-run examples/east_fork/livestock/study_stat.yaml outputs/source_stat
-basin-bmp-report --diagnostics outputs/source_stat
+basin-bmp-run examples/east_fork/science/sources/study_stat.yaml outputs/east_fork/science_sources_study_stat
+basin-bmp-report --diagnostics outputs/east_fork/science_sources_study_stat
 ```
 
-For an independent reconstruction of all five source budgets, run the
+For an independent reconstruction of all three source budgets, run the
 [offline source checks](../tests/test_sources.py). Allow several minutes.
 
 ```bash
@@ -31,36 +31,34 @@ python -m pytest examples/east_fork/tests/test_sources.py
 ```
 
 The tests run each published study through the framework and reconstruct
-the water, rainfall, sediment and livestock balances from the detailed
+the water, rainfall, sediment and nutrient balances from the detailed
 records. The tables discussed below are test artifacts. See the
 [workflow guide](../research/workflows.md#sources-matched-inventories-and-delivery)
-for how to keep them. Start with `source_balance.csv` for all five cases.
+for how to keep them. Start with `source_balance.csv` for all three cases.
 Use `land_classes.csv` for differences between land classes and
 `managed_comparison.csv` for the managed surface sensitivities.
 
-The four watershed controls retain their [original inputs](../evidence/baseline_files.csv).
+The [input manifest](../evidence/baseline_files.csv) identifies the four watershed controls.
 The warning about assignments below 75% flags parcels crossing divides.
 Review them with the [landscape check](../landscape/readme.md).
 
 Each source study uses an empty intervention
 inventory, evaluation base seed 1234 and fixed deterministic inputs.
-The framework assigns the evaluation seed for each retained record. The two
-animal-free backgrounds retain the original land under the teaching lots.
-The other three cases change one assumption at a time.
+The framework assigns the evaluation seed for each retained record.
+The two background runs use the full area of every parcel. The managed
+run changes only the statistical surface nutrient rates in the mapped
+Fivemile crop area.
 
 | Formulation and case | TN, kg/yr | TP, kg/yr | TSS, kg/yr |
 |---|---:|---:|---:|
 | Statistical background | 1,230,759 | 63,999 | 12,307,590 |
 | Statistical with managed surface transfer | 1,244,757 | 65,581 | 12,307,590 |
-| Statistical with illustrative animals | 1,231,040 | 64,072 | 12,307,565 |
 | PLET/RUSLE background | 960,372 | 259,125 | 362,312,313 |
-| PLET/RUSLE with illustrative animals | 960,654 | 259,197 | 362,311,580 |
 
 Use these rounded values for reproducibility checks. The full
 `source_balance.csv` compares the reconstructed and evaluated masses.
-For each pollutant, start with background, subtract the background displaced
-by feedlots, add direct runoff and manure-field release, and include the
-signed management difference only for the transfer case. New treatment,
+For each pollutant, start with the background load and add the signed
+management difference only for the transfer case. New treatment,
 new releases from treatment and downstream losses are all zero by design.
 Each initial and final parcel mass and the endpoint must agree within
 `1e-7 + 1e-10 × |expected|` in the recorded units. This tolerance concerns
@@ -123,9 +121,9 @@ watershed. `managed_comparison.csv` shows the four independent substitutions
 by arithmetic. The [managed study](../science/sources/study_managed.yaml)
 runs the pooled substitution using the [prepared statistical
 formulation](../data/sources/formulation_managed.yaml). The package uses
-explicit pathways and excludes illustrative animal operations. Treat this
-as a baseline sensitivity only. Existing management would need to be
-reconciled with eligibility before using the package for new placements.
+explicit pathways. Treat this as a baseline sensitivity only. Reconcile
+existing management with eligibility before using the package for new
+placements.
 
 The uniform rates still apply outside this narrow transfer. No field-level
 tile inventory supports a subdivision of the two subsurface pathways.
@@ -226,26 +224,17 @@ Area columns repeat by pollutant. Sum them for one pollutant at a time.
 
 ## D14 and D15 · Animal operations and missing sources
 
-The [operation check](../tests/test_sources.py)
-reconstructs the [mass-based method](../../../docs/bundled_models/animal_feeding_operations.md)
-with 365 days in the two fixed teaching cohorts. Both operations reach
-the uncollected nutrient supply limit. Production equals offsite export,
-handling loss, application, direct release and uncollected residual.
-Field export is a subset of application. Only direct release and the
-exported portion of land application enter the water-quality budget.
-The two 0.05 ha lots displace their host background. This explains the
-25 kg/yr decline in statistical TSS when the teaching operations are added.
+The [livestock experiments](../livestock/readme.md) evaluate conditional
+management scenarios separately. These three background studies include
+no explicit animal sources. A field rate can already reflect manure
+application. To combine the estimates, first establish the contributing
+lot area, existing management and receiving fields. Reconcile any
+overlap with the background rates and count only the exported fraction
+of applied manure in water losses.
 
-In `animal_balance.csv`, receiving parcel 3 serves both operations.
-The second operation also uses parcel 4 in the statistical control and
-parcel 14 in PLET/RUSLE at the chosen seed. Aggregate nutrient release
-before displacement agrees, but a particular parcel's exposure can differ.
-The operations illustrate the accounting. Animal numbers and manure
-destinations still require local evidence.
-
-The [source inventory](source_scope.csv) distinguishes modeled sources,
-teaching assumptions and unmeasured terms. The 80,226.89 ha beyond the
-modeled parcels, real livestock, wastewater discharges, failing septic
+The [source inventory](source_scope.csv) distinguishes modeled sources
+from unresolved contributions. The 80,226.89 ha beyond the modeled
+parcels, local livestock loads, wastewater discharges, failing septic
 systems, channel erosion and reservoir processes remain unresolved. Missing
 terms have no assigned zero load. See [Ohio EPA's preliminary modeling
 report](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/tmdl/EastForkLMR_PMR_Final.pdf)

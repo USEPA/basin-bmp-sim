@@ -1,4 +1,0 @@
-species,parameter,value,mean,sd,units,source
-Beef,representative_mass_kg,340.1942775,,,kg,OSU Extension Bulletin 604 Table 1 high energy 750 lb
-Beef,tn_kg_1000kg_day,0.5066666666666667,,,kg/1000kg/day,OSU Extension Bulletin 604 Table 1 high energy 750 lb N
-Beef,tp_kg_1000kg_day,0.08151382823871907,,,kg/1000kg/day,OSU Extension Bulletin 604 Table 1 high energy 750 lb elemental P calculated as P2O5 / 2.29

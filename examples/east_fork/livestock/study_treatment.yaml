@@ -1,8 +1,8 @@
 schema_version: 1
-evaluation: ../data/livestock/evaluation_treatment.yaml
+evaluation: ../data/livestock/evaluation_exposure.yaml
 strategies:
-  - {name: untreated, strategy: ../data/livestock/untreated.yaml}
-  - {name: facilities, strategy: ../data/livestock/facilities.yaml}
+  - {name: current, strategy: ../data/livestock/current.yaml}
+  - {name: storage, strategy: ../data/livestock/storage.yaml}
   - {name: fields, strategy: ../data/livestock/fields.yaml}
   - {name: combined, strategy: ../data/livestock/combined.yaml}
 execution:
@@ -10,3 +10,7 @@ execution:
   workers: 1
 analysis:
   analysis_mode: records
+plots:
+  metric: TP_export
+  location: total
+  kinds: [distribution]

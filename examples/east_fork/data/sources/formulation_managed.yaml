@@ -12,7 +12,6 @@ cps:
 - 590
 - 412
 - 656
-- 313
 load_generation:
   mode: statistical
 bmp_fail_rate: 0.0

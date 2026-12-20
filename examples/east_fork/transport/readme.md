@@ -76,9 +76,8 @@ reproducibility example, too small for inference about farmer choices.
 Use the saved `inventories.json` for identity. Prices are carried along
 without imposing a budget or drawing an economic conclusion.
 
-Use deterministic science, base seed 1234, no failure and no illustrative
-animal operations. This isolates pathway effects from changes in manure
-destinations. The statistical baseline rates describe annual field export
+Use deterministic science, base seed 1234, no failure and only parcel
+background loads. The statistical baseline rates describe annual field export
 under assumed starting management. Actual antecedent practices remain
 unknown. Use the [source comparison](../sources/readme.md) before transferring
 a managed baseline or crediting an additional BMP.

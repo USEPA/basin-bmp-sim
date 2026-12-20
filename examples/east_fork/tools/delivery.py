@@ -142,8 +142,7 @@ def prepare_transfer(folder, pieces, rates, pooled):
     for asset in ("domain.gpkg", "outlets.gpkg", "parcels.gpkg", "bmp_efficiency.csv"):
         shutil.copyfile(STAT / asset, folder / asset)
     config = yaml.safe_load((STAT / "formulation.yaml").read_text(encoding="utf-8"))
-    for name in ("animal_operations", "manure_loading", "feedlot_bmp_cps", "pollutant_load_rate_pathway_fractions"):
-        del config[name]
+    del config["pollutant_load_rate_pathway_fractions"]
     (folder / "formulation.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
     rows = [(None, pol, path, float(value), "D11 control rate")
             for pol, values in rates.iterrows() for path, value in values.items()]

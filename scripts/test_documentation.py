@@ -117,11 +117,9 @@ def test_example_configuration_is_documented_and_valid(path):
     cfg = normalize_config(read_config(path))
     resolve_config_paths(cfg, path)
     validate_config(cfg)
-    assert cfg["manure_loading"]["method"] == "mass_based"
-    assert cfg["feedlot_bmp_cps"] == [313]
-    assert Path(cfg["manure_loading"]["excretion_factors"]).is_file()
-    for key in ("domain", "parcels", "outlets", "huc_parameters", "bmp_efficiency",
-                "animal_operations"):
+    assert not cfg.get("animal_operations") and not cfg.get("feedlot_bmp_cps")
+    assert not cfg.get("manure_loading") and 313 not in cfg["cps"]
+    for key in ("domain", "parcels", "outlets", "huc_parameters", "bmp_efficiency"):
         if cfg.get(key):
             assert Path(cfg[key]).is_file(), f"{path.name}: {key}"
 
@@ -216,10 +214,10 @@ def test_canonical_east_fork_studies(tmp_path):
         cfg = normalize_config(read_config(p))
         resolve_config_paths(cfg, p)
         _, _, plan, assets, _ = prepare_study(p.parent / 'study.yaml', (tmp_path / p.parent.parent.name / p.parent.name).resolve())
-        assert Path(cfg['animal_operations']) in assets.values()
-        assert Path(cfg['manure_loading']['excretion_factors']) in assets.values()
+        assert "evaluation:animal_operations" not in assets
+        assert "evaluation:manure_loading.excretion_factors" not in assets
         ev = yaml.safe_load((p.parent / 'evaluation.yaml').read_text())
-        assert ev['parameters']['feedlot_practice_codes'] == [313]
+        assert ev['parameters']['feedlot_practice_codes'] == []
         if p.parent.name == 'deterministic':
             assert ev['experiment']['parameter_sets'] == ev['experiment']['replicates'] == 1
             assert cfg['bmp_fail_rate'] == 0
@@ -248,16 +246,12 @@ def test_east_fork_parameterization_is_portable(path, tmp_path):
     cfg = normalize_config(read_config(model))
     resolve_config_paths(cfg, model)
     validate_config(cfg)
-    for key in ("domain", "parcels", "outlets", "huc_parameters", "bmp_efficiency",
-                "animal_operations"):
+    for key in ("domain", "parcels", "outlets", "huc_parameters", "bmp_efficiency"):
         if cfg.get(key):
             asset = Path(cfg[key]).resolve(strict=True)
             assert asset.is_relative_to(local), key
-    excretion = Path(cfg["manure_loading"]["excretion_factors"]).resolve(strict=True)
-    assert excretion.is_relative_to(local)
     _, _, plan, assets, _ = prepare_study(local / "study.yaml", tmp_path / "output")
     assert all(asset.is_relative_to(local) for asset in assets.values())
-    for key in ("domain", "parcels", "outlets", "animal_operations"):
+    for key in ("domain", "parcels", "outlets"):
         assert assets[f"evaluation:{key}"] == Path(cfg[key])
-    assert assets["evaluation:manure_loading.excretion_factors"] == excretion
     assert (local / "reference/BMP Efficiency References Doc 082023.pdf").is_file()

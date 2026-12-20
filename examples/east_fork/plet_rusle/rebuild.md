@@ -26,7 +26,7 @@ Entries are TN / TP in mg/L. The new pairs give both deterministic inputs and st
 | Forest | 28 | 0.11 / 0.009 | 2.42 / 0.21 | 0.11 / 0.009 |
 | Urban | 24 | 1.50 / 0.063 | Nine category calculations | 1.50 / 0.063 |
 
-Table 7 supplies the nonurban runoff concentrations and Table 7a supplies groundwater. All 18 HUCs report zero manure months on cropland and pasture. The example accounts for AFO manure separately. The 2,539 nonurban parcels use RUSLE for sediment production. Their zero surface TSS concentration placeholders do not suppress RUSLE. No parcel uses the workbook's undefined `user_defined` curve numbers.
+Table 7 supplies the nonurban runoff concentrations and Table 7a supplies groundwater. All 18 HUCs report zero manure months on cropland and pasture. The watershed controls add no explicit animal sources. The [livestock studies](../livestock/readme.md) use a separate accounting boundary. The 2,539 nonurban parcels use RUSLE for sediment production. Their zero surface TSS concentration placeholders do not suppress RUSLE. No parcel uses the workbook's undefined `user_defined` curve numbers.
 
 All 24 urban parcels use soil group B. Their nine categories per HUC combine the workbook land-use shares, curve numbers, impervious fractions and event mean concentrations. Runoff is calculated separately in each category. Groundwater uses the pervious fraction of 0.4565. The urban calculation excludes the generic RUSLE fallback. This changes deterministic urban background TSS from 9,273,677.49 to 86,126.73 kg/yr at unit delivery. The [integration checks](../../../scripts/test_water_quality_integration.py) independently compute the category loads.
 

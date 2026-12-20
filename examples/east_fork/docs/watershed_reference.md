@@ -8,7 +8,7 @@ Use the deterministic statistical study to check installation and compare two co
 
 The two PLET/RUSLE configurations exclude CPS 412. The earlier 35 ft grass buffer efficiencies described overland flow, while the CPS 412 costs described waterway construction. The [original buffer fractions and ranges](../plet_rusle/reference/grass_buffer_efficiencies.csv) remain available for review without a CPS assignment. To model either practice, supply matching design assumptions, eligibility, costs and removal rates. See [practice definitions and evidence](../../../docs/bundled_models/bmp_simulation.md#grassed-waterways-and-filter-strips).
 
-**What the outlet numbers cover.** All four studies model 2,563 parcels covering 38.03% of the domain. The export and TN reduction targets below refer to these modeled sources plus illustrative animal operations. Use the [matched source balance](../delivery.md) to separate the effects of loading, treatment and sediment delivery.
+**What the outlet numbers cover.** All four studies model 2,563 parcels covering 38.03% of the domain. The export and TN reduction targets below refer to background loads on those parcels. Use the [matched source balance](../delivery.md) to separate the effects of loading, treatment and sediment delivery.
 
 See [scientific verification](../research/verification.md) for matched field comparisons,
 independent calculations and Monte Carlo uncertainty in target attainment.
@@ -93,8 +93,8 @@ basin-bmp-run local_studies/east_fork_diagnostics/study.yaml outputs/east_fork_d
 basin-bmp-report outputs/east_fork_diagnostics --diagnostics
 ```
 
-The report's `diagnostics/index.json` identifies CSV tables for parcel loads,
-BMP effects and AFO accounting, with inventory, parameter-set and replicate
+The report's `diagnostics/index.json` identifies CSV tables for parcel loads
+and BMP effects, with inventory, parameter-set and replicate
 identifiers on every row. The retained evaluation also includes actual modeled
 outlet values after each original-order BMP. These paths describe the model's
 serial response; a reordered plan or arbitrary subset still requires another
@@ -107,9 +107,9 @@ summary report, so choose retained detail to match the planned analysis.
 
 Each parameterization directory contains its own inputs. `study.yaml` defines the management alternatives and analysis, `evaluation.yaml` defines the experiment and metrics, and `formulation.yaml` selects the model settings and scientific data. The deterministic statistical study references reusable strategies under `strategies/`. The other studies write each strategy's settings directly in `study.yaml`, with shared physical inputs under `strategy_defaults`. When copying a study, include the local GeoPackages, CSVs and reference files. See the [configuration guide](../../../docs/bundled_models/input_output_reference.md) and [GIS workflow](../../../docs/standalone_generation.md).
 
-All four studies include mass-based loading from illustrative animal feeding operations (AFOs). The animal populations and feedlot efficiencies are fixed. The statistical calculations assume their background loads exclude these added sources. The study strategies place field practices. To study a feedlot intervention (CPS 313), specify eligible AFO features and supply the facility cost if the comparison uses cost objectives. See the [AFO input metadata](../../../docs/bundled_models/animal_feeding_operations.md) and [feedlot evaluation guide](../../../docs/bundled_models/annual_execution.md#animal-feeding-operations-and-features).
+All four studies place field practices and omit explicit livestock sources. The [livestock studies](../livestock/readme.md) examine manure management separately. Before adding an operation to a watershed formulation, verify its host and receiving land, account for any manure already represented in background rates and check for displaced field area. See the [animal inputs](../../../docs/bundled_models/animal_feeding_operations.md) and [facility evaluation guide](../../../docs/bundled_models/annual_execution.md#animal-feeding-operations-and-features).
 
-The four `formulation.yaml` files contain scientific settings only. Inventory design, selection and costs belong in the strategy inputs; execution and retention belong in the study. PLET/RUSLE also includes an alternative concentration-increment input under `plet_rusle/reference/`; see [alternative AFO configuration](../../../docs/bundled_models/animal_feeding_operations.md#bundled-examples-and-inspection).
+The four `formulation.yaml` files contain scientific settings only. Strategy inputs specify inventory design, selection and costs. The study sets execution and retention.
 
 Run `python -m pytest scripts` to check the example data, eligibility, pathway splits, transport comparison and documentation. It also exercises generated and saved inventory sources through the common database workflow.
 
@@ -117,11 +117,11 @@ Run `python -m pytest scripts` to check the example data, eligibility, pathway s
 
 **Spatial scope and eligibility.** After projection and clipping, 2,563 parcel sources occupy 49,230.36 ha of the 129,457.25 ha domain (38.03%). Their summed and union areas agree. Keep the remaining area outside the modeled source budget. Extrapolation would require evidence about the omitted sources and spatially matched observations.
 
-The [eligibility tables](../eligibility.md) allow field practices on 2,433 crop-dominant hosts. The 76 pasture, 28 forest, 24 urban and two simulated feedlot hosts remain in the source and drainage network. The assumed full treated area on each eligible host can exceed actual crop area because the retained classification lacks within-parcel fractions. Regenerate inventories after any eligibility change.
+The [eligibility tables](../eligibility.md) allow field practices on 2,433 crop-dominant hosts. The 76 pasture, 28 forest, 24 urban and two excluded cropland hosts remain in the source and drainage network. The assumed full treated area on each eligible host can exceed actual crop area because the retained classification lacks within-parcel fractions. Regenerate inventories after any eligibility change.
 
 **Statistical pathways.** Each parcel and pollutant has one aggregate background draw. The [pathway inputs](../statistical/pathways.md) allocate TN and TP to surface, shallow and deep subsurface flow in proportions of 30%, 40% and 30%. TSS uses surface flow alone. The new split preserves the total background sediment load and changes the mass exposed to surface treatment.
 
-**Fixed and stochastic assumptions.** The statistical background rates below come from `input_pollutant_load_rate` in the respective `parcels.gpkg` files, before AFO additions. The fixed values equal the stochastic medians, while the right-skewed distributions have larger means.
+**Fixed and stochastic assumptions.** The statistical background rates below come from `input_pollutant_load_rate` in the respective `parcels.gpkg` files. The fixed values equal the stochastic medians, while the right-skewed distributions have larger means.
 
 | Pollutant | Fixed rate / stochastic median (kg/ha/yr) | Stochastic mean (kg/ha/yr) |
 |---|---:|---:|

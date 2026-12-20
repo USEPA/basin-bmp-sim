@@ -1,0 +1,15 @@
+schema_version: 1
+evaluation: ../data/livestock/evaluation_exposure.yaml
+strategies:
+  - {name: headwaters, strategy: ../data/livestock/headwaters.yaml}
+  - {name: cloverlick, strategy: ../data/livestock/cloverlick.yaml}
+  - {name: backbone, strategy: ../data/livestock/backbone.yaml}
+execution:
+  retention: detailed
+  workers: 1
+analysis:
+  analysis_mode: records
+plots:
+  metric: TP_export
+  location: total
+  kinds: [distribution]

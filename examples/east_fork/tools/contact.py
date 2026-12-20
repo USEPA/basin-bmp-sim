@@ -588,10 +588,8 @@ def east_fork_network():
             "SELECT pid FROM field_eligibility_cover WHERE cps=340")}
         fivemile = {pid for pid, in db.execute(
             "SELECT pid FROM parcel_huc WHERE huc_id=? AND abs(area_fraction-1)<1e-9", (FIVEMILE,))}
-    animals = STAT / "animal_operations.gpkg"
-    with closing(sqlite3.connect(animals.as_uri() + "?mode=ro", uri=True)) as db:
-        afo = {pid for pid, in db.execute(
-            "SELECT pid FROM afo_operations UNION SELECT pid FROM afo_manure_fields")}
+    if read_config(STAT / "formulation.yaml").get("animal_operations"):
+        raise ValueError("The Fivemile control must exclude AFO sources")
 
     # Filtering by HUC or eligibility first could hide a contributing branch.
     ids = parcels.pid.astype(str).tolist()
@@ -605,8 +603,8 @@ def east_fork_network():
     if edges != {1322: "1341", 1341: "1365", 1348: "1365", 1358: "1374",
                  host: "1374", 1367: "1374", report: "1389"}:
         raise ValueError("Fivemile contributing network changed in the East Fork control")
-    if not selected <= (eligible & fivemile) - afo:
-        raise ValueError("Expected only crop-dominant Fivemile parcels without AFO assignments")
+    if not selected <= eligible & fivemile:
+        raise ValueError("Expected only crop-dominant Fivemile parcels")
 
     land = parcels.loc[parcels.pid.isin(selected), ["pid", "geometry"]].to_crs(CRS)
     land = land.sort_values("pid").reset_index(drop=True)

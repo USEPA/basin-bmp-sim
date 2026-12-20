@@ -36,7 +36,7 @@ independent validation. Contouring and rye already enter the measurements.
 The [group B configuration](../cases/group_b.yaml) points to
 [group_b.gpkg](group_b.gpkg) and preserves the original file. Run it alongside
 [the managed source study](../../science/sources/readme.md). Compare baseline mass at outlet 1 with the pooled run and
-[the unmodified statistical background](../../livestock/study_stat.yaml).
+[the unmodified statistical background](../../science/sources/study_stat.yaml).
 There are no placements. Each run has equal baseline and scenario.
 The contrast across runs is a change of source assumptions.
 

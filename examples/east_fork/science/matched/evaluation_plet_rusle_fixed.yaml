@@ -4,7 +4,7 @@ evaluation_base_seed: 901
 input_files:
   model_config: ../../plet_rusle/deterministic/formulation.yaml
 parameters:
-  feedlot_practice_codes: [313]
+  feedlot_practice_codes: []
   bmp_fail_rate: 0.0
 diagnostics: true
 experiment:

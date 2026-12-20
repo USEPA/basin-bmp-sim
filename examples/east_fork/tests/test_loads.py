@@ -350,8 +350,7 @@ def test_background_partition_preserves_nutrients_and_total_sediment(mode):
     prepared = PreparedAnnualInputs.from_loaded(cfg, data, log)
     assert len(prepared.parcel_ids) == 2563
     assert prepared.pollutant_load_rate_is_aggregate
-    # Isolate the statistical background. Direct and manure loads have separate pathways.
-    prepared = replace(prepared, afo_inputs=None, feedlot_bmp_cps=())
+    assert prepared.afo_inputs is None and not prepared.feedlot_bmp_cps
     shared = {"surface": .3, "shallow subsurface": .4, "deep subsurface": .3}
     assert prepared.pollutant_load_rate_pathway_fractions == {
         "TN": shared, "TP": shared, "TSS": dict.fromkeys(shared, 0.) | {"surface": 1.},

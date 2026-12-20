@@ -5,9 +5,8 @@ factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
 input_files:
   model_config: ../statistical/stochastic/formulation.yaml
 parameters:
-  feedlot_practice_codes:
-  - 313
-# Outlet 1 covers 2,563 modeled parcel sources (38.03% of domain area) plus AFOs.
+  feedlot_practice_codes: []
+# Outlet 1 covers 2,563 modeled parcel sources (38.03% of domain area).
 metrics:
 - name: TN_export
   unit: kg/yr

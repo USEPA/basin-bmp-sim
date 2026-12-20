@@ -15,8 +15,8 @@ assigns all background TSS to surface transport. A subsurface sediment
 case would require evidence for a mechanism such as preferential flow
 into drains and a defensible fraction for that pathway. These percentages
 partition parcel loads before BMP treatment. Delivery from the field to
-the stream and from the stream to the outlet is separate. Feedlot and
-manure sources enter through the animal operation model.
+the stream and from the stream to the outlet is separate. Explicit animal
+sources belong to the [separate livestock studies](../livestock/readme.md).
 
 For a fully treated hectare, the deterministic cover crop TSS efficiencies
 are 60%, 15% and 0% in table order. With the former common split, removal

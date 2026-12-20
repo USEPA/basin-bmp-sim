@@ -1,7 +1,7 @@
 # Optional East Fork workflows
 
-The [four introductory studies](../studies.md), [77 research studies](studies.csv)
-and [20 empirical cases](../empirical/readme.md) run with the installed framework. Use these tools only for new designs, independent checks or
+The [four introductory studies](../studies.md), [76 research studies](studies.csv)
+and [9 empirical cases](../empirical/readme.md) run with the installed framework. Use these tools only for new designs, independent checks or
 comparisons that span multiple studies. Work at the repository root after
 installation. The commands write inputs or inspect verified results.
 Use `basin-bmp-run` for each simulation and `basin-bmp-report` for standard
@@ -55,16 +55,17 @@ python -m examples.east_fork.tools.cases balance outputs/balance --collect
 
 | Group | Design and evidence |
 |---|---|
-| `balance` | All six studies reuse the same first 20-placement inventory. The 18 rows in `source_balance.csv` separate gross erosion, delivered erosion, animal sources and treatment. Only PLET sheet and rill erosion receives the HUC adjustment. |
+| `balance` | All six studies reuse the same first 20-placement inventory. The 18 rows in `source_balance.csv` separate gross erosion, delivered erosion, background loading and treatment. Only PLET sheet and rill erosion receives the HUC adjustment. |
 | `matched` | Six studies share three saved ensembles with identical host order. The default 24 draws give 432 annual evaluations. Choose `--pairs 1` for the one-draw design or `--replay PATH/TO/inventories.json` for the original plans and booked prices. Run and collect on the same checkout. The prepared evaluations reference that checkout. |
 | `transport` | Ten whole-host and 24 single-pollutant crop studies. The 480 entries in `host_impacts.csv` must reconcile to 48 outlet reductions in `evaluator.csv`. See `tile_comparison.csv` and `harsha.csv` for mixed drainage and bypass. PLET crop values are area allocations of whole-host results. |
 
-For the five untreated source cases, follow the [source study list](../science/sources/readme.md).
-Independent water, livestock, rainfall and HUC decompositions are tested with
+For the three watershed source cases, follow the [source study list](../science/sources/readme.md).
+Independent water, nutrient, rainfall and HUC calculations are tested with
 `python -m pytest examples/east_fork/tests/test_sources.py`. To retain those temporary
 tables for inspection, provide pytest with a **new, unused** `--basetemp` directory
 and inspect its `annual*/sources/` subdirectory. The control still represents 2,563
-parcels over 38.03% of the watershed.
+parcels over 38.03% of the watershed. Run the [livestock studies](../livestock/readme.md)
+separately to examine manure handling, treatment coverage and grazing.
 
 For the four original model substitutions run each `examples/east_fork/science/transport/study_CASE.yaml`
 under a common output directory with subdirectory `CASE`. Pass that directory as a

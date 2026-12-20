@@ -1,103 +1,70 @@
-# Where do livestock BMPs reduce nutrient losses?
+# Where does treatment reduce nitrogen and phosphorus losses?
 
-The same nitrogen and phosphorus can leave a facility in runoff or travel
-to a field in collected manure. A practice that increases collection can
-therefore shift some of the loss to fields. These three studies use the
-packaged annual model to track both routes.
+Under incomplete collection, storage reduces modeled direct runoff.
+Additional collection sends more nutrients to receiving fields. In the
+seeded comparison, storage with recovery lowers total annual TP export
+while increasing receiving-field TP export in all 16 draws. With nutrient
+management added, 9 of 16 draws avoid an increase in both field nutrients.
 
-All operations are synthetic. The [input guide](../data/livestock/readme.md)
-describes the animal and field assumptions. Each study runs independently
-from the repository root after installation. Choose fresh output directories.
+## Run L2, L3 and L4
 
-## AFO-1 to AFO-4 · Compare four programs
+Run each pair from the repository root with a fresh output directory.
 
 ```bash
 basin-bmp-run examples/east_fork/livestock/study_treatment.yaml outputs/east_fork/livestock_treatment
 basin-bmp-report --diagnostics outputs/east_fork/livestock_treatment
-```
-
-The [four evaluations](study_treatment.yaml) use the same two operations.
-Waste storage (CPS 313) treats direct facility runoff. Nutrient management
-(CPS 590) acts on the three receiving fields. We set all other background
-loads to zero so only manure-derived loads receive field treatment credit.
-
-In `report/decision_report.json`, find each program under `strategies`.
-Read `metrics` → `TN_export` or `TP_export` → `1` → `scenario` → `mean`.
-Avoided mass equals baseline minus scenario, the negative of `change.mean`.
-All quantities below are kg/yr under unit delivery.
-
-| Program | TN remaining | TP remaining | TN avoided | TP avoided |
-|---|---:|---:|---:|---:|
-| AFO-1 · `untreated` | 283.96 | 72.33 | 0.00 | 0.00 |
-| AFO-2 · `facilities` | 121.34 | 31.71 | 162.62 | 40.62 |
-| AFO-3 · `fields` | 273.83 | 70.48 | 10.13 | 1.85 |
-| AFO-4 · `combined` | 111.21 | 29.86 | 172.75 | 42.47 |
-
-**Why is AFO-1 higher than the [introductory comparison](readme.md)?**
-The introductory pair measures the net effect of adding two lots to the
-watershed. Their 0.10 ha displaces 2.50 kg TN and 0.13 kg TP of background
-per year. Here we count only direct release and field export. Keep these
-results separate from watershed and Fivemile totals.
-
-## What if storage also increases collection?
-
-```bash
 basin-bmp-run examples/east_fork/livestock/study_recovery.yaml outputs/east_fork/livestock_recovery
 basin-bmp-report --diagnostics outputs/east_fork/livestock_recovery
+basin-bmp-run examples/east_fork/livestock/study_targeting.yaml outputs/east_fork/livestock_targeting
+basin-bmp-report --diagnostics outputs/east_fork/livestock_targeting
 ```
 
-The [recovery study](study_recovery.yaml) reuses all four plans. Each
-installed facility now recovers half the previously uncollected manure,
-raising collection from 80% to 90%. The same fields receive more manure.
+## L2 and L3. Where can storage move the loss?
 
-For `facilities`, direct TN runoff falls from 87.56 to 43.78 kg/yr while
-field export rises from 33.78 to 38.00 kg/yr. The net additional reduction
-is 39.56 kg TN/yr. With recovery, `combined` avoids **213.58 kg TN and
-55.66 kg TP per year**. Adding separate practice benefits would miss the
-effect of field treatment on the extra manure.
+Values are mean annual kg under the [specified sensitivity ranges](../data/livestock/readme.md).
+Read `scenario.mean` for each location under `metrics.TN_export` or
+`metrics.TP_export` in the decision report. The two program pairs share
+animals, weather, receiving areas, handling and response draws. L3 adds
+collection of a fraction of previously uncollected manure to CPS 313.
 
-## AFO-5 · What if the program misses an operation?
+| Study and program | Direct TN | Field TN | Total TN | Direct TP | Field TP | Total TP |
+|---|---:|---:|---:|---:|---:|---:|
+| L2 current | 3,539.64 | 584.04 | 4,123.68 | 762.48 | 103.24 | 865.72 |
+| L2 storage | 1,238.87 | 584.04 | 1,822.91 | 304.99 | 103.24 | 408.23 |
+| L2 fields | 3,539.64 | 419.16 | 3,958.80 | 762.48 | 69.54 | 832.02 |
+| L2 combined | 1,238.87 | 419.16 | 1,658.04 | 304.99 | 69.54 | 374.53 |
+| L3 storage | 1,021.50 | 728.38 | 1,749.88 | 239.39 | 128.60 | 367.99 |
+| L3 combined | 1,021.50 | 527.81 | 1,549.31 | 239.39 | 86.17 | 325.56 |
 
-This comparison varies which sites receive treatment. To see what
-happens when a herd is missing from the source inventory itself, use
-the [separate inventory comparison](inventory.md).
+Rounding affects displayed sums. Check `decisions.all_targets.attained`
+for the number of draws where neither nutrient increases across the
+receiving areas as a group. A regional or field-specific increase can
+still be hidden by an aggregate reduction. These checks use zero change
+as the threshold and carry no regulatory interpretation.
 
-```bash
-basin-bmp-run examples/east_fork/livestock/study_coverage.yaml outputs/east_fork/livestock_coverage
-basin-bmp-report --diagnostics outputs/east_fork/livestock_coverage
-```
+## L4. Where would a single regional program act?
 
-The [coverage study](study_coverage.yaml) includes an additional synthetic
-operation in **every** load calculation. The original four programs still
-have access only to the initial two facilities and three candidate fields.
-Two additional programs expand coverage. Compare programs within this study
-so the underlying animals, management draws and receiver assignments match.
+Apply both practices in one selected HUC12 while keeping all three groups
+in the inventory. Read the negative of `change.mean` at `total`.
 
-| Coverage | Mean TN avoided (kg/yr) | Mean TP avoided (kg/yr) |
+| Region treated | TN avoided (kg/yr) | TP avoided (kg/yr) |
 |---|---:|---:|
-| `combined` · original sites | 188.46 | 43.08 |
-| `combined_three_lots` · add the third facility | 236.23 | 55.09 |
-| `all_sites` · also treat its receiving field | 239.57 | 55.62 |
+| Headwaters | 1,792.07 | 362.80 |
+| Cloverlick | 568.39 | 109.62 |
+| Backbone | 105.18 | 18.77 |
 
-The last field may receive manure from two operations. Its benefit includes
-both sources whenever they share it. Four parameter sets with four repeats
-give 16 evaluations per program. The means illustrate sensitivity to
-incomplete coverage. They cannot estimate the number or impact of missing
-operations in East Fork. Facility costs are unknown, so these comparisons
-make no claim about equal spending or cost effectiveness.
+The large swine reference stock and the assumed exposed area influence
+the Headwaters result. The comparison changes both animal classes and
+program scale. It cannot rank farms or cost effectiveness. The [coverage
+study](inventory.md) tests the complementary programs.
 
-## Check the accounting
+## Check the mass balance
 
-Use `report/diagnostics/index.json` to find each program's tables. Match
-the inventory, parameter set and replicate before summing across operations.
-
-- In `afo_operation_budgets`, add `final_tn_direct_runoff_kg` and
-  `final_tn_exported_kg` across operations. This reproduces scenario TN.
-  Use the corresponding TP columns for phosphorus. Drop the `final_` prefix
-  for baseline. Check that unexplained mass is near zero.
-- Field export is part of the mass applied. Counting both as losses would
-  count the exported mass twice. Use `afo_manure_assignments` for destinations
-  and `afo_manure_bmp_effects` for extra collection where active.
-- Check `report/figures/plot_index.json` in the coverage run for TP distributions.
-  The [source tests](../tests/test_sources.py) check the paired draws and both
-  nutrient balances across all three studies.
+Follow `report/diagnostics/index.json` to the operation budgets and
+assignments. For each draw and nutrient, sum direct runoff and the
+exported part of land application. The sum equals `total`. Applied mass
+is a transfer. Counting it again as an export would double count the
+field loss. Compare the `final_` and starting terms, and use
+`afo_manure_bmp_effects` to inspect added collection. Field treatment
+applies to the updated mass. The [tests](../tests/test_livestock.py)
+check both balances, regional coverage and matched draws.

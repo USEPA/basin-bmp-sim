@@ -8,7 +8,7 @@ effects? A useful comparison also asks whether better information could change
 which plan we would choose.
 
 The four existing studies are **computational controls**. They represent 2,563
-parcels covering 38.03% of the domain plus two illustrative animal operations.
+parcels covering 38.03% of the domain and add no explicit animal sources.
 Outlet 1 collects these sources. A delivered contribution unchanged within a pair
 cancels from its absolute benefit. Whole-river loads and percentages still
 require a complete baseline and a matching endpoint.
@@ -171,8 +171,8 @@ priority polygons and repeat contracts before reconstructing the project.
 ### D08 and D24 · What does a random placement represent?
 
 Of 2,435 parcels classified as predominantly cropland in the 2024 Annual NLCD
-records (S29), the [eligibility rule](../eligibility.md) excludes both simulated
-feedlot hosts. The remaining 2,433 hosts cover 48,017.37 ha. A host can include
+records (S29), the [eligibility rule](../eligibility.md) retains the original
+exclusions of parcels 1 and 3. The remaining 2,433 hosts cover 48,017.37 ha. A host can include
 uncropped land. Its HUC overlap fraction measures drainage geography.
 The [landscape check](../landscape/readme.md) measures the 2024 cultivated
 fraction, tests two narrower crop histories and separates verified new area
@@ -220,8 +220,11 @@ $83.80/ac divided by 0.40468564224 ha/ac, or about $207.07/ha.
 ## D10–D15 · Annual source accounting
 
 The [source comparison](../sources/readme.md) follows the crop screen into
-annual water and nutrient calculations. Compare the two animal-free backgrounds
-first. Use the separate management and animal cases to see what changes.
+annual water and nutrient calculations. Compare the two background models
+first. Test the management adjustment within the statistical model. The
+[livestock studies](../livestock/readme.md) have a separate boundary. Before
+combining budgets, verify how much manure-derived export is already included
+in the background rates and reconcile the areas covered.
 The [source inventory](../sources/source_scope.csv) identifies omissions that
 limit interpretation at the river outlet.
 

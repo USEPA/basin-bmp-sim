@@ -9,9 +9,9 @@ framework and packaged annual model.
 |---|---|---|
 | East Fork | [How much can modeled exports vary?](watershed/readme.md) · 36 | [Which plans meet both nutrient targets within budget?](watershed/uncertainty.md) · 72 |
 | Fivemile Creek | [What does the same payment cap buy?](fivemile/readme.md) · 48 | [Does targeting help locally and across all crops?](monitoring/readme.md) · 64 |
-| Livestock | [How much do animal sources add?](livestock/readme.md) · 1 + 1 | [Treat facility runoff, receiving fields or both?](livestock/treatment.md) · 4 |
+| Livestock | [Full collection](livestock/readme.md) · 32 and [pasture management](data/livestock/pasture/readme.md) · 4 | [Treat facility runoff, receiving fields or both?](livestock/treatment.md) · 64 |
 
-The introductions total 86 evaluations. The three comparisons total 140
+The introductions total 120 evaluations. The three comparisons total 200
 and are included in the research catalog. For the effects of different
 assumptions, see the [empirical findings and cases](empirical/readme.md).
 
@@ -32,17 +32,17 @@ explains how to read the variance breakdown.
 
 **Keep the source areas separate.** The 2,563 East Fork parcels cover
 38.03% of the watershed. Fivemile represents a crop footprint within the
-watershed. Adding the two results would double count sources. The animal
-operations are illustrative. These examples demonstrate a method and
-do not predict monitoring station loads.
+watershed. Adding the two results would double count sources. The [livestock studies](livestock/readme.md)
+use separate East Fork subwatershed and pasture inputs. They estimate
+conditional source exports. Monitoring station delivery remains unresolved.
 
 ## Find a study
 
 | I want to… | Guide | Catalog | Runs |
 |---|---|---|---:|
 | Try the examples | [Commands and expected results](studies.md) | [studies.csv](studies.csv) | 4 |
-| Compare designs, controls and uncertainty | [Research questions](research/readme.md) | [research/studies.csv](research/studies.csv) | 77 |
-| Test alternative inputs against the same designs | [Empirical checks](empirical/readme.md) | [empirical/cases.csv](empirical/cases.csv) | 20 |
+| Compare designs, controls and uncertainty | [Research questions](research/readme.md) | [research/studies.csv](research/studies.csv) | 76 |
+| Test alternative inputs against the same designs | [Empirical checks](empirical/readme.md) | [empirical/cases.csv](empirical/cases.csv) | 9 |
 
 Pass the path in `study` or `configuration` to `basin-bmp-run`. Use the
 corresponding `output` for both commands and any `report_flags` for

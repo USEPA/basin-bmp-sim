@@ -109,8 +109,6 @@ def build(folder, units, prices):
             folder / f"price_{column}.csv", index=False)
 
     cfg = yaml.safe_load((STAT / "formulation.yaml").read_text(encoding="utf-8"))
-    for key in ("animal_operations", "feedlot_bmp_cps", "manure_loading"):
-        del cfg[key]
     cfg["cps"] = list(CODES)
     # Unit exposure makes the signed pathway diagnostics available for all fields.
     cfg["bmp_exposure"] = [

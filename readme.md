@@ -59,7 +59,7 @@ basin-bmp-report outputs/east_fork_smoke
 
 The study evaluates three physical inventories for each of two implementation strategies. The run command performs the scientific calculations and saves their results. The report command analyzes those completed results and creates figures. Open `outputs/east_fork_smoke/report/decision_report.json` for numerical summaries and `outputs/east_fork_smoke/report/figures/plot_index.json` for the figure list.
 
-East Fork exports and targets cover the modeled parcel sources (38.03% of the domain) and illustrative animal operations. See the [source balance and delivery assumptions](examples/east_fork/delivery.md).
+This study reports export from the modeled parcel sources (38.03% of the domain). The [source balance](examples/east_fork/delivery.md) describes that boundary. Separate [livestock studies](examples/east_fork/livestock/readme.md) examine manure handling and pasture management.
 
 This example uses `summary` retention. Before a new run, choose `compact` to preserve individual responses for later target or budget questions, or `detailed` to also preserve every evaluated inventory for another scientific evaluation. See the [retention choices](docs/study_execution.md#source-execution-and-retention) before running a larger experiment. To create another report of a completed study with the same settings, use `basin-bmp-report STUDY_DIR --output-dir NEW_REPORT_DIR` with a new report directory.
 
@@ -77,8 +77,8 @@ See the [configuration guide](docs/study_execution.md#configuration-roles) for h
 ### Explore the East Fork studies
 
 The [four short runs](examples/east_fork/studies.md) demonstrate watershed
-uncertainty, Fivemile Creek enrollment and livestock source accounting in
-86 annual evaluations. For example, compare no-till, cover crops and
+uncertainty, Fivemile Creek enrollment, manure management and grazing in
+120 annual evaluations. For example, compare no-till, cover crops and
 nutrient management under the same $87,990 budget on 309 Fivemile crop units.
 
 ```bash
@@ -117,14 +117,14 @@ The two bundled formulations estimate annual pollutant loads from parcels and at
 - **Statistical formulation:** uses supplied pollutant export rates or their distributions, BMP efficiency assumptions and parcel-to-outlet delivery coefficients.
 - **PLET/RUSLE formulation:** uses annual runoff and infiltration calculations based on the Pollutant Load Estimation Tool (PLET), pollutant concentrations and applicable Revised Universal Soil Loss Equation (RUSLE) erosion calculations.
 
-These implementations demonstrate how the framework can support different scientific representations. Application-specific input preparation and scientific evaluation are needed for their use in a watershed. Their supported parameter settings, stochastic inputs and limitations are documented below. Both run through the same fixed-inventory evaluator. Optional scientific diagnostics retain detailed tables and the actual sequence of modeled BMP effects. Set `diagnostics: true` in the evaluation definition and keep detailed records to inspect parcel loads, BMP effects and animal/manure accounting through the same result-analysis tools. The [East Fork diagnostic walkthrough](examples/east_fork/docs/watershed_reference.md#inspect-scientific-tables-and-actual-ordered-effects) gives a small runnable example.
+These implementations demonstrate how the framework can support different scientific representations. Application-specific input preparation and scientific evaluation are needed for their use in a watershed. Their supported parameter settings, stochastic inputs and limitations are documented below. Both run through the same fixed-inventory evaluator. Optional scientific diagnostics retain detailed tables and the actual sequence of modeled BMP effects. Set `diagnostics: true` in the evaluation definition and keep detailed records to inspect parcel loads, BMP effects and animal/manure accounting through the same result-analysis tools. Use the [watershed walkthrough](examples/east_fork/docs/watershed_reference.md#inspect-scientific-tables-and-actual-ordered-effects) for parcel treatment and the [livestock guide](examples/east_fork/livestock/readme.md) for operation budgets.
 
 | Guide | Scope |
 |---|---|
 | [Annual model formulations](docs/bundled_models/model_overview.md) | Statistical and PLET/RUSLE equations, load generation, runoff, erosion, pathways, delivery and preparation of scientific inputs. |
 | [BMP processes](docs/bundled_models/bmp_simulation.md) | Treatment fractions, efficiency and failure, sequential treatment of remaining loads, wetlands and grassed waterways. |
 | [Configuration and input/output reference](docs/bundled_models/input_output_reference.md) | Formulation YAML, GeoPackage/CSV schemas, units, fixed and stochastic inputs, inheritance and output fields. |
-| [Animal feeding operations](docs/bundled_models/animal_feeding_operations.md) | Concentration-increment and mass-based manure calculations, feedlots, receiving-field selection, source-targeted recovery, costs, input tables and illustrative datasets. |
+| [Animal feeding operations](docs/bundled_models/animal_feeding_operations.md) | Concentration-increment and mass-based manure calculations, feedlots, receiving-field selection, source-targeted recovery, costs, input tables and regional study assumptions. |
 | [Annual evaluation and diagnostics](docs/bundled_models/annual_execution.md) | Fixed-inventory scientific evaluation, ordered BMP effects, detailed diagnostics, random streams, input checks and scientific validation needs. |
 | [Parcel connectivity preparation](docs/bundled_models/create_parcel_down.md) | Preparing immediate downstream relationships from a digital elevation model and checking the resulting parcel network. |
 

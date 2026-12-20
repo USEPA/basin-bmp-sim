@@ -1,0 +1,12 @@
+record,huc12,reported_activity,region,workbook_class,study_role,verification_needed
+EF01,050902021002,Hogs,headwaters,SWINE,regional class,Housing and exposed contributing area
+EF02,050902021202,Cattle,cloverlick,BEEF_CATTLE,regional class,Production class and days on a lot
+EF03,050902021204,Horses,backbone,HORSE,regional class,Turnout and stall waste transfers
+EF04,050902021202,Chickens,cloverlick,CHICKEN,shared class,Poultry type and possible split drainage
+EF05,050902021202,Chickens,cloverlick,CHICKEN,shared class,Production cycles and litter destinations
+EF06,050902021202,Cattle and mixed livestock,cloverlick,BEEF_CATTLE,shared class,Separate additional cohorts and shared receivers
+EF07,050902021201,Mixed pasture including sheep,poplar,,pasture,Grazing area and direct access to water
+EF08,050902021102,Rotational grazing,fivemile,,pasture,Existing rotation and access to water
+EF09,050902021202,Dairy and miniature goats,cloverlick,,withheld,Dairy species and boundary-sensitive location
+EF10,,Cattle,,,unlocated,Verify activity and location independently
+EF11,050902021102,Support activity and pasture animals,fivemile,,pasture,Confirm actual grazing before assuming eligibility

@@ -4,9 +4,9 @@ n_realizations: 1
 max_placements: 3
 deterministic_design: true
 parcel_source:
-  path: parcels.gpkg
+  path: areas.gpkg
   domain_path: ../../statistical/deterministic/domain.gpkg
   downstream_table: parcel_down
-  eligibility_table: receiving_590
+  eligibility_table: all_receivers
 practices:
   - {cps: 590, weight: 1}

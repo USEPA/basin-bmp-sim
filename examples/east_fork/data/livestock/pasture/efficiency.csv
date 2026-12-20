@@ -1,0 +1,13 @@
+cps,BMP Name,pathway,Pollutant,Value,References/Notes
+382,Livestock Exclusion Fencing,Surface,TN,0.20,EPA PLET BMP efficiency references Table 1 pastureland
+382,Livestock Exclusion Fencing,Surface,TP,0.43,EPA PLET BMP efficiency references Table 1 pastureland
+382,Livestock Exclusion Fencing,Surface,TSS,0.64,EPA PLET BMP efficiency references Table 1 pastureland sediment
+382,Livestock Exclusion Fencing,Subsurface,TN,0,No subsurface credit
+382,Livestock Exclusion Fencing,Subsurface,TP,0,No subsurface credit
+382,Livestock Exclusion Fencing,Subsurface,TSS,0,No subsurface credit
+528,Prescribed Grazing,Surface,TN,0.41,EPA PLET BMP efficiency references Table 1 pastureland
+528,Prescribed Grazing,Surface,TP,0.23,EPA PLET BMP efficiency references Table 1 pastureland
+528,Prescribed Grazing,Surface,TSS,0.33,EPA PLET BMP efficiency references Table 1 pastureland sediment
+528,Prescribed Grazing,Subsurface,TN,0,No subsurface credit
+528,Prescribed Grazing,Subsurface,TP,0,No subsurface credit
+528,Prescribed Grazing,Subsurface,TSS,0,No subsurface credit

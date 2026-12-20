@@ -6,9 +6,14 @@ input_files:
 parameters: {feedlot_practice_codes: [313]}
 diagnostics: true
 metrics:
-  - {name: TN_export, unit: kg/yr, spatial_support: outlet, location_ids: ['1'], temporal_support: annual, paired_baseline: true}
-  - {name: TP_export, unit: kg/yr, spatial_support: outlet, location_ids: ['1'], temporal_support: annual, paired_baseline: true}
-  - {name: TSS_export, unit: kg/yr, spatial_support: outlet, location_ids: ['1'], temporal_support: annual, paired_baseline: true}
+  - {name: TN_export, unit: kg/yr, spatial_support: outlet, location_ids: [total, headwaters, cloverlick, backbone, direct, receivers], temporal_support: annual, paired_baseline: true}
+  - {name: TP_export, unit: kg/yr, spatial_support: outlet, location_ids: [total, headwaters, cloverlick, backbone, direct, receivers], temporal_support: annual, paired_baseline: true}
+  - {name: TSS_export, unit: kg/yr, spatial_support: outlet, location_ids: [total, headwaters, cloverlick, backbone, direct, receivers], temporal_support: annual, paired_baseline: true}
 experiment:
-  parameter_sets: 1
-  replicates: 1
+  parameter_sets: 4
+  replicates: 4
+  parameter_draws:
+    response_seed: {classification: epistemic, distribution: seed}
+targets:
+  - {name: field_TN_no_increase, metric: TN_export, location: receivers, quantity: change, operator: '<=', threshold: 0}
+  - {name: field_TP_no_increase, metric: TP_export, location: receivers, quantity: change, operator: '<=', threshold: 0}

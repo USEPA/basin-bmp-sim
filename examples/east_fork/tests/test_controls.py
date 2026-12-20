@@ -249,10 +249,14 @@ def test_east_fork_field_hosts_and_treated_areas(model, mode, tmp_path):
         links = dict(db.execute("SELECT CAST(pid AS TEXT), CAST(pid_down AS TEXT) FROM parcel_down"))
     assert Counter(land.values()) == {"cropland": 2435, "forest": 28, "pastureland": 76, "urban": 24}
     assert len(links) == 2512
-    with closing(sqlite3.connect((folder / "animal_operations.gpkg").as_uri() + "?mode=ro", uri=True)) as db:
-        hosts = {row[0] for row in db.execute("SELECT CAST(pid AS TEXT) FROM afo_operations")}
-    assert hosts == {"1", "3"}
-    eligible = {pid for pid, value in land.items() if value == "cropland"} - hosts
+    # Keep the historical field sample fixed when changing the source budget.
+    assert not (folder / "animal_operations.gpkg").exists()
+    with closing(sqlite3.connect((folder / "parcels.gpkg").as_uri() + "?mode=ro", uri=True)) as db:
+        descriptions = db.execute(
+            "SELECT description FROM gpkg_contents WHERE table_name LIKE 'field_eligibility_%'"
+        ).fetchall()
+        assert descriptions and all("control PIDs 1 and 3" in row[0] for row in descriptions)
+    eligible = {pid for pid, value in land.items() if value == "cropland"} - {"1", "3"}
     assert len(eligible) == 2433
 
     plan = prepare_study(folder / "study.yaml", tmp_path / "proposed")[2]
@@ -396,7 +400,7 @@ def test_published_inputs(tmp_path):
         Synthetic evidence indexes and a tiny input table.
     """
     published = check_inputs()
-    assert len(published) == 69
+    assert len(published) == 64
     assert {"evidence/supplementary_inputs.csv", "evidence/baseline_files.csv",
             "evidence/decision_register.csv", "practices/cost_inputs.csv"} <= published.keys()
     evidence = tmp_path / "evidence"
@@ -485,8 +489,8 @@ def test_run_guide(tmp_path):
     assert [(r["scope"], r["study"], int(r["evaluations"])) for r in primary] == [
         ("watershed", "examples/east_fork/watershed/study.yaml", 36),
         ("fivemile", "examples/east_fork/fivemile/study.yaml", 48),
-        ("livestock", "examples/east_fork/livestock/study_stat.yaml", 1),
-        ("livestock", "examples/east_fork/livestock/study_stat_animals.yaml", 1),
+        ("afo_baseline", "examples/east_fork/livestock/study_baseline.yaml", 32),
+        ("pasture", "examples/east_fork/livestock/study_pasture.yaml", 4),
     ]
     by_study = {r["study"]: r for r in _rows(EXAMPLE / "research/studies.csv")}
     comparisons = [
@@ -494,7 +498,7 @@ def test_run_guide(tmp_path):
         by_study["examples/east_fork/monitoring/study.yaml"],
         by_study["examples/east_fork/livestock/study_treatment.yaml"],
     ]
-    assert [int(r["evaluations"]) for r in comparisons] == [72, 64, 4]
+    assert [int(r["evaluations"]) for r in comparisons] == [72, 64, 64]
 
     # Keep the copyable command pairs in sync with the two catalogs.
     guide = (EXAMPLE / "studies.md").read_text(encoding="utf-8")
@@ -503,9 +507,9 @@ def test_run_guide(tmp_path):
     for row in primary + comparisons:
         _, _, plan, assets, _ = prepare_study(ROOT / row["study"], tmp_path / row["output"])
         assert len(plan["strategies"]) == int(row["strategies"])
-        animals = row["scope"] in {"watershed", "afo_treatment"} or row["study"].endswith("_animals.yaml")
+        animals = row["scope"].startswith("afo_")
         assert ("evaluation:animal_operations" in assets) == animals
-        diagnostics = ["--diagnostics"] if row["scope"] in {"livestock", "afo_treatment"} else []
+        diagnostics = ["--diagnostics"] if animals or row["scope"] == "pasture" else []
         expected.append(["basin-bmp-run", row["study"], row["output"]])
         expected.append(["basin-bmp-report", *diagnostics, row["output"]])
     assert commands == expected
@@ -559,15 +563,17 @@ def test_published_study_index():
     rows = _rows(EXAMPLE / "studies.csv") + _rows(EXAMPLE / "research/studies.csv")
     paths = {ROOT / r["study"] for r in rows}
     assert paths == set(EXAMPLE.rglob("study*.yaml"))
-    assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 81
-    assert sum(r["retention"] == "detailed" for r in rows) == 76
+    assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 80
+    assert sum(r["retention"] == "detailed" for r in rows) == 75
     counts = Counter()
     for row in rows:
         counts[row["scope"]] += _check_catalog_row(row, "study")
     assert counts["fivemile_programs"] == 272 and counts["fivemile_targeting"] == 192
-    assert counts["afo_treatment"] == counts["afo_recovery"] == 4
-    assert counts["afo_coverage"] == 96
-    assert counts["afo_inventory"] == 80
+    assert counts["sources"] == 3
+    assert counts["afo_baseline"] == counts["afo_recovery"] == counts["afo_inventory"] == 32
+    assert counts["afo_treatment"] == counts["afo_coverage"] == 64
+    assert counts["afo_targeting"] == 48
+    assert counts["pasture"] == 4
     assert counts["monitoring"] == 64
     assert counts["watershed_uncertainty"] == 100
     assert counts["attainment"] == 1920
@@ -587,7 +593,7 @@ def test_empirical_case_index(tmp_path):
     rows = _rows(folder / "cases.csv")
     entries = {ROOT / row["configuration"] for row in rows}
     assert entries == set((folder / "cases").rglob("*.yaml"))
-    assert len(entries) == len(rows) == len({r["output"] for r in rows}) == 20
+    assert len(entries) == len(rows) == len({r["output"] for r in rows}) == 9
     total = 0
     for row in rows:
         path = ROOT / row["configuration"]
@@ -595,7 +601,7 @@ def test_empirical_case_index(tmp_path):
         assert Path(row["output"]).is_relative_to("outputs/east_fork/empirical")
         total += _check_catalog_row(row, "configuration")
         prepare_study(path, tmp_path / row["case"])
-    assert total == 965
+    assert total == 761
     for row in _rows(folder / "evidence.csv"):
         assert (folder / row["details"]).is_file(), row["details"]
 

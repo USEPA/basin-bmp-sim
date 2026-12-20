@@ -2,7 +2,7 @@ schema_version: 1
 evaluation_base_seed: 1234
 factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
 input_files:
-  model_config: formulation_plet.yaml
+  model_config: ../../plet_rusle/deterministic/formulation.yaml
 parameters: {feedlot_practice_codes: []}
 diagnostics: true
 metrics:

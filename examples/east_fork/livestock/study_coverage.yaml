@@ -1,13 +1,10 @@
 schema_version: 1
-evaluation: ../data/livestock/evaluation_coverage.yaml
+evaluation: ../data/livestock/evaluation_exposure.yaml
 strategies:
-  - {name: untreated, strategy: ../data/livestock/untreated.yaml}
-  - {name: facilities, strategy: ../data/livestock/facilities.yaml}
-  - {name: fields, strategy: ../data/livestock/fields.yaml}
+  - {name: miss_headwaters, strategy: ../data/livestock/miss_headwaters.yaml}
+  - {name: miss_cloverlick, strategy: ../data/livestock/miss_cloverlick.yaml}
+  - {name: miss_backbone, strategy: ../data/livestock/miss_backbone.yaml}
   - {name: combined, strategy: ../data/livestock/combined.yaml}
-  # Keep all three sources in the baseline. Expand the treated sites in two steps.
-  - {name: combined_three_lots, strategy: ../data/livestock/combined_three_lots.yaml}
-  - {name: all_sites, strategy: ../data/livestock/all_sites.yaml}
 execution:
   retention: detailed
   workers: 1
@@ -15,5 +12,5 @@ analysis:
   analysis_mode: records
 plots:
   metric: TP_export
-  location: '1'
+  location: total
   kinds: [distribution]

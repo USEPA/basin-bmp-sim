@@ -5,16 +5,14 @@ relative paths to the existing deterministic controls. Use a fresh output
 directory for each run.
 
 ```bash
-basin-bmp-run examples/east_fork/science/sources/study_managed.yaml outputs/source_managed
-basin-bmp-report --diagnostics outputs/source_managed
+basin-bmp-run examples/east_fork/science/sources/study_managed.yaml outputs/east_fork/science_sources_study_managed
+basin-bmp-report --diagnostics outputs/east_fork/science_sources_study_managed
 ```
 
 | Study file | Annual formulation | Sources |
 |---|---|---|
-| [study_stat.yaml](../../livestock/study_stat.yaml) | Statistical | Background |
-| [study_stat_animals.yaml](../../livestock/study_stat_animals.yaml) | Statistical | Background plus illustrative operations |
-| [study_plet.yaml](../../livestock/study_plet.yaml) | PLET/RUSLE | Background |
-| [study_plet_animals.yaml](../../livestock/study_plet_animals.yaml) | PLET/RUSLE | Background plus illustrative operations |
+| [study_stat.yaml](study_stat.yaml) | Statistical | Background |
+| [study_plet.yaml](study_plet.yaml) | PLET/RUSLE | Background |
 | [study_managed.yaml](study_managed.yaml) | Statistical | Pooled surface nutrient rates on the Fivemile crop footprint |
 
 Each strategy uses the full 2,563-parcel domain and sets `max_placements`
@@ -30,11 +28,13 @@ generated this file from the control parcels, the repeated crop intersections
 and the pooled Coshocton rotation. The nine default pathway rates apply
 everywhere except for the 618 surface TN and TP overrides on 309 hosts.
 
-The [source tests](../../tests/test_sources.py) check independent water,
-livestock, rainfall and sediment calculations. Run them from the repository
+The [source tests](../../tests/test_sources.py) independently check water,
+rainfall, nutrient and sediment calculations. Run them from the repository
 root with `python -m pytest examples/east_fork/tests/test_sources.py`.
 For the six cover-crop cases that apply HUC delivery once to the erosion
 source, use the [balance workflow](../../research/workflows.md).
 
-See [source accounting](../../sources/readme.md) for the five-study
-comparison, independent reconstruction and scientific limits.
+See [source accounting](../../sources/readme.md) for the three-study
+comparison and independent reconstruction. The [livestock studies](../../livestock/readme.md)
+use a separate accounting boundary. Adding their results to a background
+that already includes manure losses could count the same nutrients twice.

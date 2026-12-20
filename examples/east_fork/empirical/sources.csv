@@ -7,6 +7,6 @@ ECC,"ECB-WQ v1, concentrations",Ohio TOTALN and TOTALP,https://ndownloader.figsh
 ECM,"ECB-WQ v1, management",Ohio field log keys B1 B3 C1 C3,https://ndownloader.figshare.com/files/49613214,42908,50848a8e92c999e7ef855b59d0527a43f3db953d2ca7afc8ff628a3ec7f16c5a
 PL,"East Fork PLET input export, model 61063","Weather, land use, soil, chemistry, erosion",../plet_rusle/reference/EastFork_plet_inputs.xlsx,34370,8ae5ebb0069f3eff95f332215f96c51eb5d4b7149a162b3674ba888097b69fba
 CIG,"EPA ORD 10.23719/1529278, 17 July 2023","CIG system, detention and wetland cell daily load sheets",https://pasteur.epa.gov/uploads/10.23719/1529278/UEFW-ConstructedWetlands_MSDataFile_17Jul2023.xlsx,5879457,6b1ee782d955b4358e8656b2a3da27a392b060ba7e1d1aca873e923e98afb54e
-R07,"Control archive, 18 December 2026","Seven studies, 226 annual evaluations",east_fork_07_verification_results.zip,7033040,c68fe007e2912c0fc84934178e25cb98e9e847ce1acff2a951a05bb9ef6b2ee1
+R07,"Control archive, 18 December 2026","Historical archive, retained for checks of unchanged programs",east_fork_07_verification_results.zip,7033040,c68fe007e2912c0fc84934178e25cb98e9e847ce1acff2a951a05bb9ef6b2ee1
 R08,"EF-08 archive, 18 December 2026",L1P1E1 block comparison,east_fork_08_results.zip,121707,c946a881f640189349aae7cdda4847659c95e997071595f2b8fc87179dab1367
 R10,"EF-10 archive, 18 December 2026","Uniform, area and drainage enrollment, 8 blocks each",east_fork_10_results.zip,237006,2b05d96bde3950dce556acd38cf6e82de957c138bce02c13a51f061fa6c2c42e

@@ -1,9 +1,10 @@
 # Which results can be compared with the East Fork TMDL?
 
-Review dated 18 December 2026. None of the [seven studies](../../studies.md)
-provides the annual reduction required at Ohio EPA's Fivemile Creek–East
-Fork assessment unit. Each study can still compare its own scenarios.
-These tables document the existing studies and leave their inputs intact.
+The [watershed and crop studies](../../studies.md) can compare scenarios
+within each study. Their outputs cannot establish the annual reduction
+required at Ohio EPA's Fivemile Creek–East Fork assessment unit. The
+[livestock studies](../../livestock/readme.md) also lack a verified link
+between nutrient exports and delivery to a monitoring station.
 
 - [Trace the contributing area](geography.md). The mapped parcel share
   is 56.26% across the eight contributing units, 46.38% in the local
@@ -15,8 +16,8 @@ These tables document the existing studies and leave their inputs intact.
 ## Match a result to its source
 
 Join [endpoints.csv](endpoints.csv) on the output directory name and
-report location, both read as text. The 13 pairs cover every location
-in the seven reports. Location 1 has a different meaning across studies.
+report location, both read as text. The 11 pairs cover five watershed,
+background and crop reports. Location 1 has a different meaning across studies.
 The [decision IDs](../../evidence/decision_register.csv) point to the
 [questions under review](../../evidence/interpretation.md). They do not
 indicate approval of any input.

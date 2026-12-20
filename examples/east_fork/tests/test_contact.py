@@ -660,14 +660,14 @@ def test_whole_parcels_and_complete_branches():
     assert area.sum() == pytest.approx(106.114975, abs=1e-6)
 
 
-@pytest.mark.parametrize(("database", "change", "error"), [
-    ("parcels", "DELETE FROM parcel_down WHERE pid=1322", "network changed"),
-    ("parcels", "UPDATE parcel_down SET pid_down=1322 WHERE pid=1", "network changed"),
-    ("parcels", "UPDATE parcel_down SET pid_down=1322 WHERE pid=1374", "cycle"),
-    ("parcels", "DELETE FROM field_eligibility_cover WHERE pid=1358", "crop-dominant"),
-    ("animal_operations", "INSERT INTO afo_manure_fields(pid) VALUES(1365)", "AFO"),
+@pytest.mark.parametrize(("change", "error"), [
+    ("DELETE FROM parcel_down WHERE pid=1322", "network changed"),
+    ("UPDATE parcel_down SET pid_down=1322 WHERE pid=1", "network changed"),
+    ("UPDATE parcel_down SET pid_down=1322 WHERE pid=1374", "cycle"),
+    ("DELETE FROM field_eligibility_cover WHERE pid=1358", "crop-dominant"),
+    (None, "AFO"),
 ])
-def test_changed_control_is_rejected(tmp_path, monkeypatch, database, change, error):
+def test_changed_control_is_rejected(tmp_path, monkeypatch, change, error):
     """Ensure a graph or eligibility change cannot silently alter the example.
 
     Parameters
@@ -676,19 +676,21 @@ def test_changed_control_is_rejected(tmp_path, monkeypatch, database, change, er
         Temporary copy destination.
     monkeypatch : pytest.MonkeyPatch
         Redirect reads to temporary inputs.
-    database : str
-        Name of the copied GeoPackage to modify.
-    change : str
-        SQL statement introducing the change.
+    change : str or None
+        SQL statement introducing the change, or None to enable livestock inputs.
     error : str
         Expected validation failure.
     """
-    for name in ("parcels.gpkg", "animal_operations.gpkg"):
+    for name in ("parcels.gpkg", "formulation.yaml"):
         shutil.copyfile(STAT / name, tmp_path / name)
     monkeypatch.setattr(network, "STAT", tmp_path)
-    with closing(sqlite3.connect(tmp_path / f"{database}.gpkg")) as db:
-        db.execute(change)
-        db.commit()
+    if change is None:
+        with (tmp_path / "formulation.yaml").open("a", encoding="utf-8") as fp:
+            fp.write("\nanimal_operations: unexpected.gpkg\n")
+    else:
+        with closing(sqlite3.connect(tmp_path / "parcels.gpkg")) as db:
+            db.execute(change)
+            db.commit()
     with pytest.raises(ValueError, match=error):
         network.east_fork_network()
 

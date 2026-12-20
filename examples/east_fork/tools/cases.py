@@ -146,8 +146,6 @@ def build_inputs(folder: Path, units: gpd.GeoDataFrame) -> None:
     _stochastic_parcels(folder)
     fixed = practice_responses()["control"]
     cfg = yaml.safe_load((STAT / "formulation.yaml").read_text(encoding="utf-8"))
-    for key in ("animal_operations", "feedlot_bmp_cps", "manure_loading"):
-        del cfg[key]
     cfg.update(cps=list(CODES), bmp_fail_rate=0.)
     stochastic = yaml.safe_load((STOCHASTIC / "formulation.yaml").read_text(encoding="utf-8"))
     if cfg["pollutant_load_rate_pathway_fractions"] != stochastic["pollutant_load_rate_pathway_fractions"]:

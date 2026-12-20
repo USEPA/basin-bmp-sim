@@ -86,8 +86,8 @@ traces every contributor to parcel 1374 through the full statistical
 result. It verifies the six internal links and the original outgoing
 link to 1389. Only that last link is cut. All seven parcels lie within
 Fivemile Creek (HUC12 050902021102) according to the control, pass its
-crop eligibility screen and have no assigned animal operation or manure
-field. Their original polygons are retained. These are modeled links and
+crop eligibility screen and retain their original polygons. This study
+uses only parcel background loads. These are modeled links and
 accounting points. Field drainage and wetland suitability remain unverified.
 
 | Reporting parcel | Included sources | Area (ha) |

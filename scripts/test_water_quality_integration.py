@@ -30,16 +30,17 @@ CASES = [(f'{formulation}/{mode}/formulation.yaml', feedlot, False)
          for feedlot in (False, True)] + [('plet_rusle/deterministic/formulation.yaml', True, True)]
 
 
-def _config(name, concentration=False):
+def _config(name, *, afo=False, concentration=False):
     """Resolve and validate the selected bundled water-quality configuration.
 
     Parameters
     ----------
     name : str
         Formulation YAML path relative to the East Fork example directory.
+    afo : bool, optional
+        Add test-only livestock inputs to exercise feedlot placements.
     concentration : bool, optional
-        Whether to select the concentration-increment AFO input dataset and
-        loading method instead of the formulation's default manure method.
+        Exercise concentration increments instead of mass-based export.
 
     Returns
     -------
@@ -48,9 +49,17 @@ def _config(name, concentration=False):
     """
     path = CONFIG / name
     cfg = normalize_config(read_config(path))
-    if concentration:
-        cfg["animal_operations"] = str(CONFIG / "plet_rusle/reference/afo_concentration.gpkg")
-        cfg["manure_loading"] = {"method": "concentration_increment"}
+    if afo:
+        # Keep the two-lot integration fixtures independent of the East Fork studies.
+        model, mode = path.parent.parent.name, path.parent.name
+        fixture = "afo_concentration.gpkg" if concentration else f"afo_{model}_{mode}.gpkg"
+        cfg["animal_operations"] = str(ROOT / "scripts/fixtures" / fixture)
+        cfg["cps"].append(313)
+        cfg["feedlot_bmp_cps"] = [313]
+        cfg["manure_loading"] = (
+            {"method": "concentration_increment"} if concentration else
+            {"method": "mass_based", "surface_pathway": "surface", "excretion_factors": "excretion_factors.csv"}
+        )
     resolve_config_paths(cfg, path)
     validate_config(cfg)
     return cfg
@@ -107,14 +116,14 @@ def test_fixed_inventory_on_full_watershed(name, afo, concentration, inventories
     inventories : dict of bool to dict
         Shared physical inventory records from the module-scoped fixture.
     """
-    cfg = _config(name, concentration)
+    cfg = _config(name, afo=afo, concentration=concentration)
     science = PreparedAnnualInputs.from_loaded(cfg, load_and_validate_all(cfg, LOGGER), LOGGER)
     assert len(science.parcel_ids) > 1000
     inventory = inventories[afo]
     assert inventory['bmp_count'] == (2 if afo else 20)
     result = evaluate_annual_inventory(
         cfg, science, inventory, np.random.default_rng(1234), LOGGER,
-        feedlot_practice_codes=[313],
+        feedlot_practice_codes=[313] if afo else [],
     )
     assert set(result) == {f'{p}_export' for p in science.pollutants}
     for locations in result.values():
@@ -376,8 +385,9 @@ def test_east_fork_delivery_boundary(tmp_path):
         assert unit["domain_coverage_pct"] == pytest.approx(38.03, abs=.005)
         assert unit["parcel_count"] == huc["parcel_count"] == 2563
         assert unit["placements"] == huc["placements"] == 20
+        assert unit["baseline_export_kg_yr"] == pytest.approx(unit["background_kg_yr"])
         for key in ("urban_surface_kg_yr", "gross_erosion_component_kg_yr",
-                    "background_subsurface_kg_yr", "manure_field_kg_yr", "direct_feedlot_kg_yr"):
+                    "background_subsurface_kg_yr"):
             assert unit[key] == pytest.approx(huc[key])
         gross = unit["gross_erosion_component_kg_yr"]
         assert unit["delivered_erosion_component_kg_yr"] == pytest.approx(gross)

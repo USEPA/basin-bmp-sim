@@ -13,14 +13,6 @@ cps:
 - 590
 - 412
 - 656
-- 313
-animal_operations: animal_operations.gpkg
-feedlot_bmp_cps:
-- 313
-manure_loading:
-  method: mass_based
-  surface_pathway: surface
-  excretion_factors: excretion_factors.csv
 load_generation:
   mode: statistical
 pollutant_load_rate_pathway_fractions:
