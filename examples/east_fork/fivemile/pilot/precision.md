@@ -154,7 +154,8 @@ Multiply by the mean enrolled hectares from the matched rows in
 `scores.csv` to compare with the absolute differences in `precision.csv`.
 The no-till minus nutrient management contrast has the opposite sign.
 
-Even if no shallow TP responds, 590's weighted fraction of 0.165
+With the reference deep response, even if no shallow TP responds,
+590's weighted fraction of 0.165
 exceeds 329's 0.136. Cover crops and nutrient management have the same
 expected effect at s = 0.10. These comparisons follow from the assumed
 coefficients and independent sampling of rates, pathway fractions,
@@ -168,3 +169,6 @@ prices under a common budget change enrolled hectares. Dependence
 between loading and treatment, multiple practices, varying delivery or
 site-specific effects would require a different check. The assumed
 susceptibility still needs [local evidence](../../practices/field_evidence.md).
+
+For the expected deep response under a common **budget**, see the
+[paired bound](../deep.md).

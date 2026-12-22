@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 from copy import deepcopy
 from hashlib import sha256
 from io import BytesIO
@@ -194,6 +195,42 @@ def reprice(prices, inventories):
                          benchmark_residual_usd=cents_usd(gross - public),
                          net_farm_usd=np.nan))
     return pd.DataFrame(rows)
+
+
+def watershed_gross_costs(inventories):
+    """Reprice the same watershed field placements at the common 10% increase.
+
+    Parameters
+    ----------
+    inventories : dict
+        Verified native physical records for one EF-1 or EF-3 strategy.
+
+    Returns
+    -------
+    dict
+        Original inventory IDs mapped to the booked and alternative USD totals.
+    """
+    source = ROOT / "statistical/stochastic/bmp_cost.csv"
+    with source.open(encoding="utf-8-sig", newline="") as stream:
+        rates = {int(r["cps"]): float(r["value"]) for r in csv.DictReader(stream)
+                 if r["unit"] == "USD/ha" and int(r["cps"]) in (329, 340, 590)}
+    totals = {}
+    for rid, plan in inventories.items():
+        base = stress = 0
+        for placement in plan["placements"]:
+            rate = rates[placement["cps"]]
+            area = placement["design"]["cost_quantity_ha"]
+            cost = placement_cents([(rate, area)])
+            if cost != usd_cents(placement["cost_usd"]):
+                raise ValueError("Expected gross watershed rates on the booked hectares")
+            base += cost
+            stress += placement_cents([(STRESS_FACTOR * rate, area)])
+        if base != usd_cents(plan["total_cost_usd"]):
+            raise ValueError("Recorded gross cost does not equal the placement sum")
+        totals[rid] = (cents_usd(base), cents_usd(stress))
+    if not totals:
+        raise ValueError("Gross repricing requires retained physical inventories")
+    return totals
 
 
 def quantile_mean(row):

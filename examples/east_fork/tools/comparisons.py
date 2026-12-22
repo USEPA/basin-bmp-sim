@@ -1,4 +1,4 @@
-"""Compare paired East Fork study exports across revisions."""
+"""Compare paired East Fork exports and summarize annual target attainment."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from basin_bmp_sim.common.random_streams import experiment_evaluation_seed
+from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from examples.east_fork.tools.enrollment import BASE_SEED
 from examples.east_fork.tools.records import (
     CODES,
@@ -302,7 +303,9 @@ def interval(hits, *, seed=42, draws=8192):
     hits : array-like
         Inventory × parameter set × conditional replicate. Supply complete
         binary indicators or signed differences of aligned pairs of indicators.
-        A single parameter set is treated as fixed.
+        A single parameter set is treated as fixed. Both sampled axes must
+        be independent and exchangeable. For shared landscape and response
+        factors, use independent blocks instead of resampling crossed cells.
     seed : int, optional
         Nonnegative bootstrap seed independent of the simulation state.
     draws : int, optional
@@ -369,6 +372,88 @@ def interval(hits, *, seed=42, draws=8192):
     return result
 
 
+def attainment(results, *, inventory=None, tss=None):
+    """Count joint targets on retained outcomes and on conditional means.
+
+    Parameters
+    ----------
+    results : RetainedStreamResults
+        One verified detailed strategy run with upper bounds on changes.
+    inventory : int, optional
+        Restrict the comparison to an original inventory ID, e.g. EF-2.
+    tss : float, optional
+        Also require this much sediment reduction at the same location.
+        Keep the original joint nutrient count in a separate row.
+
+    Returns
+    -------
+    list of dict
+        Counts by endpoint. No independence assumption is made.
+    """
+    targets = results.configuration.get("targets", [])
+    if not targets or any(t["quantity"] != "change" or t["operator"] != "<=" for t in targets):
+        raise ValueError("Expected upper bounds on annual export changes")
+    places = {t["location"] for t in targets}
+    if len(places) != 1:
+        raise ValueError("Select targets at one reporting location")
+    location = places.pop()
+    metrics = [t["metric"] for t in targets]
+    limits = [t["threshold"] for t in targets]
+    sizes = [len(metrics)]
+    if tss is not None:
+        if set(metrics) != {"TN_export", "TP_export"} or not np.isfinite(tss) or tss < 0:
+            raise ValueError("Supply a nonnegative reduction alongside TN and TP only")
+        metrics.append("TSS_export")
+        limits.append(-tss)
+        sizes.append(len(metrics))
+
+    chosen = [r for r in results.records if inventory is None or r["realization_id"] == inventory]
+    if not chosen:
+        raise ValueError("No retained outcomes for that inventory")
+    # The retained reader verifies the complete grid. Group by original IDs,
+    # preserving any selected inventory IDs and the original repeat count.
+    groups = defaultdict(list)
+    for i, row in enumerate(chosen):
+        groups[row["realization_id"], row["parameter_set_id"]].append(i)
+    changes = np.array([[r["values"][m][location]["change"] for m in metrics] for r in chosen])
+    if not np.isfinite(changes).all():
+        raise ValueError("Expected finite changes")
+    means = np.array([changes[ix].mean(axis=0) for ix in groups.values()])
+    budget = results.summary["decisions"].get("budget_usd")
+    if budget is not None:
+        costs = np.array([r["total_cost_usd"] for r in chosen], dtype=float)
+        if not np.isfinite(costs).all() or (costs < 0).any():
+            raise ValueError("Affordability requires complete nonnegative costs")
+        affordable = costs <= budget
+        affordable_cells = np.array([affordable[ix[0]] for ix in groups.values()])
+
+    counts = []
+    for n in sizes:
+        hits = (changes[:, :n] <= limits[:n]).all(axis=1)
+        mean_hits = (means[:, :n] <= limits[:n]).all(axis=1)
+        counts.append(dict(location=location, inventory_id=inventory if inventory is not None else "all",
+                           targets=" + ".join(metrics[:n]), max_change_kg_yr=limits[:n],
+                           evaluations=len(chosen), hits=int(hits.sum()),
+                           conditional_means=len(means), mean_hits=int(mean_hits.sum()),
+                           budget_usd=budget,
+                           affordable_hits=int((hits & affordable).sum()) if budget is not None else None,
+                           affordable_mean_hits=int((mean_hits & affordable_cells).sum())
+                           if budget is not None else None))
+    return counts
+
+
+def _attainment(args):
+    """Read one completed strategy without starting a new simulation.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        Run directory and optional target filters.
+    """
+    results = load_retained_stream_results(args.run)
+    print(json.dumps(attainment(results, inventory=args.inventory, tss=args.tss), indent=2))
+
+
 def main():
     """Compare paired exports."""
 
@@ -380,6 +465,11 @@ def main():
     revisions.add_argument("output", type=Path)
     revisions.add_argument("--only", choices=("matched", "studies"))
     revisions.set_defaults(action=compare_revisions)
+    targets = commands.add_parser("attainment", help="compare individual and conditional target counts")
+    targets.add_argument("run", type=Path, help="retained runs/STRATEGY directory in one block")
+    targets.add_argument("--inventory", type=int, help="one original inventory ID")
+    targets.add_argument("--tss", type=float, help="also test a sediment reduction in kg/yr")
+    targets.set_defaults(action=_attainment)
     args = parser.parse_args()
     args.action(args)
 

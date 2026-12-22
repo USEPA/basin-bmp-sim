@@ -42,3 +42,9 @@ experiment:
       low: 0.05
       high: 0.25
 diagnostics: false
+
+# Apply the two nutrient thresholds to the disjoint union of all 309 units.
+# TSS is still reported. The three-target sensitivity uses the retained rows.
+targets:
+- {name: TN_reduction, metric: TN_export, location: all_crops, quantity: change, operator: <=, threshold: -2000.0}
+- {name: TP_reduction, metric: TP_export, location: all_crops, quantity: change, operator: <=, threshold: -100.0}

@@ -478,62 +478,45 @@ def test_evidence_covers_all_design_decisions():
 
 
 def test_run_guide(tmp_path):
-    """Match the documented commands and input boundaries to the two catalogs.
+    """Require the tutorial to run only the three primary comparisons.
 
     Parameters
     ----------
     tmp_path : pathlib.Path
-        Fresh output paths for the framework's study preparation.
+        Isolated destinations for study preflight.
     """
-    primary = _rows(EXAMPLE / "studies.csv")
-    assert [(r["scope"], r["study"], int(r["evaluations"])) for r in primary] == [
-        ("watershed", "examples/east_fork/watershed/study.yaml", 36),
-        ("fivemile", "examples/east_fork/fivemile/study.yaml", 48),
-        ("afo_baseline", "examples/east_fork/livestock/study_baseline.yaml", 32),
-        ("pasture", "examples/east_fork/livestock/study_pasture.yaml", 4),
-    ]
-    by_study = {r["study"]: r for r in _rows(EXAMPLE / "research/studies.csv")}
-    comparisons = [
-        by_study["examples/east_fork/watershed/study_combined.yaml"],
-        by_study["examples/east_fork/monitoring/study.yaml"],
-        by_study["examples/east_fork/livestock/study_treatment.yaml"],
-    ]
-    assert [int(r["evaluations"]) for r in comparisons] == [72, 64, 64]
-
-    # Keep the copyable command pairs in sync with the two catalogs.
+    core = [row for row in _rows(EXAMPLE / "studies.csv") if row["role"] == "core"]
+    assert [(r["key"], int(r["evaluations"])) for r in core] == [
+        ("watershed_cultivated", 72), ("monitoring", 64), ("livestock_treatment", 64)]
     guide = (EXAMPLE / "studies.md").read_text(encoding="utf-8")
     commands = [line.split() for line in guide.splitlines() if line.startswith("basin-bmp-")]
     expected = []
-    for row in primary + comparisons:
+    for row in core:
         _, _, plan, assets, _ = prepare_study(ROOT / row["study"], tmp_path / row["output"])
         assert len(plan["strategies"]) == int(row["strategies"])
-        animals = row["scope"].startswith("afo_")
-        assert ("evaluation:animal_operations" in assets) == animals
-        diagnostics = ["--diagnostics"] if animals or row["scope"] == "pasture" else []
+        assert ("evaluation:animal_operations" in assets) == (row["scope"] == "afo_treatment")
         expected.append(["basin-bmp-run", row["study"], row["output"]])
-        expected.append(["basin-bmp-report", *diagnostics, row["output"]])
+        expected.append(["basin-bmp-report", *row["report_flags"].split(), row["output"]])
     assert commands == expected
 
 
-def _check_catalog_row(row, key):
+def _check_catalog_row(row):
     """Check digests and independently derive the annual evaluation count.
 
     Parameters
     ----------
     row : dict
         One record from a published catalog.
-    key : str
-        Column containing the repository-relative entry point.
 
     Returns
     -------
     int
         Number of annual evaluations across all strategies and blocks.
     """
-    source = ROOT / row[key]
+    source = ROOT / row["study"]
     study = yaml.safe_load(source.read_bytes())
     evaluation = source.parent / study["evaluation"]
-    for column, path in ((key, source), ("evaluation", evaluation)):
+    for column, path in (("study", source), ("evaluation", evaluation)):
         assert _digest(path, normalize=True) == row[column + "_sha256"], path
     settings = yaml.safe_load(evaluation.read_bytes())
     assert settings["factory"] == "basin_bmp_sim.science.annual.evaluator:create_evaluator"
@@ -551,31 +534,52 @@ def _check_catalog_row(row, key):
                         else config["n_realizations"])
     count = blocks * inventories * experiment.get("parameter_sets", 1) * experiment.get("replicates", 1)
     assert count == int(row["evaluations"]), source
-    if key == "configuration":
-        model = evaluation.parent / settings["input_files"]["model_config"]
-        assert _digest(model, normalize=True) == row["model_sha256"], model
-        assert row["report_flags"] == ("--diagnostics" if settings.get("diagnostics") else "")
+    model = evaluation.parent / settings["input_files"]["model_config"]
+    assert _digest(model, normalize=True) == row["model_sha256"], model
+    assert row["report_flags"] == ("--diagnostics" if settings.get("diagnostics") else "")
+    if row["report_flags"]:
+        assert row["retention"] == "detailed"
     return count
 
 
-def test_published_study_index():
-    """Check both catalogs against the study files and recompute evaluation counts."""
-    rows = _rows(EXAMPLE / "studies.csv") + _rows(EXAMPLE / "research/studies.csv")
+def test_published_study_index(tmp_path):
+    """Require unique, runnable records and safe destinations for all catalog roles.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Isolated destinations for study preflight.
+    """
+    rows = _rows(EXAMPLE / "studies.csv")
     paths = {ROOT / r["study"] for r in rows}
-    assert paths == set(EXAMPLE.rglob("study*.yaml"))
-    assert len(paths) == len(rows) == len({r["output"] for r in rows}) == 80
-    assert sum(r["retention"] == "detailed" for r in rows) == 75
+    assert paths == set(EXAMPLE.rglob("study*.yaml")) | set((EXAMPLE / "empirical/cases").glob("*.yaml"))
+    keys = {r["key"] for r in rows}
+    assert len(keys) == len(paths) == len(rows) == len({r["output"] for r in rows})
+    assert not (EXAMPLE / "research/studies.csv").exists()
+    assert not (EXAMPLE / "empirical/cases.csv").exists()
     counts = Counter()
+    roles = Counter()
     for row in rows:
-        counts[row["scope"]] += _check_catalog_row(row, "study")
-    assert counts["fivemile_programs"] == 272 and counts["fivemile_targeting"] == 192
+        dest = Path(row["output"])
+        assert row["suite"] in ("standard", "empirical") and row["boundary"]
+        assert dest.is_relative_to("outputs/east_fork") and ".." not in dest.parts
+        assert dest.name == row["key"] and row["key"]
+        if row["reuse_from"]:
+            assert row["reuse_from"] in keys and row["reuse_from"] != row["key"]
+        size = _check_catalog_row(row)
+        counts[row["scope"]] += size
+        roles[row["role"]] += size
+        prepare_study(ROOT / row["study"], tmp_path / dest)
+    assert roles == {"core": 200, "extension": 3652, "qa": 2179, "reference": 3093}
+    assert counts["fivemile_programs"] == 80 and counts["fivemile_targeting"] == 192
+    assert counts["fivemile_deep"] == 512
     assert counts["sources"] == 3
-    assert counts["afo_baseline"] == counts["afo_recovery"] == counts["afo_inventory"] == 32
-    assert counts["afo_treatment"] == counts["afo_coverage"] == 64
-    assert counts["afo_targeting"] == 48
+    assert counts["afo_baseline"] == counts["afo_recovery"] == 32
+    assert counts["afo_treatment"] == 64
+    assert not ({"afo_coverage", "afo_inventory", "afo_targeting"} & counts.keys())
     assert counts["pasture"] == 4
     assert counts["monitoring"] == 64
-    assert counts["watershed_uncertainty"] == 100
+    assert counts["watershed_uncertainty"] == 89 and counts["watershed_cultivated"] == 72
     assert counts["attainment"] == 1920
     assert counts["controls"] == 69 and counts["original"] == 3021
     assert counts["factorial"] == 768
@@ -590,18 +594,18 @@ def test_empirical_case_index(tmp_path):
         Fresh output paths for study preparation without model execution.
     """
     folder = EXAMPLE / "empirical"
-    rows = _rows(folder / "cases.csv")
-    entries = {ROOT / row["configuration"] for row in rows}
+    rows = [r for r in _rows(EXAMPLE / "studies.csv") if r["suite"] == "empirical"]
+    entries = {ROOT / row["study"] for row in rows}
     assert entries == set((folder / "cases").rglob("*.yaml"))
-    assert len(entries) == len(rows) == len({r["output"] for r in rows}) == 9
+    assert len(entries) == len(rows) == len({r["output"] for r in rows}) == 8
     total = 0
     for row in rows:
-        path = ROOT / row["configuration"]
+        path = ROOT / row["study"]
         assert path == folder / "cases" / (row["case"] + ".yaml")
         assert Path(row["output"]).is_relative_to("outputs/east_fork/empirical")
-        total += _check_catalog_row(row, "configuration")
+        total += int(row["evaluations"])
         prepare_study(path, tmp_path / row["case"])
-    assert total == 761
+    assert total == 505
     for row in _rows(folder / "evidence.csv"):
         assert (folder / row["details"]).is_file(), row["details"]
 
@@ -616,7 +620,7 @@ def test_watershed_uncertainty_design(tmp_path):
     """
     folder = EXAMPLE / "watershed"
     studies, evaluations = {}, {}
-    for case in ("implementation", "science", "combined", "plet", "delivery"):
+    for case in ("implementation", "combined", "plet", "delivery"):
         path = folder / f"study_{case}.yaml"
         _, _, plan, _, _ = prepare_study(path, tmp_path / case)
         studies[case] = yaml.safe_load(path.read_bytes())["strategies"]
@@ -625,10 +629,11 @@ def test_watershed_uncertainty_design(tmp_path):
     combined = studies["combined"]
     assert [row["name"] for row in combined] == ["mixed_100", "mixed_300", "cover_300"]
     assert studies["implementation"][:3] == combined
-    assert studies["science"] == [combined[1]]
-    science = evaluations["science"]
-    assert science["experiment"].pop("inventory_ids") == [1]
-    assert science == evaluations["combined"]
+    # The former EF-2 grid is a slice of EF-3. Keep the original ID and trajectory.
+    assert not (folder / "study_science.yaml").exists()
+    science = evaluations["combined"]
+    assert science["trajectory"]["response_grids"][0]["target"] == "nitrogen_reduction"
+    assert "trajectory" in yaml.safe_load((folder / "study_combined.yaml").read_bytes())["plots"]["kinds"]
     experiment = science["experiment"]
     assert (experiment["parameter_sets"], experiment["replicates"]) == (4, 2)
     draws = experiment["parameter_draws"]
@@ -645,19 +650,25 @@ def test_watershed_uncertainty_design(tmp_path):
     assert analysis["targets"] == science["targets"]
     assert analysis["cost_effectiveness"] == main["cost_effectiveness"]
     assert analysis["budget_usd"] == 700000 and analysis["analysis_mode"] == "records"
-    catalog = _rows(EXAMPLE / "research/studies.csv")
+    catalog = _rows(EXAMPLE / "studies.csv")
     dest, = [r["output"] for r in catalog if r["study"].endswith("/watershed/study_combined.yaml")]
     assert [(s["name"], (folder / s["results_dir"]).resolve()) for s in analysis["strategies"]] == [
         (s["name"], ROOT / dest / "runs" / s["name"]) for s in combined
     ]
 
-    # Only the cost table changes between these two strategies.
-    ref = yaml.safe_load((folder / "strategy_mixed_300.yaml").read_bytes())
-    shock = yaml.safe_load((folder / "strategy_price_up.yaml").read_bytes())
-    original = {int(r["cps"]): float(r["value"]) for r in _rows(folder / ref.pop("cost_table"))}
-    higher = {int(r["cps"]): float(r["value"]) for r in _rows(folder / shock.pop("cost_table"))}
-    assert ref == shock
-    assert higher == pytest.approx({cps: 1.1 * original[cps] for cps in (329, 340, 590)})
+    # Reprice the actual EF-1 inventory once. A change in gross price alone
+    # cannot alter placement in this fixed-count design.
+    from examples.east_fork.tools.rates import watershed_gross_costs
+
+    assert len(studies["implementation"]) == 5
+    spec = yaml.safe_load((folder / "strategy_mixed_300.yaml").read_bytes())
+    generator = BMPStrategy(resolve_strategy(spec, folder))
+    plans = {i: generator.generate(i, generator.worker_seed(i)) for i in (1, 2, 3)}
+    assert watershed_gross_costs(plans) == {
+        1: (662959.62, 729255.69), 2: (725283.83, 797812.23), 3: (678978.60, 746876.37)}
+    plans[1]["placements"][0]["cost_usd"] += 1
+    with pytest.raises(ValueError, match="gross watershed rates"):
+        watershed_gross_costs(plans)
 
     balance = EXAMPLE / "science/balance"
     reference = yaml.safe_load((balance / "evaluation.yaml").read_bytes())
@@ -895,3 +906,39 @@ def test_factorial_studies(tmp_path):
                 assert ids == orders.setdefault((block["index"], rid), ids)
                 hectares = math.fsum(p["design"]["cost_quantity_ha"] for p in placements)
                 assert hectares <= 1400 * .40468564224 < hectares + order[n]["design"]["cost_quantity_ha"]
+
+
+def test_documentation_paths_and_sections():
+    """Follow the example's index and check internal headings and file references."""
+    import re
+    from urllib.parse import unquote
+
+    # Also check code spans and commands with concrete repository paths. Shell
+    # variables and the transport guide's CASE template are deliberately dynamic.
+    pending = [EXAMPLE / "readme.md"]
+    seen = set()
+    while pending:
+        page = pending.pop()
+        if page in seen:
+            continue
+        seen.add(page)
+        text = page.read_text(encoding="utf-8")
+        for relative in re.findall(r"(?<![/\w])examples/east_fork/[^\s`)\"<>]+\.\w+", text):
+            if "$" not in relative and "_CASE." not in relative:
+                assert (ROOT / relative).exists(), (page, relative)
+        for target in re.findall(r"\]\(([^)]+)\)", text):
+            link = urlsplit(target)
+            if link.scheme or link.netloc:
+                continue
+            path = (page.parent / unquote(link.path)).resolve() if link.path else page
+            assert path.exists(), (page, target)
+            if path.suffix == ".md":
+                if path.is_relative_to(EXAMPLE):
+                    pending.append(path)
+                if link.fragment:
+                    titles = re.findall(r"^#{1,6} (.+)$", path.read_text(encoding="utf-8"), re.M)
+                    headings = [re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", t) for t in titles]
+                    assert unquote(link.fragment) in {
+                        re.sub(r"[^\w\s-]", "", h.lower()).strip().replace(" ", "-") for h in headings
+                    }, (page, target)
+    assert set(EXAMPLE.rglob("*.md")) == seen

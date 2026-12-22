@@ -1,6 +1,8 @@
 # What changes the Fivemile comparison?
 
-Start with one of the four decision studies below. All use the same
+Start with the [monitoring comparison](../monitoring/readme.md) for the
+three uniform programs and one geographically restricted offer. Return to
+the four studies below to isolate scientific assumptions. All use the same
 309 crop units, prices and placement rules as the [equal-budget example](../equal_budget/readme.md).
 The installed framework generates the inventories, evaluates them with
 the packaged statistical annual model and reports the results. Each
@@ -54,7 +56,14 @@ first block reproduces that study. Susceptibility has a 20% chance of
 zero, otherwise a beta draw with mean 0.625 and concentration 12. Only
 CPS 590 TP should change from the clustered case. See the
 [scientific rationale](../fivemile/costs/decisions.md#what-changes-across-the-four-cases).
-The four cases have no assigned probabilities.
+The four cases have no assigned probabilities. The first three change
+variability and dependence. Under independent, linear load and response
+draws, mean-preserving changes can alter dispersion and the frequency of
+a threshold crossing while leaving expected avoided mass unchanged. The
+susceptible case also halves mean shallow TP response for 590. Separate
+that change in mean from its field-to-field variability by comparing the
+[half and variable controls](controls/readme.md). Count each shared first
+block only once when estimating precision.
 
 Each program has its own $87,990 public cap. The nine [strategy files](strategies)
 combine three targeting rules with no-till (329), cover crops (340) and

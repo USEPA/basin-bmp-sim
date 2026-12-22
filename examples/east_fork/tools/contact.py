@@ -28,9 +28,9 @@ from basin_bmp_sim.execution.generate_inventory import generate_inventories
 from examples.east_fork.tools.delivery import STAT, _geometry, _stochastic_parcels
 from examples.east_fork.tools.enrollment import Design
 from examples.east_fork.tools.land import CRS, FIVEMILE, HA, check_area, pilot_land
-from examples.east_fork.tools.records import _close
+from examples.east_fork.tools.records import ROOT, _close
 from examples.east_fork.tools.responses import retained_case
-from examples.east_fork.tools.structures import check_price, write_prices
+from examples.east_fork.tools.structures import candidates, check_price, extend_price, prices, write_prices
 
 # The last three cases have the same population mean, 0.8 * 0.625 = 0.5.
 CONTACT = {
@@ -514,9 +514,11 @@ def collect_load_contact(output, *, scenario=2):
             totals = {k: fsum(r[k] for r in rows) for k in MASS}
             supplied = totals["design_kg_yr"]
             removal[case] = totals["removed_kg_yr"]
+            mean_contact = fsum(fractions.values()) / len(rows)
             summaries.append(dict(case=case, landscape_id=level, landscape_seed=seed, sites=len(rows),
                                   inventory_sha256=record["inventory_sha256"], cost_usd=record["total_cost_usd"],
-                                  mean_contact=fsum(fractions.values()) / len(rows),
+                                  mean_contact=mean_contact,
+                                  permutation_mean_removed_kg_yr=supplied * CONDITIONAL_REMOVAL * mean_contact,
                                   fraction=totals["exposed_kg_yr"] / supplied if supplied else None, **totals))
         # With constant positive efficiency, sorted pairings bound any permutation.
         _close([removal["high_bypass"], removal["low_bypass"]],
@@ -920,6 +922,73 @@ def prepare_wetland(output, design=Design(), *, scenario=2):
     return pairs
 
 
+def _cell_screen(sites, sources, scenario):
+    """Bound land conversion and pool sizing on the same seven-parcel draws.
+
+    Parameters
+    ----------
+    sites : pandas.DataFrame
+        Audited network and host areas.
+    sources : list of dict
+        One copy of the paired baseline masses per landscape.
+    scenario : int
+        FY 2025 pool price to apply to the assumed wetted area only.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Analytical bounds. Hydraulic throughput is a separate diagnostic
+        and supplies no removal coefficient.
+    """
+    # Nietch et al. (2024), Table 3, fourth candidate. Annual system inflow
+    # here is a scale analogue, not flow measured on the seven parcels.
+    candidate = candidates().set_index("site").loc[4]
+    _close([candidate.system_ha, candidate.catchment_ha], [.8, 45.], "wetland analogue")
+    host = sites[sites.role == "wetland"].iloc[0]
+    if candidate.system_ha > host.area_ha:
+        raise ValueError("System footprint exceeds the host")
+    annual = pd.read_csv(ROOT / "empirical/response/cell_balance.csv", dtype={"period": str})
+    years = annual[annual.period.isin(["2015", "2016"])].set_index(["period", "quantity"], verify_integrity=True)
+    if set(years.index) != set(product(("2015", "2016"), DELIVERY)):
+        raise ValueError("Expected both full calendar years for each constituent")
+    _close(years.mass_to_cell_fraction, years.cell_in_kg / years.system_in_kg, "cell contact")
+    _close(years.cell_removal_fraction, 1 - years.cell_out_kg / years.cell_in_kg, "signed cell effect")
+    background = pd.DataFrame(sources)
+    background["role"] = background.pid.astype(int).map(sites.set_index("pid").role)
+    contributing = background[background.role != "lower"]
+    selected = prices(656, scenario)
+    rows = []
+    for (index, pol), group in contributing.groupby(["landscape_id", "pollutant"]):
+        inlet = group.mass_kg_yr.sum()
+        local = group[group.role == "wetland"].mass_kg_yr.sum()
+        displaced = local * candidate.system_ha / host.area_ha
+        eligible = group[group.pathway != "deep subsurface"].mass_kg_yr.sum()
+        for year in ("2015", "2016"):
+            record = years.loc[(year, pol)]
+            contact = record.mass_to_cell_fraction
+            if (not 0 <= inlet * contact <= eligible + 1e-8
+                    or not 0 < record.water_to_cell_fraction <= 1):
+                raise ValueError("Cell intake exceeds available supply")
+            # Keep all baseline production or retire only the footprint.
+            # Remove displaced mass before applying the cell coefficient.
+            coefficient = record.cell_removal_fraction
+            retained = (inlet - displaced) * contact * coefficient
+            throughput = 208271. * record.water_to_cell_fraction
+            for share in (.5, 1.):
+                pool = candidate.system_ha * share
+                cost = extend_price(selected, pool)["gross_usd"]
+                rows.append(dict(landscape_id=index, landscape_seed=group.landscape_seed.iloc[0],
+                                 pollutant=pol, record_year=year, scenario=scenario,
+                                 system_ha=candidate.system_ha, pool_ha=pool, gross_usd=cost,
+                                 cell_water_m3_yr=throughput, nominal_days_at_half_m=365 * pool * HA * .5 / throughput,
+                                 inlet_kg_yr=inlet, contact=contact, conditional_removal=coefficient,
+                                 unchanged_avoided_kg_yr=inlet * contact * coefficient,
+                                 displaced_kg_yr=displaced, cell_after_conversion_kg_yr=retained,
+                                 converted_avoided_kg_yr=displaced + retained,
+                                 lower_converted_avoided_kg_yr=(displaced + retained) * DELIVERY[pol]))
+    return pd.DataFrame(rows)
+
+
 def _collect_network(folder, cases, scenario):
     """Check each source and reporting point against the retained network.
 
@@ -968,6 +1037,8 @@ def _collect_network(folder, cases, scenario):
                 sources.extend(dict(landscape_id=index, **r) for r in record["diagnostics"]["tables"]["background_pathways"])
         if len(seen) != len(seeds):
             raise ValueError("Incomplete wetland landscape pairing")
+    if "variable" in cases:
+        _cell_screen(sites, sources, scenario).to_csv(folder / "cell_screen.csv", index=False)
     for name, data in (("background_pathways", sources), ("routes", exposure), ("contact", contact),
                        ("outcomes", outcomes)):
         pd.DataFrame(data).to_csv(folder / f"{name}.csv", index=False)

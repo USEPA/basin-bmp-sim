@@ -72,18 +72,19 @@ The example's input files have distinct roles:
 | `evaluation.yaml` | The model to call, its scientific inputs, reported quantities and units, parameter sets, replicates and targets. |
 | `formulation.yaml` | The bundled annual model's equations, process options and input datasets. Other scientific models can use their own input formats. |
 
-See the [configuration guide](docs/study_execution.md#configuration-roles) for how these files connect. The [East Fork tutorial](examples/east_fork/readme.md) starts with a 36-evaluation watershed preview and links to the full 3,000-evaluation experiment. The [independent tutorial](examples/independent/readme.md) uses a two-parcel recharge example and compares fixed deterministic, parameter-perturbed deterministic and stochastic responses on the same saved inventories.
+See the [configuration guide](docs/study_execution.md#configuration-roles) for how these files connect. The [East Fork tutorial](examples/east_fork/readme.md) covers three decisions and links to the original 3,000-evaluation benchmark. The [independent tutorial](examples/independent/readme.md) uses a two-parcel recharge example and compares fixed deterministic, parameter-perturbed deterministic and stochastic responses on the same saved inventories.
 
 ### Explore the East Fork studies
 
-The [four short runs](examples/east_fork/studies.md) demonstrate watershed
-uncertainty, Fivemile Creek enrollment, manure management and grazing in
-120 annual evaluations. For example, compare no-till, cover crops and
-nutrient management under the same $87,990 budget on 309 Fivemile crop units.
+The [three worked comparisons](examples/east_fork/studies.md) cover cultivated
+land and affordability, Fivemile crop enrollment, and livestock treatment.
+The six-evaluation installation check above is separate. To compare three
+practices under a public payment cap and check where their benefits occur,
+use the Fivemile study.
 
 ```bash
-basin-bmp-run examples/east_fork/fivemile/study.yaml outputs/east_fork/fivemile
-basin-bmp-report outputs/east_fork/fivemile
+basin-bmp-run examples/east_fork/monitoring/study.yaml outputs/east_fork/monitoring
+basin-bmp-report outputs/east_fork/monitoring
 ```
 
 See the [research guide](examples/east_fork/research/readme.md) for larger

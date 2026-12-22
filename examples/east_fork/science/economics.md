@@ -39,7 +39,8 @@ preparation command with one of the options below.
 |---|---|---:|
 | No experiment flag | [Six funding cases](../fivemile/costs/funding.md) and six uniform alternatives | 4,608 |
 | `--nutrient-prices` | [Six payments for CPS 590](../fivemile/costs/nutrient_prices.md) and six uniform alternatives | 4,608 |
-| `--all-programs` | [24 alternatives](../fivemile/costs/programs.md) at three payments for CPS 590 | 9,216 |
+| `--all-programs` | [24 alternatives](../fivemile/costs/programs.md) at three payments for CPS 590 | 3,840 |
+| `--all-programs --independent-prices` | Verification with separate runs at every payment | 9,216 |
 
 All modes publish the CSV tables. The expanded mode adds a program
 summary and enrollment comparisons. For a shorter check add `--reduced`
@@ -85,11 +86,13 @@ observations, validation stays pending. The
   county run. The new payment can exceed the cap. This ledger requires
   no additional annual model calls.
 - **Enroll at the new payment.** `reenrollment.csv` records the actual
-  fields, amounts, stopping reason and unused funds from each new study.
-  A first unaffordable field ends a budget program. The example evaluates
-  every schedule independently, including any change in enrollment.
-  An unchanged treatment must reproduce the same annual result under
-  identical scientific draws.
+  fields, amounts, stopping reason and unused funds from the native
+  generator. A first unaffordable field ends a budget program.
+  The [expanded comparison](../fivemile/costs/programs.md#shared-annual-results)
+  reuses county outcomes for the 21 programs whose treatment is unchanged.
+  Check `evaluated_price_case` and `evaluated_inventory_sha256` in the
+  annual table for the source run. The reported payment belongs to the
+  requested schedule.
 
 Both ledgers count each plan once before response draws. They reconcile
 payments rounded at each placement to cents. A different budget or rate

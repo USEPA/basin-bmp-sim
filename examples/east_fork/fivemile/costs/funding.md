@@ -94,5 +94,8 @@ benchmark too. Net farm expense remains unknown in this comparison.
    exact integers or text. Count each plan's cost once across all draws.
 4. Use `block_means.csv` to check the [cost per kilogram](cost_report.md)
    and `practice_gaps.csv` to compare practices at a common payment.
-   Each schedule runs independently. Identical treatments under identical
-   scientific draws must reproduce the same annual results.
+   The six funding schedules run independently. In the optional
+   [expanded comparison](programs.md#shared-annual-results), match
+   `evaluated_price_case`, `evaluated_inventory_sha256` and
+   `evaluated_public_usd` to the original run. The applied payment
+   and inventory in the re-enrollment ledger belong to the new offer.

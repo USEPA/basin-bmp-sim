@@ -179,8 +179,22 @@ def test_fivemile_decision_comparisons(tmp_path):
     }
 
     entries = {s["name"]: s for s in plans["strategies"]}
-    for entry in repeats["strategies"]:
-        assert entry["inline_strategy"] == entries[entry["name"]]["inline_strategy"]
+    assert set(entries) == {"uniform_prior_mix_1", "uniform_prior_mix_2",
+                            "uniform_matched_329", "uniform_matched_340", "uniform_matched_590"}
+    # Block 1 already holds the three mixed arms, plus the nine single practices
+    # in the independent susceptibility experiment. Keep the original coordinates.
+    _, _, pure, _, _ = prepare_study(ROOT / "science/decisions/study_susceptible.yaml", tmp_path / "pure")
+    assert Path(pure["evaluation"]) == STUDY / "evaluation.yaml"
+    for other in (repeats, pure):
+        first = other["replication_seeds"][0]
+        assert first["evaluation_base_seed"] == evaluation["evaluation_base_seed"]
+        assert first["crossed_values"]["landscape_seed"] == (
+            evaluation["experiment"]["parameter_draws"]["landscape_seed"]["values"])
+        assert set(first["strategy_base_seeds"].values()) == {12701}
+        for entry in other["strategies"]:
+            assert entry["name"] not in entries
+            entries[entry["name"]] = entry
+    assert len(entries) == 17
     orders, matched = {}, {}
     for name, entry in entries.items():
         rule, constraint, *_ = name.split("_")
@@ -319,6 +333,11 @@ def test_enrollment_orders_and_limits(tmp_path, rid):
             assert {p["pid"] for p in full} == eligible
             spent = sum(usd_cents(p["cost_usd"]) for p in full[:n])
             assert usd_cents(result["total_cost_usd"]) == spent <= 8799000
+            if code == "329":
+                # All three queues exhaust the same no-till pool under each prior mask.
+                assert n == len(eligible)
+                assert {p["pid"] for p in result["placements"]} == eligible
+                assert round(spent / 100) == (71150, 65929)[rid - 1]
             if n == len(full):
                 assert result["stop_reason"] == "eligibility_exhausted"
             else:

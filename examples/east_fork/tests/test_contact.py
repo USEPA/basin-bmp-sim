@@ -314,6 +314,7 @@ def test_paired_waterway_loads(tmp_path):
     keep = original.columns.difference(["cost_usd", "inventory_sha256"])
     pd.testing.assert_frame_equal(changed[keep], original[keep], check_exact=True)
     np.testing.assert_allclose(summary.mean_contact, .5)
+    np.testing.assert_allclose(summary.permutation_mean_removed_kg_yr, .2 * summary.design_kg_yr)
     np.testing.assert_allclose(summary.design_kg_yr, .25 * summary.eligible_kg_yr)
     np.testing.assert_allclose(summary.design_kg_yr, summary.exposed_kg_yr + summary.bypassed_kg_yr)
     np.testing.assert_allclose(summary.fraction, summary.exposed_kg_yr / summary.design_kg_yr)
@@ -802,3 +803,36 @@ def test_relabelled_landscape(experiment):
         pd.read_csv(path).assign(landscape_seed=31).to_csv(path, index=False)
     with pytest.raises(ValueError, match="paired"):
         wetland_summary(experiment)
+
+
+def test_cell_response_and_conversion(review):
+    """Check pooled area, displaced source mass, signed response and lower delivery.
+
+    Parameters
+    ----------
+    review : pathlib.Path
+        Reconciled Fivemile studies, including the hydraulic screen.
+    """
+    frame = pd.read_csv(review / "cell_screen.csv")
+    assert len(frame) == 3 * 3 * 2 * 2
+    assert not frame.duplicated(["landscape_id", "pollutant", "pool_ha", "record_year"]).any()
+    assert set(frame.landscape_seed) == set(SEEDS)
+    assert frame.system_ha.eq(.8).all()
+    assert frame.groupby("pool_ha").gross_usd.first().to_dict() == {.4: 11580.34, .8: 23160.67}
+    np.testing.assert_allclose(frame.nominal_days_at_half_m * frame.cell_water_m3_yr, frame.pool_ha * 5000 * 365)
+    np.testing.assert_allclose(frame.cell_after_conversion_kg_yr,
+                               (frame.inlet_kg_yr - frame.displaced_kg_yr) * frame.contact * frame.conditional_removal)
+    np.testing.assert_allclose(frame.converted_avoided_kg_yr, frame.displaced_kg_yr + frame.cell_after_conversion_kg_yr)
+    np.testing.assert_allclose(frame.lower_converted_avoided_kg_yr,
+                               frame.converted_avoided_kg_yr * np.where(frame.pollutant == "TSS", .6, .8))
+    # Test 2015's fitted fraction against the next full year before
+    # examining the 2016 release as a separate retrospective sensitivity.
+    tp = frame[frame.pollutant == "TP"]
+    fitted = tp[tp.record_year == 2015].conditional_removal.unique().item()
+    holdout = tp[tp.record_year == 2016]
+    assert (holdout.unchanged_avoided_kg_yr < 0).all()
+    observed = pd.read_csv(ROOT / "empirical/response/cell_balance.csv", dtype={"period": str})
+    year = observed[(observed.period == "2016") & (observed.quantity == "TP")].iloc[0]
+    assert year.cell_in_kg * fitted == pytest.approx(.70427928)
+    np.testing.assert_allclose(holdout.conditional_removal * year.cell_in_kg, year.cell_in_kg - year.cell_out_kg)
+    np.testing.assert_allclose(holdout.contact * year.system_in_kg, year.cell_in_kg)

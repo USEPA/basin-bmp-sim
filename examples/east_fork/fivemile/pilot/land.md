@@ -54,7 +54,12 @@ Of these units, 147 have multipart geometry. Three are smaller
 than the area of one 30 m pixel and together cover 0.10 ha. Keeping
 every positive piece avoids imposing an undocumented minimum field
 size. A uniform draw gives these small units the same initial chance
-as a large one. Confirm workable boundaries and minimum contract sizes
+as a large one. In the [offer table](../../equal_budget/parcels.gpkg),
+17 units are under 1 ha and together represent 5.78 ha. The smallest,
+ID 1534, covers about 14.3 m². Retain those sources when testing an
+operational size threshold. Remove ineligible units only from the offer
+pool, recompute all weights, then rerun enrollment and costs.
+Confirm workable boundaries and minimum contract sizes
 before transferring that rule to a real enrollment program.
 
 The output is sorted by numeric parent ID. The `crop_ha` and

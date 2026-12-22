@@ -2,8 +2,9 @@
 
 Each study gives no-till (329), cover crops (340) and nutrient management
 (590) the same ten whole fields. Select a row to run all three alternatives.
-These controls represent the modeled East Fork parcels and illustrative
-animal operations. Keep the results separate from the Fivemile crop pieces.
+All six controls include only parcel background loads. The [livestock
+cases](../../livestock/readme.md) and [Fivemile crop pieces](../../fivemile/pilot/readme.md)
+have different source boundaries. Keep their results separate.
 
 | Question | Statistical | PLET/RUSLE |
 |---|---|---|

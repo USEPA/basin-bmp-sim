@@ -558,7 +558,7 @@ def _check_pairing(data, name, seeds, checks):
             raise ValueError("Physical inventory changed across scientific cases")
 
 
-def _block(case, root, enrollment, seeds, checks, on_run):
+def _block(case, root, enrollment, seeds, checks, on_run, replacements=None):
     """Gather native budget and optional enrollment runs for a single block.
 
     Parameters
@@ -575,6 +575,8 @@ def _block(case, root, enrollment, seeds, checks, on_run):
         Validation references across cases.
     on_run : callable, optional
         Read-only callback for the same verified records.
+    replacements : pathlib.Path, optional
+        Replicated budget study supplying fresh runs for the three changed offers.
 
     Returns
     -------
@@ -589,11 +591,25 @@ def _block(case, root, enrollment, seeds, checks, on_run):
         folder, expected = studies.popleft()
         plan, manifest = load_completed_study(folder)
         names = set()
+        changed = {}
+        if replacements is not None and expected is None:
+            other = replacements / "replications" / str(block)
+            alternative, revised = load_completed_study(other)
+            changed = {row["name"]: row for row in alternative["strategies"]}
+            original = {row["name"] for row in plan["strategies"]}
+            if (set(changed) != {f"{r}_budget_590" for r in RULES}
+                    or not changed.keys() <= original or plan["software"] != alternative["software"]):
+                raise ValueError("Expected the three paired 590 runs with the same model version")
         for strategy in plan["strategies"]:
             name = strategy["name"]
-            path = folder / strategy["directory"]
+            if name in changed:
+                strategy = changed[name]
+                path, marker = other, revised
+            else:
+                path, marker = folder, manifest
+            path = path / strategy["directory"]
             data = load_retained_stream_results(path)
-            if data.manifest_sha256 != manifest["runs"][strategy["directory"] + "/run_manifest.json"]:
+            if data.manifest_sha256 != marker["runs"][strategy["directory"] + "/run_manifest.json"]:
                 raise ValueError("Strategy changed during reporting")
             if expected is None and ids is None:
                 ids = checks.setdefault("inventory_ids", data.inventory_ids)
@@ -688,7 +704,8 @@ def _estimates(case, report):
                        mcse_kg_yr=row["mcse"])
 
 
-def compare_programs(output, budget, enrollment=None, *, budget_usd=DEFAULT_BUDGET_USD, cases=CASES, on_run=None, ranks=False):
+def compare_programs(output, budget, enrollment=None, *, budget_usd=DEFAULT_BUDGET_USD,
+                     cases=CASES, on_run=None, ranks=False, replacements=None):
     """Report verified annual endpoints without changing the original studies.
 
     Parameters
@@ -708,6 +725,8 @@ def compare_programs(output, budget, enrollment=None, *, budget_usd=DEFAULT_BUDG
         per study strategy. Consumers must leave all records unchanged.
     ranks : bool, optional
         Compare the full four-case grid across practices and enrollment rules.
+    replacements : pathlib.Path, optional
+        Fresh 590 budget runs to pool with verified county controls in the price comparison.
 
     Returns
     -------
@@ -730,9 +749,14 @@ def compare_programs(output, budget, enrollment=None, *, budget_usd=DEFAULT_BUDG
         schedule = plan["replication_seeds"]
         if schedule != checks.setdefault("schedule", schedule):
             raise ValueError("Different replication schedules across cases")
+        changed = None if replacements is None else replacements / case
+        if changed is not None:
+            replacement, marker = load_completed_study(changed)
+            if len(replacement["replication_seeds"]) != len(schedule):
+                raise ValueError("Different numbers of price replications")
         blocks = []
         for seeds in schedule:
-            runs = _block(case, root, enrollment, seeds, checks, on_run)
+            runs = _block(case, root, enrollment, seeds, checks, on_run, changed)
             group = {}
             for name, studies in runs.items():
                 cap = None if "_matched_" in name else budget_usd
@@ -750,7 +774,8 @@ def compare_programs(output, budget, enrollment=None, *, budget_usd=DEFAULT_BUDG
                 pairs.append(dict(left=left, right=right))
         reports[case] = summarize_replications(blocks, pairs)
         estimates.extend(_estimates(case, reports[case]))
-        if load_completed_study(root) != (plan, manifest):
+        if (load_completed_study(root) != (plan, manifest)
+                or (changed is not None and load_completed_study(changed) != (replacement, marker))):
             raise ValueError("Study changed during reporting")
     metrics, paired = pd.DataFrame(rows), pd.DataFrame(estimates)
     output.parent.mkdir(parents=True, exist_ok=True)

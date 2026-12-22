@@ -44,13 +44,39 @@ python -m examples.east_fork.tools.prices outputs/programs/inputs --all-programs
 Review `inputs/plans/accounting.csv` and the analytical price screen.
 The preview performs no annual evaluations. To continue, run every row
 of `inputs/studies.tsv` as shown in the [workflow guide](../../research/workflows.md),
-using `outputs/programs` as the experiment root. This design uses 60
-native studies and 9,216 annual evaluations.
+using `outputs/programs` as the experiment root. This design uses 28
+native studies and 3,840 annual evaluations.
 
 ```bash
 python -m examples.east_fork.tools.ledgers outputs/programs
 python -m examples.east_fork.tools.ledgers outputs/programs --verify
 ```
+
+## Shared annual results
+
+The county reference evaluates all 24 programs. Only the three capped
+590 programs can change enrolled land at the two higher payments. The
+batch runs those three again at each price. This produces 30 programs
+across the schedules × 4 scientific cases × 2 blocks × 2 inventories ×
+2 maps × 2 response profiles × 2 repeats. It saves 5,376 annual calls.
+The ledger still covers all 72 price and program combinations.
+
+Before reusing a result, the ledger checks the scientific files, eligibility,
+seed settings and the native generator's ordered placements, including
+landscape, physical design, connections and treated fractions. It checks
+the realized map, response, inventory and evaluation seeds across cases
+and prices. A mismatch stops reporting. Compare `evaluated_public_usd`
+with `public_usd` in `annual.csv.gz` for matched 590. Its area is fixed,
+so a different payment changes only the account. The county run hash
+and evaluated inventory hash identify the original response. The
+re-enrollment ledger records the target schedule's inventory.
+
+For an independent check, use `--all-programs --independent-prices` in
+a new experiment. This runs 60 studies and 9,216 annual evaluations.
+Compare outcomes and ledgers by case, block, rule, constraint, practice,
+inventory, parameter set, repeat and pollutant. Expect source paths and
+evaluated payment identifiers to differ. Reused results contribute no
+new independent draws.
 
 ## Which prices change?
 

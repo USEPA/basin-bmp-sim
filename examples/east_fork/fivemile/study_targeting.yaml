@@ -1,4 +1,4 @@
-# Four paired blocks for the mixed programs only. Block 1 repeats the decision study.
+# Four paired blocks for the mixed programs only. Use block 1 for the prior-use comparison.
 schema_version: 1
 evaluation: evaluation_decisions.yaml
 strategy_defaults:

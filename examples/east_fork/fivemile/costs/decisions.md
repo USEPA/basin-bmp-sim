@@ -55,8 +55,9 @@ three pollutants. Two blocks provide only one degree of freedom for error.
 
 Use the [funding comparison](funding.md) to price the saved treatments,
 inspect overruns, then regenerate enrollment with the same strategy
-seeds and eligibility at each new price. The annual model evaluates
-each schedule independently.
+seeds and eligibility at each new price. The six funding schedules run
+independently. The [expanded comparison](programs.md#shared-annual-results)
+shares county results for unchanged treatments.
 The [590 payment comparison](nutrient_prices.md) reports nutrient management
 minus no-till and the change in that gap relative to county standard.
 

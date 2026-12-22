@@ -75,7 +75,7 @@ prices and budget rules. The study files point directly to their inputs.
 |---|---|---:|
 | EF-08 reference | [L1P1E1](../../fivemile/factorial/study_L1P1E1.yaml) | 96 |
 | EF-08 weaker shallow TP | [Matched fields](../cases/matched_weak.yaml) | 96 |
-| EF-10 reference | [Uniform offers](../cases/block_control.yaml) | 256 |
+| EF-10 reference | [Uniform offers](../../fivemile/attainment/study_uniform.yaml) | 256 reused from 640 |
 | EF-10 weaker shallow TP | [Uniform offers](../cases/block_weak.yaml) | 256 |
 
 The [factorial design](../../fivemile/factorial/readme.md) uses two
@@ -83,9 +83,10 @@ blocks with three strategies, two inventories per strategy, four parameter
 sets and two repetitions. Report the 340 and 590 contrast for L1P1E1.
 The [attainment comparison](../../fivemile/attainment/readme.md) uses
 all eight uniform-offer blocks, one inventory per strategy, four
-parameter sets and four repetitions. It retains `uniform_340` and
-`uniform_590_2522` only. These runs do not cover the other seven
-factorial combinations, offer rules or prices.
+parameter sets and four repetitions. Reuse `uniform_340` and
+`uniform_590_2522` from its five programs. Only the weak case needs a
+separate run once the reference is available. The contrast covers
+one factorial combination, one offer rule and one pair of prices.
 
 1. Within each `replications/<block>/runs/<strategy>/stream.sqlite`,
    read `inventories` and `evaluations`. Verify the ordered parcel IDs,
@@ -95,8 +96,8 @@ factorial combinations, offer rules or prices.
    The standard report's 340 minus 590 **change** has the opposite sign
    from the 340 minus 590 **avoided mass** shown here. Match weak and
    reference on each row before summarizing by block.
-3. As a cross-check, all 352 reference evaluations reproduced archived
-   outcomes. These runs used equivalent working copies of the original
-   study inputs. The study files above were checked by recursively
-   comparing parsed YAML values and the contents of the referenced
-   CSV and GeoPackage files with the executed configurations.
+3. The [draw table](paired_draws.csv) holds one paired record per
+   comparison key. Check the inventory hash for 340, evaluation seed
+   and signed mass before averaging. Do not count the same uniform
+   reference again in the price analysis. See [archive provenance](../readme.md#reproduce-the-archived-comparisons)
+   for the two external source archives.

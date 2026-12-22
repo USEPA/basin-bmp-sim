@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 from functools import lru_cache
+from hashlib import sha256
 from itertools import combinations
 from math import ceil, fsum, isfinite
 from pathlib import Path
@@ -16,7 +17,7 @@ from basin_bmp_sim.common.money import cents_usd, placement_cents, usd_cents
 from examples.east_fork.tools.decisions import TOL, decision_errors
 from examples.east_fork.tools.enrollment import candidate_table
 from examples.east_fork.tools.land import ACRE_HA
-from examples.east_fork.tools.rates import DEFAULT_SCHEDULE, resolve_pricing
+from examples.east_fork.tools.rates import DEFAULT_SCHEDULE, SOURCE, resolve_pricing
 from examples.east_fork.tools.records import (
     CELL,
     OPTION,
@@ -378,7 +379,30 @@ def _charges(areas, prices):
     return np.array([[placement_cents([(rate, ha)]) for ha in areas] for rate in rates], dtype=np.int64)
 
 
-def screen_block(land, order, block, budget_usd):
+def _screen_identity(folder):
+    """Bind the closed-form phosphorus comparison to the reviewed crop-only assumptions.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Equal-budget source files.
+
+    Returns
+    -------
+    str
+        Combined SHA-256 digest with platform-independent text line endings.
+    """
+    digest = sha256()
+    for filename in ("parcels.gpkg", "domain.gpkg", "outlets.gpkg", "evaluation.yaml",
+                     "formulation.yaml", "bmp_efficiency.csv", "study.yaml"):
+        data = (folder / filename).read_bytes()
+        if not filename.endswith(".gpkg"):
+            data = data.replace(b"\r\n", b"\n")
+        digest.update(sha256(data).digest())
+    return digest.hexdigest()
+
+
+def screen_block(land, order, block, budget_usd, *, load_dependent=False):
     """Screen each cent of the 590 payment on the original unrestricted offer queues.
 
     Parameters
@@ -389,6 +413,8 @@ def screen_block(land, order, block, budget_usd):
         One-based decision block.
     budget_usd : float
         Public cap for each practice, held fixed across prices.
+    load_dependent : bool, optional
+        Reject orders chosen from actual losses or a score related to expected treatable load.
 
     Returns
     -------
@@ -396,6 +422,8 @@ def screen_block(land, order, block, budget_usd):
         Hectares and conditional expectations of TP avoided by 590 minus 329
         in kg/yr, by order and price. These are separate from the annual runs.
     """
+    if load_dependent or _screen_identity(SOURCE) != "5ef39920eb3de8ece25cd3844e27dacfaef59a0dc4333585e4dbddd97b9c1fad":
+        raise ValueError("Analytical price screen requires the reviewed inputs and load-independent offers")
     county = resolve_pricing()
     prices = _grid(county)
     fields, _ = candidate_table(land, county, public_budget_usd=budget_usd)

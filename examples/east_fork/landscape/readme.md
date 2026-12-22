@@ -155,8 +155,9 @@ depend on the projection and precision of the source boundaries.
   110.61 ha below it. The two difference columns subtract mapped area from
   each alternative. Workbook differences vary in sign, including −1,810.71 ha
   at Poplar Creek and +527.20 ha at Todd Run. Check boundaries, land categories
-  and vintages before transferring rates. These differences have no automatic
-  correction.
+  and vintages before transferring rates. The [EF-4 area comparison](../delivery.md#compare-two-huc-area-sources)
+  changes just the denominator used for sediment delivery. It preserves
+  the source hectares and avoids silently adjusting the workbook inputs.
 - `parcel_huc.csv` retains 2,934 positive intersections for 2,563 parcels.
   Of these parcels, 359 cross boundaries. Assigning whole parcels to their
   dominant HUC shifts 2,274.43 ha out of the other HUCs. The stored

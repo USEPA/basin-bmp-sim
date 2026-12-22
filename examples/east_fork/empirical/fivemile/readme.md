@@ -1,9 +1,9 @@
 # Fivemile enrollment and drainage checks
 
-Review dated 18 December 2026. These tables test the geography and price
-assumptions behind the three uniform programs. The [optional price run](../cases/price.yaml)
+These tables test the geography and price
+assumptions behind the three unrestricted [monitoring programs](../../monitoring/study.yaml). The [optional price run](../cases/price.yaml)
 uses the original annual evaluator and budget with a separate payment table.
-All control inputs are unchanged.
+The reference fields and booked prices are unchanged.
 
 **Mean TP avoided reverses order when the program reopens enrollment.**
 Under the county schedule, nutrient management exceeds no-till by 32.22 kg/yr.
@@ -21,7 +21,7 @@ basin-bmp-run examples/east_fork/empirical/cases/price.yaml outputs/east_fork/em
 basin-bmp-report outputs/east_fork/empirical/price
 ```
 
-Compare with the [three uniform programs](../../fivemile/study.yaml).
+Compare with the three unrestricted programs at `all_crops`.
 The same two inventory seeds, four parameter sets and two replicates per
 inventory yield 16 paired cases per practice. Enrollment uses the same
 $87,990 cap and rounds placement charges to cents. This run changes only
@@ -165,11 +165,14 @@ before using these assumptions for an actual offer.
    by 0.40468564224 for acres. Check each quantity against its crop polygon.
    Count `lower_group_units` by intersecting enrolled IDs with the lower
    group. A crop unit can differ from a farmer's field or contract.
-2. Use the stored inventory cost for `payment_usd`. Each placement is
-   priced to cents. Compute gross and obligation scenarios independently
-   on unrounded total acres, using unrounded historical ratios. Subtract
-   each public spending amount from $87,990 for the corresponding balance.
-   Gross implementation cost and payment overlap.
+2. Use the stored inventory cost for `payment_usd`. Convert the gross
+   rate and the eight-decimal historical ratio to USD/ha separately.
+   Multiply each by each placement's unrounded hectares. Round each
+   placement to cents, half up, before summing, just as in the
+   [price ledger](../../tools/ledgers.py). Rounding after aggregation
+   changes these benchmark totals by up to $0.06. Subtract public spending
+   from $87,990 for each balance. A payment offsets some gross cost.
+   Net farm costs also require yield changes, savings and other expenses.
 3. For each inventory average the negative of each pollutant's annual
    `change` at outlet `1` over four parameter sets and two replicates.
    These repeated evaluations share one enrolled set. Across all three
@@ -219,8 +222,10 @@ an annual per-acre program payment.
 
 ## Reproduce the checks
 
-Run the Fivemile and monitoring controls in the [study guide](../../studies.md).
-The [source manifest](../sources.csv) identifies the reference outputs as R07.
+For this equivalence check only, run the [original Fivemile study](../../fivemile/study.yaml)
+alongside the [monitoring study](../../monitoring/study.yaml).
+See the [external archive notes](../readme.md#reproduce-the-archived-comparisons)
+for R07.
 Within `outputs/east_fork/`, read the `inventories` and `evaluations`
 tables in `runs/uniform_budget_<cps>/stream.sqlite` under both
 `fivemile` and `monitoring`. Match by practice and inventory, then by

@@ -1,31 +1,50 @@
-# Optional East Fork research
+# Selecting an East Fork analysis
 
-The [three BMP comparisons](../studies.md#three-bmp-comparisons) use
-three rows of this catalog. They can be run independently of the
-[four introductory runs](../studies.md#four-short-runs).
-The [research catalog](studies.csv) lists 76 studies in total. Choose
-a question below and run only the relevant rows. Each row gives a
-repository-relative study, a suggested fresh output path and an evaluation count.
+The [catalog](../studies.csv) lists one row per directly runnable study.
+Start with the [three comparisons](../studies.md#three-bmp-comparisons).
+Filter by question before running any optional cases.
 
-| Question | Catalog scope | Studies |
-|---|---|---:|
-| Which [watershed uncertainties](../watershed/uncertainty.md) affect the decision? EF-4 also uses the existing statistical balance control. | `watershed_uncertainty` | 5 |
-| How do [input assumptions and model formulations](../docs/watershed_reference.md) affect the watershed comparison? | `original` | 4 |
-| How do [sources](../science/sources/readme.md), [mass balance](../delivery.md), [delivery](../science/transport/readme.md) and [matched plans](../science/matched/readme.md) affect estimates? | `sources`, `balance`, `transport`, `matched` | 14 |
-| Does [targeting or enrollment](../equal_budget/enrollment.md) change the practice comparison? | `enrollment` | 3 |
-| How do [mixed programs and targeting](../fivemile/decisions.md) perform across draws? | `fivemile_programs`, `fivemile_targeting` | 2 |
-| How do [local and total benefits](../monitoring/readme.md) compare near Fivemile monitoring sites? | `monitoring` | 1 |
-| What changes with [treatment, manure recovery, geographic targeting and coverage](../livestock/treatment.md)? | `afo_treatment`, `afo_recovery`, `afo_targeting`, `afo_coverage` | 4 |
-| How does [omitting a livestock source](../livestock/inventory.md) affect apparent benefits and remaining loads? | `afo_inventory` | 1 |
-| Which [assumptions](../science/controls/readme.md) matter for [paired decisions](../science/readme.md)? | `controls`, `decisions` | 13 |
-| How do loads, pathways and susceptibility interact on identical land? [EF-08](../fivemile/factorial/readme.md) | `factorial` | 8 |
-| How often does one plan meet both nutrient targets? [EF-10](../fivemile/attainment/readme.md) | `attainment` | 3 |
-| How much load reaches [treatment sites](../science/load_contact/readme.md), [waterways](../science/waterway/readme.md) and [wetlands](../science/wetland/readme.md)? | `load_contact`, `waterway`, `wetland` | 18 |
+| Role | Studies | Annual evaluations | Use |
+|---|---:|---:|---|
+| `core` | 3 | 200 | Worked applications |
+| `extension` | 24 | 3,652 | Select a sensitivity or a paired comparison |
+| `qa` | 55 | 2,179 | Check mechanisms, signed effects and accounting |
+| `reference` | 5 | 3,093 | Reproduce the four portable bundles and original whole-host EF-3 |
 
-The five watershed uncertainty runs total 100 evaluations. EF-4 also
-uses the statistical balance control, which appears once under `balance`.
-The [four introductory runs](../studies.csv) and [nine empirical cases](../empirical/cases.csv)
-have separate catalogs. They use the same framework commands.
+The 87 entries span 9,124 evaluations if each runs once. Some share plans
+and draws. The count describes computational work, not sample size.
+The eight [empirical cases](../empirical/readme.md) are included under
+`suite=empirical`. The [optional workflows](workflows.md) generate their
+own temporary lists and are outside these totals.
+
+| Question | Select by scope or key |
+|---|---|
+| Which assumptions change a [watershed decision](../watershed/uncertainty.md)? | `watershed_cultivated` for the application. Use `watershed_uncertainty` for participation, whole hosts and delivery. EF-4 also uses `balance`. |
+| Are [mass and delivery](../delivery.md) consistent? | `sources`, `balance`, `transport` and `matched` check [source accounting](../science/sources/readme.md), [formulations](../science/transport/readme.md) and [matched hosts](../science/matched/readme.md). |
+| Can [eligibility](../equal_budget/enrollment.md) or [practice mix](../fivemile/decisions.md) change enrollment? | `enrollment`, `fivemile_programs` and `fivemile_targeting`. The two matched designs retain their inventory-specific field counts and masks. |
+| Does a [nutrient response](../fivemile/deep.md) survive a different pathway assumption? | Both `fivemile_deep` rows on matching draws. Use `monitoring` to separate local and total avoided mass. |
+| What if treatment does not reach all [livestock sources](../livestock/inventory.md)? | Use the regional partition of `afo_treatment`. Compare `afo_recovery` with storage alone. `afo_baseline` checks a boundary. `pasture` has a different source budget. |
+| Which effects are consequences of the design? | `controls` and `decisions` for [mechanisms](../science/controls/readme.md) and [paired decisions](../science/readme.md). `factorial` for the eight [matched cases](../fivemile/factorial/readme.md). |
+| How often are both nutrient thresholds met? | `attainment` for [payment and target sensitivity](../fivemile/attainment/readme.md). |
+| How much load reaches treatment? | `load_contact` for [twelve sites](../science/load_contact/readme.md), `waterway` and `wetland` for [channel](../science/waterway/readme.md) and [wetland](../science/wetland/readme.md) controls. |
+
+## Reuse results without losing the comparison
+
+Use the unique `key` for joining published results, `alias` for older
+names, and `boundary` to screen incompatible totals. A nonempty
+`reuse_from` identifies another study containing the same outcomes for
+the stated comparison. Retain the original study only for QA or a distinct
+reporting requirement. Run each member of a paired contrast on the same
+input version and compare the complete keys and annual seeds.
+
+| Earlier analysis | Read these records |
+|---|---|
+| EF-2 | Inventory 1, `mixed_300`, from `watershed_combined`. The [attainment command](monte_carlo.md) reads all eight outcomes. |
+| Three unrestricted crop programs | `all_crops` from `monitoring`. Apply the separate TSS threshold to reproduce the three-target result. |
+| Nine pure-practice budget arms | First block of `science_decisions_study_susceptible`. Keep the budget definition and original plan costs. |
+| Three mixed targeting arms | Block 1 of `fivemile_targeting`. The five remaining arms are in `fivemile_decisions`. |
+| L4, L6 and L7 | [L2 regional identities](../livestock/treatment.md) under the current disjoint routing. Recheck before reuse if regions share loads or capacity. |
+| Cover crop response control | Uniform 340 and 590 arms at the reference price in `attainment_uniform`, paired with `block_weak`. See [paired checks](../empirical/response/paired_checks.md). |
 
 ## Run one comparison
 
@@ -48,23 +67,33 @@ scope in the same way. EF-08 totals 768 evaluations and EF-10 totals 1,920.
 Use the linked study guides for block reports and interpretation.
 
 ```powershell
-$studies = Import-Csv examples/east_fork/research/studies.csv | Where-Object { $_.scope -eq "controls" }
+$studies = Import-Csv examples/east_fork/studies.csv | Where-Object { $_.scope -eq "controls" }
 foreach ($row in $studies) {
     basin-bmp-run $row.study $row.output
     if ($LASTEXITCODE) { throw "Failed study $($row.study)" }
-    basin-bmp-report $row.output
+    $flags = @()
+    if ($row.report_flags) { $flags = @($row.report_flags) }
+    basin-bmp-report @flags $row.output
     if ($LASTEXITCODE) { throw "Failed report $($row.output)" }
+    if ($flags.Count -and !(Test-Path "$($row.output)/report/diagnostics/index.json")) {
+        throw "Missing diagnostics for $($row.study)"
+    }
 }
 ```
 
 ```bash
 set -e
-while IFS=, read -r study output scope rest; do
+while IFS=, read -r study output scope strategies blocks count retention sh eh flag rest; do
     if [ "$scope" = controls ]; then
         basin-bmp-run "$study" "$output"
-        basin-bmp-report "$output"
+        if [ "$flag" = --diagnostics ]; then
+            basin-bmp-report --diagnostics "$output"
+            test -f "$output/report/diagnostics/index.json"
+        else
+            basin-bmp-report "$output"
+        fi
     fi
-done < examples/east_fork/research/studies.csv
+done < examples/east_fork/studies.csv
 ```
 
 ## Study design and verification
@@ -96,4 +125,6 @@ crop units and the 2,563 parcels covering 38.03% of the watershed have different
 source boundaries.
 
 Preserve LF line endings in the study YAML files when checking their
-digests against the three catalogs.
+digests against the catalog. The checks normalize CRLF to LF for text.
+The three hashes cover the study, evaluation and model YAML respectively.
+The study and run manifests identify the resolved input assets and results.

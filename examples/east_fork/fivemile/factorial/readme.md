@@ -1,22 +1,40 @@
-# EF-08 · Which uncertainties change the practice comparison?
+# EF-08 · How does uncertainty affect spread and ranking reversals?
 
-Does variation in pollutant loads matter more when nutrient pathways and
-the fraction susceptible to treatment also vary? Compare no-till (329),
+Compare no-till (329),
 cover crops (340) and nutrient management (590) on identical Fivemile
 fields. The eight studies cross three assumptions while holding their
 input means fixed. Each study uses the packaged statistical annual model
 and reports long-term crop-source changes in kg/yr with unit delivery.
 
+## Why the mean is a control
+
+For one practice per unit with unit delivery the expected benefit is the
+product of area, mean loading, expected failure multiplier and mean
+pathway-weighted efficiency. The three switches vary independent factors
+without changing those expectations. Every population contrast on **mean
+avoided mass** in this design is zero. Differences in finite-run means
+measure sampling variation. A large effect on spread or the probability of
+crossing a threshold can coexist with this identity.
+
+The [input check](../../tests/test_crops.py) integrates the TP load curves
+and combines the coefficients by pathway. For both fixed and variable inputs,
+590 has an expected advantage over 340 of
+1.3 × 0.8875 × (0.215 − 0.175) = **0.04615 kg TP/ha/yr**, about 25.43 kg
+on the four matched plans on average. The two-block sample actually favors
+340. Look first at within-block dispersion and the paired reversals below.
+For a mechanism that can alter expected benefit, see
+[spatial dependence](../decisions.md) and [deep exposure](../deep.md).
+
 ## Run all eight studies
 
 Use a fresh output location from the repository root after installation.
-The [study catalog](../../research/studies.csv) supplies paths and expected counts.
+The [study catalog](../../studies.csv) supplies paths and expected counts.
 Only the installed runner and reporter are required.
 
 ### PowerShell
 
 ```powershell
-$studies = Import-Csv examples/east_fork/research/studies.csv | Where-Object { $_.scope -eq "factorial" }
+$studies = Import-Csv examples/east_fork/studies.csv | Where-Object { $_.scope -eq "factorial" }
 foreach ($row in $studies) {
     basin-bmp-run $row.study $row.output
     if ($LASTEXITCODE) { throw "Failed study $($row.study)" }
@@ -34,7 +52,7 @@ while IFS=, read -r study output scope rest; do
         basin-bmp-run "$study" "$output"
         basin-bmp-report "$output"
     fi
-done < examples/east_fork/research/studies.csv
+done < examples/east_fork/studies.csv
 ```
 
 ## What changes?
@@ -102,7 +120,7 @@ study. The first three columns after the case name show the input switches.
 1. Copy the eight gap means in case order into column L beside the matrix.
    In a spreadsheet, `=SUMPRODUCT(E2:E9,$L$2:$L$9)/4` in E11 gives the
    loading effect. Fill E11 right through K11. A positive
-   effect shifts the gap toward 590 even if the winner stays the same.
+   sample contrast shifts the measured gap toward 590 even if the winner stays the same.
 2. For paired precision, repeat the calculation separately for each
    corresponding entry in `replication_means` from each study's
    `report/replication_summary.json`. Calculate the sample standard deviation
@@ -146,10 +164,9 @@ the second.
 | PE | 0.31 | −0.38 | −0.04 | 0.34 |
 | LPE | 0.31 | 0.12 | 0.22 | 0.10 |
 
-**Which practice comes first?** Cover crops have the highest sample mean
-in every case. Keeping that reference choice costs zero at these case
-means. In L1P1E1 the lead over nutrient management is only 0.89 kg TP/yr
-with MCSE 11.69 kg TP/yr.
+Cover crops have the highest sample mean in every case. In L1P1E1
+their lead over nutrient management is only 0.89 kg TP/yr with MCSE
+11.69 kg TP/yr. Report this as a check on finite-sample variation.
 
 Individual outcomes answer a different question. Use the framework's
 retained evaluation records to match block, inventory, parameter set,

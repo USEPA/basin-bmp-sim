@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
+import yaml
 
 from basin_bmp_sim.common.money import cents_usd, placement_cents, usd_cents
 from basin_bmp_sim.outputs.streaming import load_streaming_summary
@@ -244,7 +245,26 @@ def _booking(inv, code, rate, digest):
     return inv, digest, sha256(raw.encode()).hexdigest()
 
 
-def _collect(case, block, strategy, folder, data, *, root, rates, bookings, rows):
+def _reuse_plan(source, target):
+    """Accept a rebooked response only for the identical ordered treatment and physical draw.
+
+    Parameters
+    ----------
+    source, target : tuple
+        Verified retained plan and the regenerated plan at the target payment.
+
+    Returns
+    -------
+    tuple
+        The actual target booking after verifying its response can be shared.
+    """
+    if (source[0]["seed"] != target[0]["seed"] or source[2] != target[2]
+            or physical_record(source[0]) != physical_record(target[0])):
+        raise ValueError("Cannot reuse annual responses for a changed treatment or inventory seed")
+    return target
+
+
+def _collect(case, block, strategy, folder, data, *, root, rates, bookings, rows, projected=None):
     """Join the verified decision input to plan identity and signed annual endpoints.
 
     Parameters
@@ -258,7 +278,9 @@ def _collect(case, block, strategy, folder, data, *, root, rates, bookings, rows
     data : RetainedStreamResults
         The same detailed result used in the package decision analysis.
     rates : dict
-        Per-practice payment and gross benchmark definitions.
+        Per-schedule, per-practice payment definitions.
+    projected : dict, optional
+        Regenerated target-price bookings for the compact program comparison.
     bookings : dict
         Unique physical plans across all four scientific cases.
     rows : list
@@ -266,18 +288,26 @@ def _collect(case, block, strategy, folder, data, *, root, rates, bookings, rows
     """
     rule, limit, code = strategy.split("_")
     code = int(code)
-    rate = rates[str(code)]["public_usd_ha"]
-    source = folder.relative_to(root).as_posix()
+    source = folder.relative_to(root)
+    evaluated = source.parts[0]
+    rate = rates[evaluated][str(code)]["public_usd_ha"]
     for rid, inv in data.inventories.items():
         key = block, rule, limit, code, rid
         record = next(r for r in data.records if r["realization_id"] == rid)
         plan = _booking(inv, code, rate, record["inventory_sha256"])
+        if projected is not None:
+            target = _reuse_plan(plan, projected[key])
+            if evaluated == DEFAULT_SCHEDULE:
+                plan = target
         if plan != bookings.setdefault(key, plan):
             raise ValueError("Changed physical treatment across scientific cases")
     for row in decision_rows(case, block, strategy, data):
         key = tuple(row[field] for field in PLAN)
-        _, _, physical = bookings[key]
-        rows.append(dict(row, run=source, physical_sha256=physical))
+        inv, digest, physical = bookings[key]
+        rows.append(dict(row, run=source.as_posix(), physical_sha256=physical,
+                         evaluated_price_case=evaluated, evaluated_inventory_sha256=row["inventory_sha256"],
+                         evaluated_public_usd=row["public_usd"], inventory_sha256=digest,
+                         public_usd=inv["total_cost_usd"]))
 
 
 def _accounts(bookings, schedules):
@@ -427,7 +457,32 @@ def _case_changes(frames, gaps):
     return gaps.join(steps.set_index(keys)[fields], on=keys, validate="one_to_one")
 
 
-def _schedule(name, settings, *, root, output):
+def _check_reuse_inputs(reference, target):
+    """Require identical scientific files, strategy inputs, masks, IDs, seeds and analysis.
+
+    Only the payment tables and the separate reduced work list may differ. All original
+    studies remain available to reconstruct the target plan with the native generator.
+
+    Parameters
+    ----------
+    reference, target : pathlib.Path
+        Prepared county inputs and the higher-payment schedule being reconciled.
+    """
+    base, offer = _files(reference), _files(target)
+    for case in CASES:
+        changed = f"budget/changed_{case}.yaml"
+        if changed in offer:
+            study = yaml.safe_load((reference / f"budget/study_{case}.yaml").read_bytes())
+            study["strategies"] = [r for r in study["strategies"] if r["name"].endswith("_budget_590")]
+            study["independent_replications"]["comparisons"] = []
+            if yaml.safe_load((target / changed).read_bytes()) != study:
+                raise ValueError("Unexpected input change in the reduced 590 budget study")
+            del offer[changed]
+    if base.keys() != offer.keys() or any(base[k] != offer[k] for k in base if Path(k).name != "payments.csv"):
+        raise ValueError("Cannot reuse annual responses with different scientific or enrollment inputs")
+
+
+def _schedule(name, settings, *, root, output, rates, reuse):
     """Read one complete payment schedule using the framework's retained results.
 
     Parameters
@@ -436,6 +491,10 @@ def _schedule(name, settings, *, root, output):
         Payment schedule and rates.
     root, output : pathlib.Path
         Completed studies and new decision summary directory.
+    rates : dict
+        Public payments by schedule.
+    reuse : set
+        Schedules with fresh budget-limited 590 runs and shared county controls.
 
     Returns
     -------
@@ -444,16 +503,38 @@ def _schedule(name, settings, *, root, output):
     """
     folder = root / name
     rows, bookings = [], {}
-    capture = partial(_collect, root=root, rates=settings["pricing"]["rates"], bookings=bookings, rows=rows)
+    changed, projected = None, None
+    if name in reuse:
+        from examples.east_fork.tools.prices import _project
+
+        inputs = root.parent / "inputs"
+        _check_reuse_inputs(inputs / DEFAULT_SCHEDULE, inputs / name)
+        projected, _ = _project(inputs / name, settings, CASES[0])
+        changed, folder = folder / "budget", root / DEFAULT_SCHEDULE
+    capture = partial(_collect, root=root, rates=rates, bookings=bookings, rows=rows, projected=projected)
     block, paired = compare_programs(output / name, folder / "budget", folder / "enrollment",
-                                     budget_usd=settings["budget_usd"], on_run=capture)
+                                     budget_usd=settings["budget_usd"], on_run=capture, replacements=changed)
     frame = pd.DataFrame(rows)
     _check_grid(frame)
+    if projected is not None:
+        if projected.keys() != bookings.keys():
+            raise ValueError("Incomplete re-enrollment verification")
+        # Matched 590 has no affordability threshold. Its funded area is unchanged but
+        # its mean booked payment must be reported at the new rate. Keep both values.
+        block["evaluated_mean_public_usd"] = block.mean_public_usd
+        for rule in set(frame.rule):
+            strategy = f"{rule}_matched_590"
+            for b in set(frame.block):
+                amounts = [item[0]["total_cost_usd"] for key, item in bookings.items()
+                           if key[:4] == (b, rule, "matched", 590)]
+                block.loc[(block.block == b) & (block.strategy == strategy), "mean_public_usd"] = (
+                    fsum(amounts) / len(amounts))
+        block.to_csv(output / name / "block_metrics.csv", index=False)
     return bookings, frame, block.assign(price_case=name), paired.assign(price_case=name)
 
 
 def collect(root, output, schedules, *, all_programs=False, study_workers=1):
-    """Collect a complete native cost experiment without selecting or altering fields.
+    """Collect a complete cost comparison and verify the enrollment behind any reused effects.
 
     Parameters
     ----------
@@ -473,7 +554,11 @@ def collect(root, output, schedules, *, all_programs=False, study_workers=1):
     tuple
         Accounts, annual tables, cost estimates, paired differences and block means.
     """
-    read = partial(_schedule, root=root, output=output)
+    reuse = {name for name in schedules if (root.parent / "inputs" / name / "budget/changed_stochastic.yaml").exists()}
+    if reuse and (not all_programs or reuse != set(schedules) - {DEFAULT_SCHEDULE}):
+        raise ValueError("Incomplete expanded price design")
+    rates = {name: item["pricing"]["rates"] for name, item in schedules.items()}
+    read = partial(_schedule, root=root, output=output, rates=rates, reuse=reuse)
     if study_workers == 1:
         results = list(map(read, schedules, schedules.values()))
     else:
@@ -482,6 +567,8 @@ def collect(root, output, schedules, *, all_programs=False, study_workers=1):
     plans, annual, metrics, estimates = zip(*results)
     bookings, frames = dict(zip(schedules, plans)), dict(zip(schedules, annual))
     ledger = _accounts(bookings, schedules)
+    shared = ledger.price_case.isin(reuse) & ~((ledger.limit == "budget") & (ledger.cps == 590))
+    ledger.loc[shared, "evaluated_price_case"] = DEFAULT_SCHEDULE
     if all_programs:
         design = dict(public_budget_usd=schedules[DEFAULT_SCHEDULE]["budget_usd"],
                       area_limit_acres=DEFAULT_AREA_ACRES)
@@ -562,6 +649,8 @@ def _studies(runs, decisions, schedules, prepared):
             combined = json.loads((decisions / name / f"{case}.json").read_bytes())
             source = json.loads((report / "replication_summary.json").read_bytes())
             subset = [r for r in combined["estimates"] if "_budget_" in r["left"]]
+            if f"{name}/budget/changed_{case}.yaml" in prepared:
+                subset = [r for r in subset if r["left"].endswith("_590") and r["right"] is None]
             if subset != source["estimates"]:
                 raise ValueError("Budget estimates differ from the native replication report")
             manifest = json.loads((report / "report_manifest.json").read_bytes())
@@ -625,11 +714,15 @@ def _publish(folder, schedules, mode, prepared, ledger, frames, table, gaps, blo
                 annual_unit="kg/yr at crop source", positive_gap="more mass avoided by the left practice",
                 cost_basis="mean dollars divided by mean signed avoided mass", inputs=check_inputs(),
                 results=_files(folder))
+    if "evaluated_price_case" in annual:
+        executed = annual.price_case.eq(annual.evaluated_price_case).sum() // len(TARGETS)
+        meta["native_evaluations"] = int(executed)
+        meta["reused_evaluations"] = meta["evaluations"] - int(executed)
     (folder / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
 
 
 def report(root, study_workers=1, *, holdout=None):
-    """Publish a new report from completed runs without selecting fields or re-evaluating.
+    """Publish a new report from completed runs without rerunning the annual model.
 
     Parameters
     ----------

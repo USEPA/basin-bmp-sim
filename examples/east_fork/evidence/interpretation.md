@@ -9,7 +9,8 @@ predicting a change at a monitoring station requires further evidence.
 The [decision register](decision_register.csv) records each
 decision, its alternatives and a review test. The [source guide](source_guide.csv)
 gives editions, page numbers and limits of transfer. D29, D30 and D31
-are confirmed study choices. D01 through D28 remain under review.
+are study design choices. D01 through D28 remain under review.
+No independent review is recorded for any of the 31 entries.
 The checks below include supporting experiments from the linked guides.
 Some cover the full East Fork controls or a smaller selection of hosts.
 Keep their areas and results separate from the 309 Fivemile units.
@@ -55,8 +56,8 @@ measurements from the illustrative coefficients used for testing.
 
 | Decision | Study assumptions | What still needs evidence |
 |---|---|---|
-| D10 · Starting loads | The stochastic curves preserve expected rates of 25 kg TN, 1.3 kg TP and 250 kg TSS per hectare per year. The [source comparison](../sources/readme.md) reviews regional data. | Estimate local rates by management and site. Reserve independent observations. |
-| D11 · Pathways | The reference studies allocate 30%, 40% and 30% of TN and TP to surface, shallow and deep flow. The [sensitivity studies](../fivemile/pilot/readme.md#can-pathway-shares-reverse-a-ranking) retain those means at concentrations 80 and 8. All TSS uses surface flow. A [waterway test](../fivemile/pilot/readme.md#how-much-mass-can-a-practice-affect) varies contact separately. | Mapped drainage affects offer weights only. Verify contributing area, pollutant mass reaching treatment and removal conditional on contact. |
+| D10 · Starting loads | The Fivemile and cultivated watershed curves preserve expected rates of 25 kg TN, 1.3 kg TP and 250 kg TSS per hectare per year. The [source comparison](../sources/readme.md) reviews regional data. The original variable watershed inputs use those numbers as medians. | Estimate local rates by management and site. Reserve independent observations. |
+| D11 · Pathways | The reference studies allocate 30%, 40% and 30% of TN and TP to surface, shallow and deep flow. The [sensitivity studies](../fivemile/pilot/readme.md#can-pathway-shares-reverse-a-ranking) retain those means at concentrations 80 and 8. All TSS uses surface flow. A [waterway test](../fivemile/pilot/readme.md#how-much-mass-can-a-practice-affect) varies contact separately. | In the reference, mapped drainage affects offer weights only. Verify contributing area, pollutant mass reaching treatment and removal conditional on contact. |
 | D12 · Runoff | Reconstruct rainfall and runoff from workbook inputs. Multiple input pairs can fit a reported total. | Identify the station, records and weather window. |
 | D13 · Erosion and chemistry | Trace sediment, attached nutrients and dissolved loads separately using [PLET Appendix C](https://www.epa.gov/system/files/documents/2024-10/user-guide-oct-24-update_final_508-full.pdf) (S17). | Check local soil, slope, management and chemistry against independent data. |
 | D14 · Livestock | The four controls and crop pilot exclude explicit animal sources. The [livestock studies](../livestock/readme.md) compare local scenarios separately. | Verify stocking, receiving land and overlap with background loads. |
@@ -72,7 +73,7 @@ measurements from the illustrative coefficients used for testing.
 | D19 · No-till | Dissolved and total phosphorus can change in opposite directions (S34). | Match previous tillage, residue and phosphorus forms to the field. |
 | D20 · Nutrient management | A timing sensitivity limits shallow TP credit to susceptible mass. [S21](../practices/readme.md) distinguishes recent application losses from legacy phosphorus. | Determine the local share attributable to the affected applications and the effect on that share. |
 | D21 · Combinations | Compare single practices separately. The [stacking example](../practices/stacks.md) applies later effects to remaining loads. | Verify compatible operations and their joint response. |
-| D22 · Failure | Each stochastic parameter set shares a failure probability drawn uniformly from 0.05 to 0.25. The annual model samples each placement's outcome. Failure retains 25% of its signed effect. | Determine whether observed effectiveness already includes failed installations and how long failures persist. |
+| D22 · Failure | The Fivemile decision studies share a failure probability by response profile drawn uniformly from 0.05 to 0.25. The annual model samples each placement's outcome. Failure retains 25% of its signed effect. | Determine whether observed effectiveness already includes failed installations and how long failures persist. |
 | D23 · Costs | [Ohio schedules](../practices/costs.md) (S45 and S46) separate resource cost from public payment for one implementation. | Verify contract terms, renewal, savings and producer costs over time. |
 | D24 · Enrollment | Compare uniform, area-weighted and drainage-weighted offers. Track inclusion under each cap. | Independently test participation and whether the targeted fields export more nutrients. |
 | D25 · Dependence | Field rates persist across plans. Compare [independent, clustered and regional draws](../fivemile/pilot/land.md#spatial-sharing-among-crop-units). Separately [vary contact by sediment load](../fivemile/pilot/load_contact.md). | Test local clustering, load–response dependence and correlations across practices. |

@@ -1,7 +1,8 @@
 # Optional East Fork workflows
 
-The [four introductory studies](../studies.md), [76 research studies](studies.csv)
-and [9 empirical cases](../empirical/readme.md) run with the installed framework. Use these tools only for new designs, independent checks or
+The [three applications](../studies.md), [optional studies](../studies.csv)
+and [empirical checks](../empirical/readme.md) use the installed framework.
+Use these tools only for new designs, independent checks or
 comparisons that span multiple studies. Work at the repository root after
 installation. The commands write inputs or inspect verified results.
 Use `basin-bmp-run` for each simulation and `basin-bmp-report` for standard
@@ -57,7 +58,7 @@ python -m examples.east_fork.tools.cases balance outputs/balance --collect
 |---|---|
 | `balance` | All six studies reuse the same first 20-placement inventory. The 18 rows in `source_balance.csv` separate gross erosion, delivered erosion, background loading and treatment. Only PLET sheet and rill erosion receives the HUC adjustment. |
 | `matched` | Six studies share three saved ensembles with identical host order. The default 24 draws give 432 annual evaluations. Choose `--pairs 1` for the one-draw design or `--replay PATH/TO/inventories.json` for the original plans and booked prices. Run and collect on the same checkout. The prepared evaluations reference that checkout. |
-| `transport` | Ten whole-host and 24 single-pollutant crop studies. The 480 entries in `host_impacts.csv` must reconcile to 48 outlet reductions in `evaluator.csv`. See `tile_comparison.csv` and `harsha.csv` for mixed drainage and bypass. PLET crop values are area allocations of whole-host results. |
+| `transport` | Ten whole-host and 24 single-pollutant crop studies. The 480 entries in `host_impacts.csv` must reconcile to 48 outlet reductions in `evaluator.csv`. See `tile_comparison.csv` and `harsha.csv` for mixed drainage and bypass. PLET crop values are area allocations of whole-host results. See the [delivery guide](../delivery.md) for the area and tillage checks in `ef4_area.csv`. |
 
 For the three watershed source cases, follow the [source study list](../science/sources/readme.md).
 Independent water, nutrient, rainfall and HUC calculations are tested with
@@ -71,6 +72,8 @@ For the four original model substitutions run each `examples/east_fork/science/t
 under a common output directory with subdirectory `CASE`. Pass that directory as a
 `pathlib.Path` to `examples.east_fork.tools.delivery.read_model_comparison` for ranked
 signed differences. Positive avoided mass equals the negative of framework change.
+
+The [wetland screen](../science/wetland/readme.md) explains the signed removal and pool area checks in `cell_screen.csv`.
 
 ## Prepare and audit the Fivemile pilot
 
@@ -210,14 +213,17 @@ python -m examples.east_fork.tools.ledgers "$root" --verify
 |---|---:|---:|---:|---:|
 | No experiment flag, funding comparison | 6 | 6 | 120 | 4,608 |
 | `--nutrient-prices` | 6 | 6 | 120 | 4,608 |
-| `--all-programs` | 3 | 24 | 60 | 9,216 |
+| `--all-programs` | 3 | 24 | 28 | 3,840 |
+| `--all-programs --independent-prices` for verification | 3 | 24 | 60 | 9,216 |
 
 Remove `--plans-only` to skip generating the preview. Add `--reduced` for
 one quarter of the annual evaluations. Use `--cases susceptible` to prepare
-an individual case. Ledger reconciliation requires all four cases. Each
-schedule uses four replicated budget studies and 16 enrollment studies
-split by inventory and independent block. The native design evaluates each
-schedule independently. The two ledgers share the resulting records.
+an individual case. Ledger reconciliation requires all four cases.
+The [expanded comparison](../fivemile/costs/programs.md#shared-annual-results)
+evaluates the 24 county programs and three budget-limited 590 offers at
+each higher payment. It verifies enrollment at every price and reuses
+the county annual results for unchanged treatments. The other modes run
+four replicated budget and 16 enrollment studies per payment schedule.
 
 - `inputs/plans/accounting.csv` previews the actual selections and payments.
   With either nutrient option, `price_screen.csv.gz` checks all 793 whole-cent
@@ -228,8 +234,8 @@ schedule independently. The two ledgers share the resulting records.
   overruns. `report/reenrollment.csv` records fresh cap-constrained plans.
   Matched programs have an acreage limit. Farm costs remain unknown.
 - `report/primary_tp.csv` gives avoided phosphorus for 590 minus 329 in
-  kg/year. Compare with the budget replication report for 329 minus 590
-  in change at outlet 1. Signs align because avoided mass negates change.
+  kg/year. Compare with the combined `report/decisions/<schedule>/susceptible.json`
+  for 329 minus 590 in change at outlet 1. Signs align because avoided mass negates change.
   `cost_effectiveness.csv` divides mean spending by mean signed avoided mass.
   Adverse draws remain in the mean. Nonpositive or negligible means have
   no ratio. Two blocks supply only one degree of freedom for error estimates.

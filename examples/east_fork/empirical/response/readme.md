@@ -31,6 +31,13 @@ A failed placement retains 25% of its effect in this example, giving a
 probability per response profile. Keep it unchanged. If local observations
 already include failures, estimate performance on that basis once.
 
+The [deep TP comparison](../../fivemile/study_deep_bound.yaml) changes
+a different assumption. It leaves deep mass in the source budget and
+limits how much of that mass a practice can affect. A short-term change
+in fertilizer timing cannot automatically receive credit for legacy P.
+Separate placement of new applications, a sustained rate change and
+drawdown of soil P when choosing an intervention and time horizon.
+
 Other crop inputs stay fixed for the following reasons.
 
 | Practice and route | Interpretation and evidence needed |
@@ -86,7 +93,11 @@ mass in a hand calculation at the host, before downstream delivery. Use
 For TP, 0.70 × 0.50 × 0.066 gives 0.0231. This calculation excludes the
 detention area. Applying whole-system removal again would count retained
 mass twice.
-The [ORD workbook audit](cell_audit.md) reconstructs the three monitoring
+The [coefficient case](formulation_cell.yaml) uses the rounded values
+in [cell_transfer.csv](cell_transfer.csv) with variable contact. The
+[mass case](formulation_cell_mass.yaml) uses the full-precision
+[cell coefficients](cell_coefficients.csv) with pollutant-specific
+contact. The [ORD workbook audit](cell_audit.md) reconstructs the three monitoring
 boundaries and tests contact explicitly.
 
 ## Run the three cases

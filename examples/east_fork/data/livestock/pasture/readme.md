@@ -55,6 +55,13 @@ The reported grazing point in Fivemile intersects a cropland-dominant
 parent outside its crop mask. No point was moved to pasture. A field
 survey should confirm grazing, animal access to streams and existing
 management before estimating additional eligible hectares.
+Confirm access by parcel, existing fences, feasible fence length,
+alternate watering and whether grazing management has already changed.
+Where exclusion is already effective or there is no access, the incremental
+fencing benefit is zero. Until visits resolve eligibility, the full
+screen and no eligible land give examples at opposite ends of coverage.
+For partial coverage sum the actual eligible fields’ avoided masses from
+the detailed records. Scaling by area alone assumes equal source rates.
 
 ## Model and response assumptions
 

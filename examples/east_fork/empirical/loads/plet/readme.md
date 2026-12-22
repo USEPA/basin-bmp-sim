@@ -7,6 +7,9 @@ credits surface, shallow and deep loads. If we apply the PLET surface-only respo
 statistical loads, the statistical estimate drops to 590 kg TN/yr. In that comparison,
 the assumed sediment delivery determines which estimate is larger.
 
+See the [two HUC area sources](../../../delivery.md#compare-two-huc-area-sources)
+for the effect of replacing workbook area with mapped area in the delivery ratio.
+
 ## What stays fixed
 
 All three [EF-4 studies](../../../watershed/uncertainty.md#ef-4--hold-the-cover-crop-plan-fixed)

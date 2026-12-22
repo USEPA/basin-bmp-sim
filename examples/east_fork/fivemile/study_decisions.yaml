@@ -14,33 +14,7 @@ strategy_defaults:
   practices: [329, 340, 590]
 
 strategies:
-  # Same public cap. The first three are the short tutorial plans.
-  - {name: uniform_budget_329, strategy: ../science/strategies/uniform_budget_329.yaml}
-  - {name: uniform_budget_340, strategy: ../science/strategies/uniform_budget_340.yaml}
-  - {name: uniform_budget_590, strategy: ../science/strategies/uniform_budget_590.yaml}
-  - {name: area_budget_329, strategy: ../science/strategies/area_budget_329.yaml}
-  - {name: area_budget_340, strategy: ../science/strategies/area_budget_340.yaml}
-  - {name: area_budget_590, strategy: ../science/strategies/area_budget_590.yaml}
-  - {name: drainage_budget_329, strategy: ../science/strategies/drainage_budget_329.yaml}
-  - {name: drainage_budget_340, strategy: ../science/strategies/drainage_budget_340.yaml}
-  - {name: drainage_budget_590, strategy: ../science/strategies/drainage_budget_590.yaml}
-
-  # One candidate practice per crop unit. Vary the field selection weights.
-  - name: uniform_budget_mix
-    parcel_source: &offers
-      path: ../data/fivemile/offers.gpkg
-      domain_path: ../equal_budget/domain.gpkg
-      downstream_table: parcel_down
-      eligibility_table: offer_mix
-  - name: area_budget_mix
-    parcel_source:
-      <<: *offers
-      weight_table: weight_area
-  - name: drainage_budget_mix
-    parcel_source:
-      <<: *offers
-      weight_table: weight_drainage
-
+  # Read unrestricted single practices and mixes from the paired controls in decisions.md.
   # Cross both field orders with each prior-use scenario.
   - name: uniform_prior_mix_1
     parcel_source:
@@ -66,12 +40,9 @@ execution:
   batch_size: 8
 analysis:
   analysis_mode: records
-  # This reports affordability for all 17 strategies. It does not truncate the matched plans.
+  # This reports affordability for all five strategies. It does not truncate the matched plans.
   budget_usd: 87990
   cost_effectiveness: {metric: TP_export, location: '1', quantity: change, direction: decrease}
-  scientific_comparability_confirmed: true
-  objectives:
-    - {metric: TN_export, location: '1', quantity: change, direction: decrease}
-    - {metric: TP_export, location: '1', quantity: change, direction: decrease}
 plots:
-  kinds: [tradeoff, conditional]
+  metric: TP_export
+  kinds: [distribution, variance]

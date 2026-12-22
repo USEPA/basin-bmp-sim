@@ -13,7 +13,14 @@ the fraction of the total sediment load that reaches treatment.
 
 The two ranked assignments bound removal on this map given constant
 positive efficiency. No probabilities are assigned to the extremes.
-One shuffle cannot estimate the average over many possible assignments.
+For a uniformly random assignment, each site receives 50% contact in
+expectation regardless of its load. The expected reduction on this map
+is 40% × 50% × 5,143.98 = **1,028.80 kg TSS/yr**. This is the midpoint
+of the two bounds because opposite ranks receive complementary fractions.
+The collector saves this exact conditional mean in
+`load_contact.csv` as `permutation_mean_removed_kg_yr`. The independent
+row shows one shuffle. The expected value requires equal probability for
+every permutation and says nothing about the actual drainage network.
 
 ## Run a case
 

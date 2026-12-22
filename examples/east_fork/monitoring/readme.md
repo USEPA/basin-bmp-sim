@@ -2,8 +2,8 @@
 
 Suppose the priority is to reduce phosphorus from one part of Fivemile
 Creek. Would limiting offers to that area also improve the total across
-all 309 crop units? This optional [study](study.yaml) repeats the three
-[Fivemile programs](../fivemile/readme.md) and adds a fourth. Only crop
+all 309 crop units? The [study](study.yaml) compares three unrestricted
+[Fivemile programs](../fivemile/readme.md) with one restricted program. Only crop
 units in the 75-unit `lower` group can enroll in `lower_only_340`.
 
 The map shows one way to group crop sources near public monitoring sites.
@@ -50,6 +50,14 @@ restricted offers. Check `evaluated_implementation` for field counts and
 payments. Two enrollment draws are enough to illustrate the tradeoff.
 They give little information about how often it will recur.
 
+In the reference, all fields have the same expected TP loss and response
+per hectare. The two cover crop programs differ by 8.124 ha on average.
+Over fresh scientific draws on the funded land the expected difference is
+only 8.124 × 1.3 × 0.8875 × 0.175 = **1.64 kg TP/yr**. The larger sampled
+difference also reflects the particular maps and responses. Check
+[spatial risk](../fivemile/decisions.md) and the
+[deep loss sensitivity](../fivemile/deep.md) before ranking programs.
+
 The columns overlap. To see where the change comes from, add only the
 four disjoint groups on the map. For each draw and each constituent
 (`TP_export`, `TN_export` or `TSS_export`), the following sums hold.
@@ -57,6 +65,31 @@ four disjoint groups on the map. For each draw and each constituent
 - `upper` + `added_middle` = `middle`
 - `middle` + `added_lower` = `lower`
 - `lower` + `other_crops` = `all_crops`
+
+## Count successes on the full crop area
+
+The report’s `decisions.all_targets` uses **both nutrients** on `all_crops`.
+Each evaluation must avoid at least 2,000 kg TN and 100 kg TP per year.
+The last column adds 40,000 kg suspended solids per year to reproduce
+the [three-target control](../equal_budget/evaluation.yaml) on the same
+rows. Use inclusive thresholds on the negative of `change` for each metric.
+These are illustrations for unit-delivery crop exports. They are unrelated
+to regulatory attainment.
+
+| Program | Mean treated ha | TN + TP per evaluation | TN + TP on conditional means | TN + TP + solids per evaluation |
+|---|---:|---:|---:|---:|
+| No-till | 1,944.69 | 16/16 | 8/8 | 16/16 |
+| Cover crops | 537.08 | 11/16 | 5/8 | 11/16 |
+| Nutrient management | 1,396.52 | 16/16 | 8/8 | 0/16 |
+| Restricted cover crops | 528.96 | 7/16 | 3/8 | 7/16 |
+
+For conditional means, average the two repeat changes for each pollutant
+within each inventory and parameter set **before** applying both thresholds.
+A parameter set here identifies a load map and response profile. Averaging
+across plans would answer a different question. Neither denominator
+measures independent weather years. The [targeting and reporting test](../tests/test_delivery.py)
+reconstructs these columns from retained records. For repeated blocks with
+one plan per strategy use [joint attainment](../fivemile/attainment/readme.md).
 
 ## Read the monitoring evidence separately
 

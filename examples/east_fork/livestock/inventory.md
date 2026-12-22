@@ -1,51 +1,51 @@
-# Missing treatment and missing sources
+# Regional treatment and missing sources
 
-A program can miss an area that is present in the model. Alternatively,
-the area may be missing from the livestock inventory itself. L6 changes
-enrollment. L7 keeps a treatment plan fixed and removes the Headwaters
-swine stock from the calculation.
+Use the [L2 study](readme.md#start-with-l2) once. The three regional
+animal sources have disjoint receivers, unit delivery and no shared
+capacity or budget. Both practices are applied in every region under
+`combined`. The same treatment can be assigned to a subset by summing
+the corresponding regional effects. This shortcut ceases to work if
+one region can affect treatment, manure allocation or delivery in another.
 
-```bash
-basin-bmp-run examples/east_fork/livestock/study_coverage.yaml outputs/east_fork/livestock_coverage
-basin-bmp-report --diagnostics outputs/east_fork/livestock_coverage
-basin-bmp-run examples/east_fork/livestock/study_inventory.yaml outputs/east_fork/livestock_inventory
-basin-bmp-report --diagnostics outputs/east_fork/livestock_inventory
-```
+## Treatment coverage
 
-## L6. What does the treatment program miss?
+In the L2 decision report, find the `combined` strategy. For each
+nutrient, negate `change.mean` under the regional location for a
+single-region program (L4). Subtract that benefit from the full benefit
+under `total` for a program missing that region (L6). Subtract the L6
+benefit from `total.baseline.mean` to get remaining export. All means
+refer to the same 16 annual evaluations in kg/yr. Use unrounded values.
 
-All three regional sources contribute in every draw. Each partial program
-omits both CPS 313 and CPS 590 in the named region. The full program covers
-all eligible sources and receivers. These programs have different sizes
-and no price constraint.
+| Region | TN avoided there | TP avoided there | TN avoided elsewhere | TP avoided elsewhere | TP remaining if missed |
+|---|---:|---:|---:|---:|---:|
+| Headwaters | 2,315.60 | 406.37 | 759.90 | 141.00 | 806.11 |
+| Cloverlick | 634.25 | 117.95 | 2,441.25 | 429.42 | 517.70 |
+| Backbone | 125.65 | 23.05 | 2,949.85 | 524.33 | 422.79 |
+| All three | 3,075.50 | 547.38 | 0 | 0 | 947.12 |
 
-| Program | TN avoided (kg/yr) | TP avoided (kg/yr) | TP remaining (kg/yr) |
-|---|---:|---:|---:|
-| `miss_headwaters` | 673.57 | 128.40 | 737.33 |
-| `miss_cloverlick` | 1,897.26 | 381.57 | 484.15 |
-| `miss_backbone` | 2,360.46 | 472.42 | 393.30 |
-| `combined` | 2,465.65 | 491.19 | 374.53 |
+About 74% of the modeled TP benefit comes from Headwaters. The regional
+stock, possible contributing area and [lot exposure](treatment.md#how-much-does-lot-contact-matter)
+drive this result. It does not establish which farm to prioritize.
 
-For each region, the full benefit minus the benefit when the region is
-missed reproduces its [L4 single-region benefit](treatment.md). This
-identity depends on the disjoint receiver groups and unit delivery.
+## Inventory omission
 
-## L7. What does an incomplete inventory hide?
-
-Compare `miss_headwaters` across the two studies. The plan treats Cloverlick
-and Backbone in both. L7 sets the omitted group's animal count to zero and
-keeps the area, weather, other cohorts and field assignments fixed. Its
-zero-background footprint carries no displaced load. The missing swine
-contribute neither direct release nor field export.
+Suppose the program reaches Cloverlick and Backbone. Removing Headwaters
+swine from the inventory (L7) subtracts their **untreated** export from
+both the starting and remaining loads of this partial program.
+Alternatively, sum the two included regions' baselines and their two
+treated loads directly from L2. The ratio of mean avoided to mean
+baseline TP changes solely because of the denominator.
 
 | Inventory | TP before (kg/yr) | TP remaining (kg/yr) | TP avoided (kg/yr) | Share avoided |
 |---|---:|---:|---:|---:|
-| All three regions | 865.72 | 737.33 | 128.40 | 14.8% |
-| Headwaters swine omitted | 224.20 | 95.80 | 128.40 | 57.3% |
+| All three regions | 947.12 | 806.11 | 141.00 | 14.9% |
+| Headwaters swine omitted | 244.04 | 103.03 | 141.00 | 57.8% |
 
-Use `metrics.TP_export.total` in each decision report. Calculate the share
-as −100 times `change.mean` divided by `baseline.mean`. This ratio of means
-changes even though the absolute benefits match draw by draw. The control
-`current` in L7 confirms the smaller starting inventory. The omission is a
-sensitivity to a documented regional class. It supplies no head count,
-coordinates or probability for the unlocated cattle record.
+This does not quantify the unlocated cattle record.
+
+The [tests](../tests/test_livestock.py) check these identities with
+single-draw native placements for single regions, partial coverage and
+zero Headwaters count. These checks replace three standalone studies
+totaling 144 evaluations. Derive each paired record before calculating
+uncertainty. Marginal percentiles cannot be subtracted to obtain the
+percentile of a difference.

@@ -179,6 +179,7 @@ def _project(folder, settings, case, *, screen=False):
         Checked bookings by plan ID and optional queues by rule and draw.
     """
 
+    folder = folder.resolve()
     budget = folder / "budget"
     plan = prepare_study(budget / f"study_{case}.yaml", folder.parent / "preview")[2]
     bookings, queues = {}, []
@@ -254,7 +255,7 @@ def _preview_prices(stage, prices, case, screen):
 
 
 def prepare_prices(output, *, all_programs=False, nutrient_prices=False, cases=CASES, reduced=False,
-                   plans_only=False):
+                   plans_only=False, independent_prices=False):
     """Prepare every schedule from a single native enrollment design.
 
     Parameters
@@ -271,6 +272,8 @@ def prepare_prices(output, *, all_programs=False, nutrient_prices=False, cases=C
         Keep the maps, blocks and inventories with one response and replicate.
     plans_only : bool, optional
         Also project the payment ledger with the native generator and no evaluations.
+    independent_prices : bool, optional
+        For the expanded comparison, run every schedule independently as a cross-check.
 
     Returns
     -------
@@ -280,6 +283,8 @@ def prepare_prices(output, *, all_programs=False, nutrient_prices=False, cases=C
     output = Path(output)
     if output.exists():
         raise FileExistsError(output)
+    if independent_prices and not all_programs:
+        raise ValueError("Independent payment cross-check applies only to --all-programs")
     cases = tuple(cases)
     if not cases or len(set(cases)) != len(cases) or not set(cases).issubset(CASES):
         raise ValueError("Expected distinct Fivemile scientific cases")
@@ -302,6 +307,16 @@ def prepare_prices(output, *, all_programs=False, nutrient_prices=False, cases=C
             for path in sorted(stage.rglob("study_*.yaml")):
                 source = path.relative_to(stage)
                 target = source.parent / path.stem.removeprefix("study_")
+                # Keep the complete schedule inputs for plan reconstruction and independent QA.
+                # Only unrestricted, capped 590 can switch fields when its price changes.
+                if all_programs and not independent_prices and source.parts[0] != DEFAULT_SCHEDULE:
+                    if path.parent.name != "budget":
+                        continue
+                    study = yaml.safe_load(path.read_bytes())
+                    study["strategies"] = [r for r in study["strategies"] if r["name"].endswith("_budget_590")]
+                    study["independent_replications"]["comparisons"] = []
+                    source = source.with_name("changed_" + target.name + ".yaml")
+                    _write(stage / source, study)
                 writer.writerow((source.as_posix(), target.as_posix(), int(path.parent.name == "budget")))
         if plans_only:
             _preview_prices(stage, prices, cases[0], all_programs or nutrient_prices)
@@ -366,6 +381,8 @@ def main():
     group.add_argument("--nutrient-prices", action="store_true")
     parser.add_argument("--cases", choices=CASES, nargs="+", default=CASES)
     parser.add_argument("--reduced", action="store_true")
+    parser.add_argument("--independent-prices", action="store_true",
+                        help="rerun all 24 programs per schedule as an independent QA check")
     parser.add_argument("--plans-only", action="store_true", help="also check fixed and re-enrolled plans")
     parser.add_argument("--fixed-study", type=Path, help="reprice retained county budget fields only")
     args = parser.parse_args()
@@ -373,7 +390,7 @@ def main():
     if study is None:
         prepare_prices(**vars(args))
     else:
-        if args.plans_only or args.reduced or args.cases != CASES:
+        if args.plans_only or args.reduced or args.independent_prices or args.cases != CASES:
             parser.error("Repricing cannot change the saved design")
         schedules = price_settings(all_programs=args.all_programs, nutrient_prices=args.nutrient_prices)
         reprice_study(study, args.output, schedules)

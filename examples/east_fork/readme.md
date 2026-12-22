@@ -1,54 +1,36 @@
 # East Fork BMP examples
 
-Start with the [four short runs](studies.md#four-short-runs) to learn how to read
-a report, or choose one of the [three BMP comparisons](studies.md#three-bmp-comparisons).
-The numbers below count annual evaluations. All seven runs use the installed
-framework and packaged annual model.
+[Run the three comparisons](studies.md) from the repository root after
+[installation](../../readme.md#install). Each works independently with the
+installed annual model. All three together require 200 annual evaluations.
 
-| Area | Introduction · [default list](studies.csv) | BMP decision · [selected research studies](research/studies.csv) |
-|---|---|---|
-| East Fork | [How much can modeled exports vary?](watershed/readme.md) · 36 | [Which plans meet both nutrient targets within budget?](watershed/uncertainty.md) · 72 |
-| Fivemile Creek | [What does the same payment cap buy?](fivemile/readme.md) · 48 | [Does targeting help locally and across all crops?](monitoring/readme.md) · 64 |
-| Livestock | [Full collection](livestock/readme.md) · 32 and [pasture management](data/livestock/pasture/readme.md) · 4 | [Treat facility runoff, receiving fields or both?](livestock/treatment.md) · 64 |
+| Decision | Reporting boundary | First comparison | Evaluations |
+|---|---|---|---:|
+| Can a plan meet both nutrient targets within $600,000? | [Watershed](watershed/uncertainty.md) · cultivated units plus untreated land on the represented parcels | Mixed and cover crop plans, including complete costs | 72 |
+| Does restricting enrollment help near a monitoring site? | [Fivemile](monitoring/readme.md) · 309 crop units, including a provisional lower group of 75 | Uniform and restricted offers at $87,990 | 64 |
+| How much does treatment change direct and field exports? | [Livestock](livestock/treatment.md) · three regional animal sources and receiving land | Storage, field management and both against assumed current conditions | 64 |
 
-The introductions total 120 evaluations. The three comparisons total 200
-and are included in the research catalog. For the effects of different
-assumptions, see the [empirical findings and cases](empirical/readme.md).
-
-## Run the watershed preview
-
-After [installation](../../readme.md#install), run from the repository
-root using a fresh output directory.
-
-```bash
-basin-bmp-run examples/east_fork/watershed/study.yaml outputs/east_fork/watershed
-basin-bmp-report outputs/east_fork/watershed
-```
-
-Open `report/decision_report.json` under the output directory. Compare
-`mixed_100` with `mixed_300` for the effect of allowing more placements.
-Negative `change` means lower modeled export in kg/yr. The [watershed guide](watershed/readme.md)
-explains how to read the variance breakdown.
-
-**Keep the source areas separate.** The 2,563 East Fork parcels cover
-38.03% of the watershed. Fivemile represents a crop footprint within the
-watershed. Adding the two results would double count sources. The [livestock studies](livestock/readme.md)
-use separate East Fork subwatershed and pasture inputs. They estimate
-conditional source exports. Monitoring station delivery remains unresolved.
+**Read the sign and the boundary first.** A negative change in kg/yr means
+a reduction. Avoided mass has the opposite sign. The original 2,563
+parcels cover 38.03% of East Fork. Fivemile overlaps this area. Livestock
+accounting uses its own baseline. Keep these totals separate. See the
+[endpoint table](empirical/boundaries/endpoints.csv) before comparing
+to a station, allocation or other study.
 
 ## Find a study
 
-| I want to… | Guide | Catalog | Runs |
-|---|---|---|---:|
-| Try the examples | [Commands and expected results](studies.md) | [studies.csv](studies.csv) | 4 |
-| Compare designs, controls and uncertainty | [Research questions](research/readme.md) | [research/studies.csv](research/studies.csv) | 76 |
-| Test alternative inputs against the same designs | [Empirical checks](empirical/readme.md) | [empirical/cases.csv](empirical/cases.csv) | 9 |
+Filter the [catalog](studies.csv) by `role`. Start with `core`. The
+[research guide](research/readme.md) identifies extensions, mechanism
+checks and portable references. The [empirical guide](empirical/readme.md)
+pairs the alternative inputs with their references. The [generated
+workflows](research/workflows.md) cover new designs outside the catalog.
 
-Pass the path in `study` or `configuration` to `basin-bmp-run`. Use the
-corresponding `output` for both commands and any `report_flags` for
-`basin-bmp-report`. The [empirical cases](empirical/cases/) each contain
-one runnable configuration. The remaining YAML files outside the catalogs
-define inputs or analyze existing output.
+| If the result depends on… | Check first |
+|---|---|
+| Cropped area or background loading | [Input construction](data/watershed/readme.md) and [likelihood of meeting a target](watershed/uncertainty.md) |
+| Practice response or the offer price | [Deep phosphorus response](fivemile/deep.md) and [funding](empirical/results/price_precision.md) |
+| Collection and land application | [Manure recovery](livestock/treatment.md) and [stock records](livestock/inventory.md) |
+| Simulation precision | [What the repeats estimate](research/monte_carlo.md) |
 
 ## Four original controls
 

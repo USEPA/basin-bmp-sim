@@ -30,6 +30,7 @@ from examples.east_fork.tools.delivery import (
     _ranks,
     collect_transport,
     crop_partition,
+    ef4_area,
     factors,
     pathway_cases,
     practice_responses,
@@ -45,9 +46,9 @@ from examples.east_fork.tools.enrollment import (
     paired_inventories,
     prepare_matched,
 )
-from examples.east_fork.tools.land import ACRE_HA
+from examples.east_fork.tools.land import ACRE_HA, CRS, HA
 from examples.east_fork.tools.rates import quantile_mean
-from examples.east_fork.tools.records import CODES
+from examples.east_fork.tools.records import CODES, PLET, huc_delivery
 
 
 def test_matched_definitions(tmp_path):
@@ -295,6 +296,7 @@ def test_field_geometry_and_stations(report):
     report : pathlib.Path
         Rebuilt transport results.
     """
+    assert len(pd.read_csv(report / "ef4_area.csv")) == 36
     inventory = json.loads((report / "inventories.json").read_text(encoding="utf-8"))
     assert len(inventory) == 3
     hosts = {tuple(p["pid"] for p in inv["placements"]) for inv in inventory}
@@ -375,6 +377,15 @@ def test_monitoring_source_accounting(tmp_path):
     out = tmp_path / "monitoring"
     root = STAT.parents[1]
     run_study(root / "monitoring/study.yaml", out)
+    # The short three-program configuration stays as a reporting regression.
+    reference = tmp_path / "single_outlet"
+    run_study(root / "fivemile/study.yaml", reference)
+    pair = read_config(root / "monitoring/evaluation.yaml")["targets"]
+    triple = read_config(root / "equal_budget/evaluation.yaml")["targets"]
+    assert pair == [dict(t, location="all_crops") for t in triple[:2]]
+    assert [(t["metric"], t["operator"], t["threshold"]) for t in triple] == [
+        ("TN_export", "<=", -2000), ("TP_export", "<=", -100), ("TSS_export", "<=", -40000)]
+    successes = {}
     package = root / "data/monitoring/reporting.gpkg"
     with closing(sqlite3.connect(package.as_uri() + "?mode=ro", uri=True)) as db:
         eligible = {str(pid) for pid, in db.execute("SELECT pid FROM lower_340")}
@@ -382,6 +393,21 @@ def test_monitoring_source_accounting(tmp_path):
     for name in ("uniform_budget_329", "uniform_budget_340", "uniform_budget_590", "lower_only_340"):
         result = load_retained_stream_results(out / "runs" / name)
         assert len(result.records) == 16
+        if name != "lower_only_340":
+            original = load_retained_stream_results(reference / "runs" / name)
+            for x, y in zip(result.records, original.records, strict=True):
+                for key in ("realization_id", "parameter_set_id", "replicate_id", "evaluation_seed",
+                            "inventory_sha256", "inventory_seed", "total_cost_usd"):
+                    assert x[key] == y[key]
+                for metric, values in x["values"].items():
+                    assert values["all_crops"] == pytest.approx(y["values"][metric]["1"], abs=1e-7)
+        # Compare targets on each row, then on means within each plan and parameter set.
+        grid = np.array([[r["values"][t["metric"]]["all_crops"]["change"]
+                          for t in triple] for r in result.records])
+        limits = np.array([t["threshold"] for t in triple])
+        grouped = grid.reshape(8, 2, 3).mean(axis=1)
+        successes[name] = tuple((g[:, :k] <= limits[:k]).all(axis=1).sum()
+                                for g in (grid, grouped) for k in (2, 3))
         for plan in result.inventories.values():
             assert plan["stop_reason"] == "budget_limit" and plan["total_cost_usd"] <= 87990
             if name == "lower_only_340":
@@ -399,6 +425,12 @@ def test_monitoring_source_accounting(tmp_path):
                 if name == "lower_only_340":
                     assert abs(values["other_crops"]["change"]) < 1e-9
     assert len(paired) == 16 * 3 * 7
+    assert successes == {
+        "uniform_budget_329": (16, 16, 8, 8),
+        "uniform_budget_340": (11, 11, 5, 5),
+        "uniform_budget_590": (16, 0, 8, 0),
+        "lower_only_340": (7, 7, 3, 3),
+    }
 
 
 def test_pathway_and_delivery_experiments(report):
@@ -640,3 +672,36 @@ def test_retained_outlet_values(models):
     np.testing.assert_allclose(models.reduction_kg_yr, avoided, atol=1e-7)
     expected = avoided.groupby([models.case, models.pollutant]).transform(_ranks)
     np.testing.assert_array_equal(models["rank"], expected)
+
+
+def test_ef4_area_and_tillage_bounds():
+    """Check the EF-4 cover plan directly from both area sources."""
+    hucs = gpd.read_file(PLET / "huc_parameters.gpkg", layer="hucs").to_crs(CRS)
+    domain = gpd.read_file(PLET / "domain.gpkg", layer="domain").to_crs(CRS)
+    book = huc_delivery()
+    areas = pd.DataFrame(dict(huc12=hucs.huc_id,
+                              huc_in_domain_ha=hucs.intersection(domain.geometry.union_all()).area / HA,
+                              workbook_total_acres=hucs.huc_id.map(lambda key: book[key]["workbook_acres"])))
+    with pytest.raises(ValueError, match="crosswalk"):
+        ef4_area(areas.iloc[:-1])
+    with pytest.raises(ValueError, match="200 acres"):
+        ef4_area(areas.assign(huc_in_domain_ha=1.))
+    data = ef4_area(areas)
+    assert len(data) == 36 and not data.duplicated(["huc12", "area_source"]).any()
+    book, mapped = [data[data.area_source == basis].set_index("huc12").sort_index()
+                    for basis in ("workbook", "mapped")]
+    assert book.index.equals(mapped.index) and len(book) == 18
+    assert ((book.acres / mapped.acres - 1).abs() > .05).sum() == 10
+    np.testing.assert_allclose(data.sdr, .417662 * (data.acres / 640.) ** (-.134958) - .127097)
+    np.testing.assert_allclose(book.sheet_rill_kg_yr / book.sdr, mapped.sheet_rill_kg_yr / mapped.sdr)
+    np.testing.assert_allclose(data.TN_unverified_kg_yr, data.TN_high_till_kg_yr)
+    assert data[["TP_unverified_kg_yr", "TSS_unverified_kg_yr"]].eq(0).all().all()
+    for frame, expected in ((book, (50.6471, 401.54, 32.19, 39305.19)),
+                            (mapped, (50.0880, 399.78, 31.95, 38757.87))):
+        np.testing.assert_allclose([frame.sheet_rill_kg_yr.sum() / 1e6, frame.TN_high_till_kg_yr.sum(),
+                                    frame.TP_high_till_kg_yr.sum(), frame.TSS_high_till_kg_yr.sum()],
+                                   expected, atol=.01)
+    # Only the eroded fraction changes. Groundwater and runoff chemistry cancel.
+    delta = book.TSS_high_till_kg_yr - mapped.TSS_high_till_kg_yr
+    np.testing.assert_allclose(book.TP_high_till_kg_yr - mapped.TP_high_till_kg_yr,
+                               delta / .10 * .000616 * .07, atol=1e-9)

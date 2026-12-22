@@ -23,6 +23,7 @@ from examples.east_fork.tests.fixtures import (
     prepare_cases,
     rebuild_fixture,
 )
+from examples.east_fork.tools import cost_metrics
 from examples.east_fork.tools import rates as pricing
 from examples.east_fork.tools.cases import _prepare
 from examples.east_fork.tools.enrollment import (
@@ -32,6 +33,7 @@ from examples.east_fork.tools.enrollment import (
     paired_inventories,
 )
 from examples.east_fork.tools.land import ACRE_HA
+from examples.east_fork.tools.ledgers import _check_reuse_inputs
 from examples.east_fork.tools.prices import prepare_prices
 from examples.east_fork.tools.rates import nutrient_cases, price_settings
 from examples.east_fork.tools.records import CASES, ROOT, RULES
@@ -134,6 +136,23 @@ def test_all_programs_keep_pairing(tmp_path):
     """
     root = tmp_path / "inputs"
     prices = prepare_prices(root, all_programs=True, cases=("susceptible",))
+    with (root / "studies.tsv").open(encoding="utf-8") as stream:
+        jobs = list(csv.reader(stream, delimiter="\t"))
+    assert len(jobs) == len({target for _, target, _ in jobs}) == 7
+    assert sum(int(report) for _, _, report in jobs) == 3
+    # Each of four cases covers 24 county programs plus two sets of three
+    # repriced budget arms, with 2 blocks, 2 inventories and 8 draws.
+    n = 0
+    for source, target, report in jobs:
+        study = yaml.safe_load((root / source).read_bytes())
+        n += len(study["strategies"]) * (4 if int(report) else 1) * 8
+        if target.startswith("county_standard/"):
+            continue
+        assert source.endswith("/budget/changed_susceptible.yaml") and report == "1"
+        assert not study["independent_replications"]["comparisons"]
+        assert {r["name"] for r in study["strategies"]} == {f"{r}_budget_590" for r in RULES}
+        _check_reuse_inputs(root / "county_standard", root / source.split("/")[0])
+    assert n * len(CASES) == 3840
     path = DECISIONS / "study_susceptible.yaml"
     schedule = prepare_study(path, tmp_path / "check")[2]["replication_seeds"]
     reference = {}
@@ -164,6 +183,50 @@ def test_all_programs_keep_pairing(tmp_path):
                         assert row["parcel_source"]["eligibility_table"] == f"eligible_{code}_{rid}"
                     else:
                         assert "budget_usd" not in row and row["max_placements"] > 0
+
+    for filename in ("budget/evaluation_susceptible.yaml", "enrollment/block_2/prior_use.csv"):
+        path = root / "price_2864" / filename
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        with pytest.raises(ValueError, match="different scientific or enrollment"):
+            _check_reuse_inputs(root / "county_standard", root / "price_2864")
+        path.write_bytes(original)
+
+
+def test_full_price_crosscheck(tmp_path):
+    """Preserve a complete independent comparison when checking the response joins.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Destination for the separate-schedule comparison.
+    """
+    with pytest.raises(ValueError, match="only to --all-programs"):
+        prepare_prices(tmp_path / "bad", independent_prices=True)
+    root = tmp_path / "independent"
+    prepare_prices(root, all_programs=True, independent_prices=True, cases=("combined",))
+    assert len((root / "studies.tsv").read_text().splitlines()) == 15
+    assert not list(root.rglob("changed_*.yaml"))
+
+
+def test_closed_form_boundaries(monkeypatch, tmp_path):
+    """Reject the hectare formula for load-dependent targeting or revised assumptions.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Redirect the published source to a modified copy.
+    tmp_path : pathlib.Path
+        Destination for the changed formulation.
+    """
+    with pytest.raises(ValueError, match="load-independent"):
+        cost_metrics.screen_block(None, None, 1, 100, load_dependent=True)
+    copy = tmp_path / "inputs"
+    shutil.copytree(cost_metrics.SOURCE, copy)
+    monkeypatch.setattr(cost_metrics, "SOURCE", copy)
+    (copy / "formulation.yaml").write_text("bmp_fail_reduction: 0.5\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="reviewed inputs"):
+        cost_metrics.screen_block(None, None, 1, 100)
 
 
 @pytest.mark.parametrize("schedule", pricing.SCHEDULES)

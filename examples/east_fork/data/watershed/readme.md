@@ -1,11 +1,111 @@
 # Watershed uncertainty inputs
 
-The [four experiments](../../watershed/uncertainty.md) use the same
-parcel geometry and outlet. All necessary data ship with the example.
-The two GeoPackages are study inputs derived from the portable controls.
-The original files stay unchanged.
+## Cultivated EF-3
 
-## Eligibility and cost
+[The primary study](../../watershed/study_cultivated.yaml) uses
+[cultivated.gpkg](cultivated.gpkg) for placement, pricing and evaluation.
+Its 4,899 source units partition the original 2,563 modeled parcels.
+The [geography](../../landscape/source.json) and [land preparation](../../tools/land.py)
+ship with the example. Rebuild offline in a new directory from the repository root.
+
+```bash
+python -m examples.east_fork.tools.land --watershed outputs/ef3_inputs
+```
+
+This prepares five native study definitions including the primary case.
+The [run guide](../../watershed/uncertainty.md) explains the comparisons.
+Regeneration checks geometry, rates and relationships. GeoPackage metadata
+and polygon ordering can vary with the GIS libraries.
+
+### Source and practice area
+
+1. Clip hosts to the domain in EPSG:32617. Keep the same 49,230.36 ha,
+   38.03% of the mapped domain. Select hosts classified as cropland by the
+   PLET input, including IDs 1 and 3. Trace class 82 cells on the 2024
+   Annual NLCD grid and intersect them with those hosts. Dissolve by parent
+   to avoid making every disconnected patch a separate offer.
+2. On each selected host, retain the cultivated unit at its original ID and
+   assign the remainder an ID offset by the maximum original ID (2,681).
+   Keep every other host intact. The spatial layer records `parent_pid`
+   and `cultivated`. The overlay uses a 10⁻⁶ m precision grid. Remnants
+   smaller than 0.001 m² stay with the crop unit. Both parts inherit the
+   original outlet and immediate downstream reference. There are 4,814 links.
+   Unit delivery applies throughout. These inherited links only preserve
+   accounting for field practices. Delineate actual contributing areas before
+   using the layer for downstream interception.
+3. Of 2,435 cultivated units totaling 40,418.34 ha, 2,428 exceed or equal
+   900 m², the area of one nominal raster cell. Offer only those 40,418.22 ha.
+   This resolution screen is provisional. It gives no evidence about minimum
+   contract size or operability. Forty-five cultivated units are below one
+   hectare, including the seven screened out. Review boundaries, land use,
+   equipment access, existing practice and willingness before targeting farms.
+4. Draw uniformly among eligible units. Use the full selected **crop unit**
+   for both application and gross cost. Unselected units, the seven tiny
+   crop fragments and 8,812.02 ha of other land remain background sources.
+   The remainder still carries the same provisional background rate distribution.
+   This preserves expected source mass at a given common rate. Assigning split
+   units distinct IDs allows separate local draws, so individual maps can
+   differ from the historical unsplit maps.
+
+### Rates and model scope
+
+Use the three [fixed reference rates](../../statistical/deterministic/parcels.gpkg)
+as **means** to match the Fivemile convention. Multiply every quantile
+by fixed rate divided by integrated historical mean. Integration uses
+the exact area under the piecewise linear quantile curve, including tails.
+All rates describe annual source export in kg/ha/yr at unit delivery, across
+the specified pathways, under an assumed background management state.
+They are illustrative inputs with no assigned observation period. Local
+calibration and verification of untreated rates are still needed.
+
+| Pollutant | Historical median | Historical mean | Cultivated mean and fixed control |
+|---|---:|---:|---:|
+| TN | 25 | 34.5 | 25 |
+| TP | 1.3 | 2.8325 | 1.3 |
+| TSS | 250 | 508.75 | 250 |
+
+Each unit inherits the original host’s rate group. HUC sharing, pathway
+partition, response and failure settings follow the historical model below.
+For calibration, stratify source rates by cover and management. Match the
+measured routes and periods, then reserve whole sites or years for testing.
+The [four managed Ohio sites](../../empirical/loads/readme.md) averaged
+11.35 TN and 0.825 TP kg/ha/yr in surface runoff. Compare those with
+the assumed surface component of 7.5 TN and 0.39 TP. Their contouring
+and rye treatments limit transfer. The [tile record](../../empirical/loads/pathways.md)
+cannot identify a deep flux or complete that source distribution.
+
+### Existing use on the cultivated footprint
+
+The regenerated package adds two optional eligibility tables. The [access
+comparison](../../watershed/uncertainty.md#existing-practice-and-enrollment)
+uses base seed 42, inventory IDs 1–3 and the primary study's 300 mixed
+placements. A new plan draws uniformly among units with a remaining
+eligible pair and then uniformly among the remaining practices there.
+
+For each eligible unit and practice, hash the UTF-8 string
+`watershed-v1/{cps}/{pid}` using SHA-256. Use decimal practice and unit
+IDs. Divide the first eight bytes interpreted as an unsigned big-endian
+integer by 2^64. An entry below the specified exclusion fraction removes
+that practice from the unit for all inventories. These masks are held
+fixed. They represent a scenario about availability, with no claim
+that regional acreage fractions identify prior use on individual fields.
+
+- `eligible_after_prior` uses the [2022 six-county totals](../../landscape/county_practices.csv).
+  The 329 fraction is 338,061 / 565,251 and the 340 fraction is 39,576 / 565,251.
+  All 590 pairs remain available because these census columns offer no
+  corresponding measure of nutrient management.
+- `eligible_prior_590` keeps those exact 329 and 340 masks and also
+  removes 590 on draws below 0.5. The additional half-availability case
+  tests sensitivity to a missing prior-use screen. It is a hypothetical
+  contrast with no assigned probability or estimated prevalence.
+
+## Historical whole-host controls
+
+The following inputs preserve the whole-host sampling frame. These
+[companion experiments](../../watershed/uncertainty.md) retain the
+original parcel geometry and outlet.
+
+### Eligibility and cost
 
 [Fields](fields.gpkg) starts from the [stochastic parcel package](../../statistical/stochastic/parcels.gpkg).
 The [original eligibility](../../eligibility.md) allows no-till (329),
@@ -42,12 +142,12 @@ selection weights establish farm-specific adoption probabilities.
 
 [Gross cost](../../statistical/stochastic/bmp_cost.csv) uses the FY 2025
 Ohio benchmark per hectare. Multiply the three field rates by 1.10 for the
-[price scenario](gross_plus_10.csv) before pricing each placement. The
+[price scenario](../../tools/rates.py) before pricing each placement. The
 [shared increase](../../practices/costs.md#reprice-the-same-treatment)
 has no probability attached. Report gross cost for one crop cycle. Fivemile
 uses a different public payment basis.
 
-## Persistent scientific inputs
+### Persistent scientific inputs
 
 - **Loading and spatial dependence.** For each pollutant copy its original
   wildcard curve into one `input_pollutant_load_rate` row per parcel.

@@ -1,9 +1,13 @@
 # How much can field placement and BMP performance change East Fork exports?
 
-For the full [watershed uncertainty experiment](uncertainty.md), start
-with the 72-evaluation combined study. It varies field plans, spatially
-shared loads, nutrient pathways, treatment exposure, performance and
-failure. The companion studies examine adoption, prices and delivery.
+The [main watershed study](uncertainty.md) uses a mapped cultivated
+footprint, preserves the untreated background and tests completed plans
+against a $600,000 gross resource budget. It uses 72 annual evaluations.
+The same guide includes matched checks on baseline rates and the benefit
+attributed to deep losses, and explains how to reproduce the historical
+whole-host results.
+
+## Summary retention check
 
 Run this [36-evaluation preview](study.yaml) from the repository root after
 installation. Choose a fresh output directory.
@@ -25,7 +29,7 @@ and practice efficiencies can vary between replicates. The [statistical
 formulation](../statistical/stochastic/formulation.yaml) fixes the
 [background pathway shares](../statistical/pathways.md).
 
-## Read the report
+### Read the preview report
 
 Under `outputs/east_fork/watershed/report`, open `decision_report.json`.
 For each strategy, follow `metrics` → `TN_export` → `1` → `change` → `pooled` → `mean`.
@@ -42,7 +46,7 @@ solids. To render other [plot types](../../../docs/ensemble_analysis.md)
 in a fresh run, edit the study's `plots` settings.
 
 Outlet 1 sums background export from 2,563 parcels covering 38.03% of
-the watershed. The strategies place field BMPs. The [livestock studies](../livestock/readme.md)
+the watershed. The preview charges and treats whole crop-dominant hosts. The [livestock studies](../livestock/readme.md)
 use a separate source budget.
 This small sample demonstrates the method. A reliable ranking requires
 more draws.

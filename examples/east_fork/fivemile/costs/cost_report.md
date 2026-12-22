@@ -122,6 +122,9 @@ In `report/`, `schedules.json` retains the rates, `annual.csv.gz` identifies
 the underlying model runs and `block_means.csv` retains the independent
 means used in the ratios. The [two ledgers](funding.md#trace-a-result)
 record the ordered fields, payment, residual, stopping reason and physical
-hash for every plan. The report manifest records the design dimensions,
-source and output digests, validation status and package versions. Use
+hash for every plan. In the report manifest, `evaluations` counts
+schedule-specific entries, `native_evaluations` counts model calls and
+`reused_evaluations` counts the repeated entries. Each evaluation includes
+all three pollutants. The manifest also records source and output digests,
+validation status and package versions. Use
 `--verify` to check the saved report, prepared inputs and underlying runs.

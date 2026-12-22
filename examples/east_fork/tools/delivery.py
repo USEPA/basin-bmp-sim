@@ -23,6 +23,7 @@ from basin_bmp_sim.config.annual.geopackage_schema import (
 from basin_bmp_sim.outputs.retained_evaluations import load_retained_stream_results
 from examples.east_fork.tools.enrollment import MATCHED, _index, paired_inventories
 from examples.east_fork.tools.land import (
+    ACRE_HA,
     FIVEMILE,
     HA,
     TRANSPORT,
@@ -836,6 +837,62 @@ def prepare_transport(output):
     return _transport_files(output)
 
 
+def ef4_area(hucs):
+    """Change the drainage-area denominator in the fixed EF-4 ledger.
+
+    Parameters
+    ----------
+    hucs : pandas.DataFrame
+        Unique HUC12s with mapped in-domain hectares and workbook acres.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per HUC and area source. The two tillage bounds share
+        these loads. This ledger is separate from the ten-host runs.
+    """
+    source = ROOT / "empirical/loads/plet"
+    cross = pd.read_csv(source / "workbook_crosswalk.csv", dtype={"huc12": str})
+    area = hucs.set_index("huc12", verify_integrity=True)
+    quantities = ["net_background_ha", "gross_kg_ha_yr", *(f"runoff_{p.lower()}_kg_ha_yr" for p in POLLUTANTS)]
+    if (len(area) != 18 or set(cross.huc12) != set(area.index)
+            or not np.isfinite(cross[quantities]).all().all() or (cross[quantities] < 0).any().any()
+            or cross.duplicated(["huc12", "land_cover"]).any()
+            or not cross.cover_ha.between(0, cross.net_background_ha).all()):
+        raise ValueError("Expected a complete EF-4 drainage crosswalk")
+    _close(cross.huc_acres, cross.huc12.map(area.workbook_total_acres), "EF-4 HUC acres")
+    table = pd.read_csv(PLET / "bmp_efficiency.csv")
+    surface = table[(table.cps == 340) & (table.pathway == "Surface")].set_index("Pollutant")
+    if not surface["BMP Name"].str.contains("High Till only for TP and Sediment", regex=False).all():
+        raise ValueError("Recheck the PLET cover crop tillage conditions")
+    rows = []
+    for basis, acres in (("workbook", area.workbook_total_acres),
+                         ("mapped", area.huc_in_domain_ha / ACRE_HA)):
+        if not (np.isfinite(acres) & (acres > 200)).all():
+            raise ValueError("PLET large-area equation requires more than 200 acres")
+        sdr = .417662 * (acres / 640.) ** (-.134958) - .127097
+        if not sdr.between(0, 1).all():
+            raise ValueError("Invalid sediment delivery ratio")
+        sediment = cross.gross_kg_ha_yr * cross.huc12.map(sdr)
+        if basis == "workbook":
+            _close(sediment, cross.huc_sediment_kg_ha_yr, "workbook delivery")
+        frame = pd.DataFrame(dict(area_source=basis, acres=acres, sdr=sdr))
+        frame["workbook_minus_mapped_fraction"] = area.workbook_total_acres * ACRE_HA / area.huc_in_domain_ha - 1
+        frame["sheet_rill_kg_yr"] = (sediment * cross.net_background_ha).groupby(cross.huc12).sum()
+        # Soil N and P fractions times enrichment of two. External passage stays one.
+        for pol, enrichment in (("TN", .0016), ("TP", .000616), ("TSS", 1.)):
+            rate = cross[f"runoff_{pol.lower()}_kg_ha_yr"] + sediment * enrichment
+            supply = (rate * cross.cover_ha).groupby(cross.huc12).sum()
+            benefit = surface.at[pol, "Value"] * supply
+            frame[f"{pol}_high_till_kg_yr"] = benefit
+            frame[f"{pol}_unverified_kg_yr"] = benefit if pol == "TN" else 0.
+        rows.append(frame)
+    reference = pd.read_csv(source / "ef4_loads.csv").query("case == 'plet_huc'").set_index("pollutant")
+    _close([rows[0][f"{p}_high_till_kg_yr"].sum() for p in POLLUTANTS],
+           reference.loc[list(POLLUTANTS), "avoided_kg_yr"], "EF-4 enrolled surface benefit")
+    return pd.concat(rows).reset_index()
+
+
 def collect_transport(output):
     """Check completed transport cases and export the cross-study mass balances.
 
@@ -855,6 +912,7 @@ def collect_transport(output):
     areas, fields = drainage(hucs, pieces, mask)
     fields = fields[fields.pid.isin(impacts.pid)]
     tables = read_delivery(impacts, areas, fields, output / "crop_studies")
+    tables["ef4_area"] = ef4_area(hucs)
     tables.update(pathway_inputs=paths, components=ledger, evaluator=pairs, host_impacts=impacts)
     with (output / "inventories.json").open("x", encoding="utf-8") as stream:
         json.dump(inventories, stream, indent=2)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from copy import deepcopy
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -28,8 +29,10 @@ from examples.east_fork.tools.ledgers import (
     REQUIRED,
     _booking,
     _charge,
+    _collect,
     _mode,
     _publish,
+    _reuse_plan,
     _study_inputs,
     account,
     check_accounts,
@@ -598,3 +601,54 @@ def test_invalid_holdouts(tmp_path):
     pd.DataFrame([first]).drop(columns="held_out").to_csv(path, index=False)
     with pytest.raises(ValueError, match="columns"):
         validate_costs(path)
+
+def test_reuse_requires_full_physical_identity():
+    """Equal acreage cannot justify reusing a map, seed, order or susceptibility change."""
+    base = _booking(_plan(590, 25.22, 2), 590, 25.22 / ACRE_HA, "base")
+    higher = _booking(_plan(590, 33.14, 2), 590, 33.14 / ACRE_HA, "higher")
+    assert _reuse_plan(base, higher) == higher
+    for key in ["order", "seed", "landscape", "design"]:
+        target = deepcopy(higher[0])
+        if key == "order":
+            target["placements"].reverse()
+        elif key == "seed":
+            target["seed"] += 1
+        elif key == "landscape":
+            target["landscape_sha256"] = "different"
+        else:
+            target["placements"][0]["design"]["new_attribute"] = 1
+        with pytest.raises(ValueError, match="Cannot reuse"):
+            _reuse_plan(base, _booking(target, 590, 33.14 / ACRE_HA, "changed"))
+
+def test_rebooked_annual_trace(tmp_path):
+    """Preserve the evaluated payment, source and seeds while booking the new matched rate.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Simulated source directory for a verified county response.
+    """
+    source = _plan(590, 25.22)
+    key = (1, "uniform", "matched", 590, 1)
+    target = _booking(_plan(590, 33.14), 590, 33.14 / ACRE_HA, "new")
+    rates = {name: values["pricing"]["rates"] for name, values in program_cases(87990.).items()}
+    draws = dict(landscape_seed=3, response_seed=4, bmp_fail_rate=.15)
+    data = SimpleNamespace(
+        manifest_sha256="native", manifest={"sampled_parameters": {"1": draws}},
+        configuration={"experiment": {"parameter_sets": 1, "parameter_draws": {"landscape_seed": {"values": [3]}}}},
+        inventories={1: source},
+        records=[dict(realization_id=1, total_cost_usd=25.22, inventory_sha256="original",
+                      parameter_set_id=1, replicate_id=1, inventory_seed=source["seed"], evaluation_seed=2**63 + 7,
+                      values={p + "_export": {"1": dict(baseline=3., scenario=2., change=-1.)}
+                              for p in ("TN", "TP", "TSS")})])
+    saved = deepcopy(data)
+    bookings, rows = {}, []
+    _collect("susceptible", 1, "uniform_matched_590", tmp_path / DEFAULT_SCHEDULE / "matched", data,
+             root=tmp_path, rates=rates, projected={key: target}, bookings=bookings, rows=rows)
+    assert data == saved
+    assert bookings == {key: target} and len(rows) == 3
+    for row in rows:
+        assert (row["evaluated_public_usd"], row["public_usd"]) == (25.22, 33.14)
+        assert (row["evaluated_inventory_sha256"], row["inventory_sha256"]) == ("original", "new")
+        assert row["evaluation_seed"] == str(2**63 + 7) and row["avoided_kg_yr"] == 1.
+        assert row["evaluated_price_case"] == DEFAULT_SCHEDULE and row["run_manifest_sha256"] == "native"

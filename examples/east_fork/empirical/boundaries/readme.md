@@ -16,19 +16,28 @@ between nutrient exports and delivery to a monitoring station.
 ## Match a result to its source
 
 Join [endpoints.csv](endpoints.csv) on the output directory name and
-report location, both read as text. The 11 pairs cover five watershed,
-background and crop reports. Location 1 has a different meaning across studies.
+report location, both read as text. The 18 pairs cover seven studies, including the
+three lead comparisons. Location 1 has a different meaning across studies.
 The [decision IDs](../../evidence/decision_register.csv) point to the
 [questions under review](../../evidence/interpretation.md). They do not
 indicate approval of any input.
 
-Positive target values are illustrative annual kilograms avoided.
+Target values are illustrative annual kilograms avoided. A zero means
+no increase relative to the paired baseline. In livestock L2 this
+applies to TN and TP from receiving fields only. Report direct runoff
+and total export separately. Sum the three regional groups or sum
+`direct` and `receivers` to check `total`. The two sums cover the same
+sources. Neither is a delivered load at a stream station.
 For each total nitrogen (TN), total phosphorus (TP) or total suspended
 solids (TSS) target the corresponding report checks whether
 scenario minus baseline is at most the negative of that value. Blank
 cells mean no configured threshold or budget. Read the targets and
-budget once per study in its generated `analysis.yaml`. The Fivemile
-cap limits enrollment across the program. Reporting seven groups does
+budget in the evaluation and study inputs. In Fivemile, the monitoring
+study tests TN and TP at `all_crops`. The original three-program
+control also requires at least 40,000 kg/yr less TSS. Nutrient management
+meets the nutrient pair in 16/16 evaluations and all three targets in
+0/16. Both use the same full-area loads. The Fivemile cap limits
+enrollment across the program. Reporting seven groups does
 not create seven budgets. In the watershed studies the budget checks
 cost after placement. Neither cost nor an avoided-mass target represents
 a TMDL allocation.

@@ -1,9 +1,13 @@
 # Fivemile monitoring inputs
 
-The [optional comparison](../../monitoring/readme.md) uses a fixed crop
-inventory and provisional groups. The two CSV files document observations.
+The [primary Fivemile comparison](../../monitoring/readme.md) uses 309 fixed
+crop units and provisional groups. The two CSV files document observations.
 The annual evaluator reads neither CSV. It uses the [crop formulation](formulation_monitoring.yaml)
-and [reporting package](reporting.gpkg) with no fitted station targets.
+and [reporting package](reporting.gpkg). The [two instructional thresholds](../../monitoring/evaluation.yaml)
+require 2,000 kg TN and 100 kg TP avoided per year across `all_crops`.
+They apply to annual field exports at unit delivery. Neither threshold
+comes from monitoring data or applies at a station. Suspended solids
+remain a separate outcome.
 
 ## Public records
 

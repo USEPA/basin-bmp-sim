@@ -6,40 +6,37 @@ The East Fork PLET workbook supplies regional reference counts and weather.
 Local occupancy, housing, manure destinations and current practices remain
 uncertain. All results are conditional annual source exports.
 
-## Choose a question
+## Start with L2
 
-Each study runs independently with the installed annual model. Use the
-[default](../studies.csv) or [research](../research/studies.csv) catalog
-for the output directory. All seven use detailed retention.
-
-| Study | Question | Annual evaluations |
-|---|---|---:|
-| [L1. Full collection](study_baseline.yaml) | If all managed manure is collected, how much export remains on receiving land and how does nutrient management change it? | 32 |
-| [L2. Treatment](study_treatment.yaml) | With potential lot exposure, what changes under storage, nutrient management or both? | 64 |
-| [L3. Recovery](study_recovery.yaml) | Can collecting more manure increase losses from receiving land? | 32 |
-| [L4. Targeting](study_targeting.yaml) | What if both practices reach just one subwatershed? | 48 |
-| [L5. Pasture](study_pasture.yaml) | How do prescribed grazing and exclusion fencing compare on screened pasture? | 4 |
-| [L6. Coverage](study_coverage.yaml) | What if the treatment program misses one region while its animals remain in the inventory? | 64 |
-| [L7. Inventory](study_inventory.yaml) | How much does omitting a regional source change the apparent effectiveness of that same plan? | 32 |
-
-From the repository root, run L1 in a new directory.
+Run the [treatment study](study_treatment.yaml) in a fresh output folder
+from the repository root. It uses 64 evaluations, four strategies with
+four response profiles and four repeats per profile.
 
 ```bash
-basin-bmp-run examples/east_fork/livestock/study_baseline.yaml outputs/east_fork/livestock_baseline
-basin-bmp-report --diagnostics outputs/east_fork/livestock_baseline
+basin-bmp-run examples/east_fork/livestock/study_treatment.yaml outputs/east_fork/livestock_treatment
+basin-bmp-report --diagnostics outputs/east_fork/livestock_treatment
 ```
 
-In `report/decision_report.json`, read `TP_export` at `receivers`.
-The mean annual surface export is **139.39 kg P** under `current` and
-**91.69 kg P** under `fields`. Full collection eliminates direct release
-by construction. Some manure leaves the accounting area and some nutrients
-are lost in handling before land application. The two strategies share
-the same starting conditions. The word `current` means no added BMP.
+In `report/decision_report.json`, read `metrics.TP_export.total.scenario.mean`.
+With half of production collected, storage and receiving-field management
+together lower mean TP export from 947.12 to 399.74 kg/yr. Of the 547.38
+kg/yr avoided, 521.80 comes from direct runoff control. Preventing runoff
+at the Headwaters lot before treatment would greatly reduce that potential.
+See the [paired comparisons and annual budgets](treatment.md).
 
-For the other studies, see [treatment and recovery](treatment.md),
-[pasture management](../data/livestock/pasture/readme.md) and
-[coverage and missing sources](inventory.md). The [results table](results.csv)
-reports the seeded means for all seven studies.
+| Question | Where to look |
+|---|---|
+| What if collection is complete? | [L1](study_baseline.yaml) sets collection to one. Modeled direct runoff drops to zero. The two receiving-field cases average 154.89 and 103.74 kg TP/yr (32 evaluations). |
+| What does added collection do? | [L3](study_recovery.yaml) recovers half of the remainder. Compare with storage alone in L2 (32 additional evaluations). |
+| What if a program or inventory misses a region? | [Read the L2 regional results](inventory.md). L4, L6 and L7 are derived comparisons. |
+| What about grazing and fencing? | [L5](../data/livestock/pasture/readme.md) is a separate field calculation on screened pasture (4 evaluations). |
+
+The [catalog](../studies.csv) identifies the study paths, report flags
+and output locations. All four configurations retain detailed records.
+The [results](results.csv) give means for every strategy and reporting
+group. Positive avoided mass means baseline minus scenario. The
+[recovery analysis](treatment.md#what-changes-when-storage-also-collects-more-manure)
+uses a different comparator and reports increases in export as positive.
 
 ## How the 11 records inform the experiments
 
@@ -53,7 +50,7 @@ original order and identifies the verification step for each record.
 | Backbone, 050902021204 | 1 | Horses | Test managed horse time and offsite transfers. |
 | Poplar, 050902021201 | 1 | Mixed pasture including sheep | Screen mapped pasture for grazing and fencing. |
 | Fivemile, 050902021102 | 2 | Rotational grazing and livestock support with pasture animals | Screen pasture for exclusion fencing. Give no new credit for reported rotation. |
-| Unlocated | 1 | Cattle | Keep unassigned. L7 quantifies a known omission without inventing its location or size. |
+| Unlocated | 1 | Cattle | Keep unassigned. L7 omits the Headwaters swine. It gives no estimate for these cattle. |
 
 Ten points fell inside the watershed. Three intersected the existing
 2,563-parcel layer, one within a metre of its edge. None intersected the
@@ -72,7 +69,8 @@ and [field verification guide](../empirical/livestock/readme.md).
 
 The [input guide](../data/livestock/readme.md) separates local evidence from
 assumptions. The manure studies use a separate zero-background budget and
-unit delivery. Compare programs within a study and use the paired comparisons
+unit delivery. The label `current` means no added practice under the selected assumptions.
+Use the paired comparisons
 described in each guide. The pasture study uses total field background
 including nonanimal sources. Its polygons already contribute to the
 watershed analysis. **Do not add these studies to each other or to the

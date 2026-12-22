@@ -1,5 +1,61 @@
 # Monte Carlo precision for East Fork attainment
 
+## Choose the question before counting successes
+
+For a particular inventory, map and response profile, a conditional repeat
+resamples implementation outcomes. A hit in one such repeat and a hit on
+the **mean mass over repeats** answer different questions. Both nutrients
+must pass in the same evaluation or the same mean. Neither measure is the
+fraction of observed weather years in compliance.
+
+```bash
+python -m examples.east_fork.tools.comparisons attainment outputs/east_fork/watershed_cultivated/runs/mixed_300
+python -m examples.east_fork.tools.comparisons attainment outputs/east_fork/monitoring/runs/uniform_budget_340 --tss 40000
+```
+
+The [retained-record check](../tools/comparisons.py) reads detailed native
+outputs with the saved thresholds. `hits` counts successes among
+`evaluations`. `mean_hits` counts successes among `conditional_means`.
+The two `affordable_` counts also require each inventory to fit the study
+budget. They are null when no budget applies. Adding `--tss` puts a
+second endpoint alongside the first. For cover crops the nutrient counts
+are 11/16 individual outcomes and 5/8 means.
+
+The historical EF-3 whole-host study supplies the former EF-2 grid
+without a second run. Use the [whole-host reference](../watershed/study_combined.yaml)
+and then run the following command.
+
+```bash
+python -m examples.east_fork.tools.comparisons attainment outputs/east_fork/watershed_combined/runs/mixed_300 --inventory 1
+```
+
+This gives 6/8 individual nutrient hits and 3/4 mean hits. Omitting
+`--inventory 1` gives 19/24 and 9/12. These values are for the original
+areas and loading curves. They do not describe the cultivated case.
+
+## Independent blocks for shared maps and response profiles
+
+The map and profile form crossed factors. Two maps crossed with two profiles
+give four cells that share inputs. Resampling the four parameter IDs
+independently breaks this design. Compute one estimate per independent
+block, subtract paired alternatives **within** each block and divide the
+sample standard deviation of those differences by the square root of the
+number of blocks. With only one block, report descriptive results. Check
+the block seeds, redraw the crossed landscape factor and keep shared random
+inputs aligned. When comparing scenarios on fixed funded plans, verify
+inventory hashes too. Keep the block containing the original seeds only once.
+
+For planning, if B pilot blocks give MCSE e and the goal is g, a first
+estimate is `ceil(B × (e / g)²)` total blocks under the same sampling
+design. Re-estimate precision with fresh independent blocks. The estimated
+requirement is itself uncertain. For example, the paired [deep TP
+contrast](../fivemile/deep.md) has e = 7.86 kg/yr across eight blocks.
+A 5 kg/yr planning goal suggests about 20 blocks for that contrast. The
+uncertainty in either practice ranking is much larger. A smaller error on
+the paired shift cannot establish a reliable ranking.
+
+## Two-axis bootstrap for exchangeable draws
+
 Use the [uncertainty helper](../tools/comparisons.py) with a complete, equally weighted **inventory × parameter set × replicate** grid. Enter 1 for a hit and 0 for a miss. For the joint decision a hit requires both the target and affordability. Resolve missing costs before computing a joint indicator. A missing cost cannot establish a miss.
 
 The large statistical study evaluates 100 inventories under each of five shared parameter draws, twice per combination. Its 1,000 evaluations per strategy reuse the same inventories and parameter draws. A binomial calculation on 1,000 independent trials would ignore this dependence. The two small fixed studies use three inventories with one fixed parameter set. The stochastic PLET study has three inventories and two parameter sets. See the [experiment and seed rules](../../../docs/uncertainty_analysis.md).

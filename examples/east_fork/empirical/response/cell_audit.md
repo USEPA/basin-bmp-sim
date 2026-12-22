@@ -7,6 +7,9 @@ contribution of the cell at this monitoring boundary. Detention and the
 overflow channel require separate accounting. In the seven-parcel example
 the corresponding cell-only scenario avoids **1.31 kg TP/yr at the host**.
 
+For the area comparison and a check on annual net releases,
+see [pool size and signed removal](../../science/wetland/readme.md#screen-pool-size-and-signed-removal).
+
 ## Reconstruct the monitoring record
 
 Use the [EPA ORD workbook dated 17 July 2023](https://doi.org/10.23719/1529278)

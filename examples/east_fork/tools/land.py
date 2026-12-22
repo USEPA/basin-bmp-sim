@@ -7,6 +7,7 @@ import json
 import shutil
 import sqlite3
 from contextlib import closing
+from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,6 +16,7 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 import rasterio
+import yaml
 from rasterio.features import shapes
 from rasterio.transform import from_origin
 from shapely import box, make_valid, segmentize, union_all
@@ -427,7 +429,7 @@ def adoption_sensitivity(candidate_ha):
     Parameters
     ----------
     candidate_ha : float
-        Fivemile hectares of class 82 on control-eligible hosts.
+        Candidate hectares of class 82 in the selected eligibility frame.
 
     Returns
     -------
@@ -813,12 +815,238 @@ def drainage(hucs, pieces, mask):
     return _overlay(hucs, pieces, mask)[:2]
 
 
+def watershed_units():
+    """Separate eligible cultivated ground and untreated source area on each host.
+
+    Returns
+    -------
+    geopandas.GeoDataFrame
+        Nonoverlapping source units in EPSG:32617 with the original parent IDs.
+    """
+    domain, _, hosts, _ = _read_landscape()
+    boundary = union_all(domain.geometry)
+    hosts.geometry = hosts.intersection(boundary)
+    with closing(sqlite3.connect((MODEL / "parcels.gpkg").as_uri() + "?mode=ro", uri=True)) as db:
+        eligible = {pid for pid, in db.execute("SELECT pid FROM input_land_cover WHERE value='cropland'")}
+    meta = json.loads((DATA / "source.json").read_text(encoding="utf-8"))
+    pixels, transform, crs = _read_grid(DATA / "annual_nlcd_2024.tif", meta["sha256"], 30, boundary)
+    grid = _polygons(pixels, transform, crs, [82])
+    overlap = gpd.overlay(hosts.loc[hosts.pid.isin(eligible), ["pid", "geometry"]],
+                          grid, keep_geom_type=True, make_valid=False)
+    # Snap at submillimetre precision to avoid residual slivers along shared edges.
+    cropped = overlap.geometry.groupby(overlap.pid).agg(lambda g: union_all(g, grid_size=1e-6))
+    if set(cropped.index) != eligible:
+        raise ValueError("Every crop-dominant host must intersect the cultivated mask")
+    records = []
+    offset = int(hosts.pid.max())
+    for host in hosts.itertuples():
+        field = host.geometry
+        if host.pid in eligible:
+            crop = _areal_parts(field.intersection(cropped[host.pid], grid_size=1e-6))
+            remainder = _areal_parts(field.difference(crop, grid_size=1e-6))
+            # Keep sub-0.001 m² numerical remnants with their parent instead of
+            # creating nearly empty source polygons at the domain boundary.
+            if remainder.area < 0.001:
+                records.append((host.pid, host.pid, 1, field))
+                continue
+            records.append((host.pid, host.pid, 1, crop))
+            field = remainder
+        records.append((host.pid + offset if host.pid in eligible else host.pid, host.pid, 0, field))
+    units = gpd.GeoDataFrame(records, columns=["pid", "parent_pid", "cultivated", "geometry"],
+                             geometry="geometry", crs=CRS).sort_values("pid")
+    if not units.pid.is_unique or not units.is_valid.all() or not (units.area > 0).all():
+        raise ValueError("Invalid cultivated or untreated source unit")
+    check_area("split hosts", units.area.groupby(units.parent_pid).sum().reindex(hosts.pid).to_numpy(),
+               hosts.area.to_numpy(), 0.01)
+    check_area("cultivated footprint", units[units.cultivated == 1].area.sum(), overlap.area.sum())
+    return units
+
+
+def _watershed_package(units, path):
+    """Write the cultivated EF-3 inputs using the packaged annual-model schema.
+
+    Parameters
+    ----------
+    units : geopandas.GeoDataFrame
+        Cultivated and untreated geometries from :func:`watershed_units`.
+    path : pathlib.Path
+        Fresh GeoPackage destination.
+    """
+    from basin_bmp_sim.config.annual.geopackage_schema import GPKG_DELIVERY_RATIO_TABLES, INPUT_SCHEMA_VERSION
+
+    eligible = units.loc[(units.cultivated == 1) & (units.area >= 30**2), "pid"].tolist()
+    units.to_file(path, layer="parcels", engine="pyogrio", FID="pid", index=False)
+    source = ROOT / "data/watershed/fields.gpkg"
+    with closing(sqlite3.connect(path.resolve().as_uri(), uri=True)) as db, db:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("ATTACH DATABASE ? AS original", (source.as_uri() + "?mode=ro",))
+        db.execute("CREATE TABLE model_input_schema (schema_version INTEGER NOT NULL)")
+        db.execute("INSERT INTO model_input_schema VALUES (?)", (INPUT_SCHEMA_VERSION,))
+        tables = ["parcel_down", "parcel_outlets", "input_pollutant_load_rate"]
+        db.execute("CREATE TABLE parcel_down (id INTEGER PRIMARY KEY, pid INTEGER UNIQUE REFERENCES parcels(pid), "
+                   "pid_down INTEGER REFERENCES parcels(pid), CHECK(pid!=pid_down))")
+        db.execute("INSERT INTO parcel_down(pid,pid_down) SELECT u.pid,d.pid_down FROM parcels u "
+                   "JOIN original.parcel_down d ON u.parent_pid=d.pid")
+        db.execute("CREATE TABLE parcel_outlets (id INTEGER PRIMARY KEY, pid INTEGER UNIQUE REFERENCES parcels(pid), "
+                   "oid TEXT NOT NULL)")
+        db.execute("INSERT INTO parcel_outlets(pid,oid) SELECT u.pid,o.oid FROM parcels u "
+                   "JOIN original.parcel_outlets o ON u.parent_pid=o.pid")
+        for table, codes in (("field_eligibility_mixed", (329, 340, 590)), ("field_eligibility_cover", (340,))):
+            db.execute(f"CREATE TABLE {table} (id INTEGER PRIMARY KEY, pid INTEGER REFERENCES parcels(pid), "
+                       "cps INTEGER NOT NULL, UNIQUE(pid,cps))")
+            db.executemany(f"INSERT INTO {table}(pid,cps) VALUES (?,?)", [(p, c) for p in eligible for c in codes])
+            tables.append(table)
+        for table in GPKG_DELIVERY_RATIO_TABLES.values():
+            db.execute(f"CREATE TABLE {table} (id INTEGER PRIMARY KEY, pid INTEGER, oid TEXT, value REAL, units TEXT)")
+            db.execute(f"INSERT INTO {table}(value,units) VALUES (1,'fraction')")
+            tables.append(table)
+        db.execute("CREATE TABLE input_pollutant_load_rate (id INTEGER PRIMARY KEY, pid INTEGER REFERENCES parcels(pid), "
+                   "pollutant TEXT, value REAL, min REAL, p10 REAL, p25 REAL, p50 REAL, p75 REAL, p90 REAL, max REAL, "
+                   "sample_group TEXT, units TEXT, UNIQUE(pid,pollutant))")
+        db.execute("INSERT INTO input_pollutant_load_rate(pid,pollutant,min,p10,p25,p50,p75,p90,max,sample_group,units) "
+                   "SELECT u.pid,r.pollutant,r.min,r.p10,r.p25,r.p50,r.p75,r.p90,r.max,r.sample_group,r.units "
+                   "FROM parcels u JOIN original.input_pollutant_load_rate r ON u.parent_pid=r.pid")
+        db.executemany("INSERT INTO gpkg_contents(table_name,data_type,identifier) VALUES (?, 'attributes', ?)",
+                       [(name, name) for name in tables])
+        if (db.execute("SELECT COUNT(*) FROM parcel_outlets").fetchone()[0] != len(units)
+                or db.execute("SELECT COUNT(*) FROM input_pollutant_load_rate").fetchone()[0] != 3 * len(units)):
+            raise ValueError("Each source needs one outlet and all three pollutants")
+
+
+def _watershed_rates(package, *, fixed=False):
+    """Use the deterministic benchmarks as expected rates on the same source layer.
+
+    Parameters
+    ----------
+    package : pathlib.Path
+        Writable copy of the parcel GeoPackage with the historical curves.
+    fixed : bool
+        Use constant rates instead of scaling the quantile ordinates.
+    """
+    from examples.east_fork.tools.rates import quantile_mean
+
+    source = ROOT / "statistical/deterministic/parcels.gpkg"
+    with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as db:
+        targets = dict(db.execute("SELECT pollutant,value FROM input_pollutant_load_rate "
+                                  "WHERE pid IS NULL AND units='kg/ha/year'"))
+    knots = ["min", "p10", "p25", "p50", "p75", "p90", "max"]
+    with closing(sqlite3.connect(package)) as db, db:
+        curves = db.execute(f"SELECT DISTINCT pollutant,units,{','.join(knots)} FROM input_pollutant_load_rate").fetchall()
+        if len(curves) != 3 or {row[0] for row in curves} != set(targets) or set(targets) != set(POLLUTANTS):
+            raise ValueError("Expected one common curve per pollutant")
+        for pol, unit, *values in curves:
+            if unit != "kg/ha/year" or targets[pol] <= 0:
+                raise ValueError("Expected positive annual rates in kg/ha/year")
+            factor = targets[pol] / quantile_mean(dict(zip(knots, values)))
+            assignments = ", ".join(f"{key}=?" for key in knots)
+            db.execute(f"UPDATE input_pollutant_load_rate SET value=?, {assignments} WHERE pollutant=?",
+                       (targets[pol] if fixed else None, *(None if fixed else x * factor for x in values), pol))
+
+
+def _watershed_access(folder, study, crop_area):
+    """Restrict new enrollment without removing loads or revaluing existing BMPs.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        Generated EF-3 inputs.
+    study : dict
+        Cultivated study with local strategy paths.
+    crop_area : float
+        Candidate hectares for the county adoption comparison.
+    """
+    census = adoption_sensitivity(crop_area)
+    pooled = census[census.proxy_geography == "six_counties"].set_index("practice").proxy_fraction
+    prior = {329: pooled.no_till, 340: pooled.cover_crop}
+    optional = deepcopy(study)
+    mixed, = [row for row in study["strategies"] if row["name"] == "mixed_300"]
+    optional["strategies"] = []
+    package = folder / "cultivated.gpkg"
+    with closing(sqlite3.connect(package)) as db, db:
+        pairs = db.execute("SELECT pid,cps FROM field_eligibility_mixed ORDER BY pid,cps").fetchall()
+        draws = {}
+        for pid, cps in pairs:
+            token = f"watershed-v1/{cps}/{pid}".encode("utf-8")
+            draws[pid, cps] = int.from_bytes(sha256(token).digest()[:8], "big") / 2**64
+        for name, share_590 in (("after_prior", 0.), ("prior_590", .5)):
+            prior[590] = share_590
+            table = f"eligible_{name}"
+            db.execute(f"CREATE TABLE {table}(id INTEGER PRIMARY KEY, pid INTEGER REFERENCES parcels(pid), "
+                       "cps INTEGER NOT NULL, UNIQUE(pid,cps))")
+            db.execute("INSERT INTO gpkg_contents(table_name,data_type,identifier) VALUES (?, 'attributes', ?)",
+                       (table, table))
+            db.executemany(f"INSERT INTO {table}(pid,cps) VALUES (?,?)",
+                           [(p, c) for p, c in pairs if draws[p, c] >= prior[c]])
+            source = dict(study["strategy_defaults"]["parcel_source"], eligibility_table=table)
+            optional["strategies"].append(dict(deepcopy(mixed), name=name, parcel_source=source))
+    (folder / "study_access.yaml").write_text(yaml.safe_dump(optional, sort_keys=False), encoding="utf-8")
+
+
+def watershed_cases(output):
+    """Prepare, without evaluating, EF-3 and its matched sensitivity cases.
+
+    Parameters
+    ----------
+    output : pathlib.Path
+        New directory for relative-path native configurations and model inputs.
+    """
+    if output.exists():
+        raise FileExistsError(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    base = ROOT / "watershed"
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        stage = Path(tmp) / "cases"
+        stage.mkdir()
+        original = stage / "historical_rates.gpkg"
+        units = watershed_units()
+        _watershed_package(units, original)
+        for name in ("cultivated", "fixed"):
+            package = stage / f"{name}.gpkg"
+            shutil.copyfile(original, package)
+            _watershed_rates(package, fixed=name == "fixed")
+        study = yaml.safe_load((base / "study_cultivated.yaml").read_bytes())
+        evaluation = yaml.safe_load((base / study["evaluation"]).read_bytes())
+        template = yaml.safe_load((base / evaluation["input_files"]["model_config"]).read_bytes())
+        defaults = study["strategy_defaults"]
+        for config, key in ((defaults, "cost_table"), (template, "domain"), (template, "outlets"),
+                            (template, "bmp_efficiency")):
+            source = base / config[key]
+            shutil.copyfile(source, stage / source.name)
+            config[key] = source.name
+        for entry in [defaults, *study["strategies"]]:
+            if "parcel_source" in entry:
+                entry["parcel_source"].update(path="cultivated.gpkg", domain_path=template["domain"])
+        offered = units[(units.cultivated == 1) & (units.area >= 30**2)]
+        _watershed_access(stage, study, offered.area.sum() / HA)
+        # All strategies read the same physical units. Only the evaluator sees
+        # different statistical inputs.
+        for name in ("cultivated", "historical_rates", "fixed", "no_deep"):
+            model = deepcopy(template)
+            study["evaluation"] = f"evaluation_{name}.yaml"
+            evaluation["input_files"]["model_config"] = f"formulation_{name}.yaml"
+            model["parcels"] = "cultivated.gpkg" if name == "no_deep" else f"{name}.gpkg"
+            if name == "no_deep":
+                model["bmp_exposure"].extend(
+                    dict(cps=code, pollutant=pol, pathway="deep subsurface",
+                         efficiency_basis="conditional_on_susceptible_mass", fraction=0)
+                    for code in model["cps"] for pol in ("TN", "TP"))
+            for label, config in (("study", study), ("evaluation", evaluation), ("formulation", model)):
+                (stage / f"{label}_{name}.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+        stage.rename(output)
+
+
 def main():
     """Parse command line arguments and run the East Fork landscape checks."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="new output directory")
-    parser.add_argument("--review", type=Path, help="GeoPackage of priority and management evidence for CPS 340")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--watershed", action="store_true", help="rebuild EF-3 and its optional studies and stop")
+    group.add_argument("--review", type=Path, help="GeoPackage of priority and management evidence for CPS 340")
     args = parser.parse_args()
+    if args.watershed:
+        watershed_cases(args.output)
+        print(f"Wrote the EF-3 inputs to {args.output}")
+        return
     run(args.output, args.review)
     print(f"Wrote the spatial layers and area ledgers to {args.output}")
     print(pd.read_csv(args.output / "historical_targets.csv").drop(columns="review_sha256").to_string(index=False))

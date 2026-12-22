@@ -12,8 +12,6 @@ strategies:
   strategy: strategy_after_prior.yaml
 - name: participants
   strategy: strategy_participants.yaml
-- name: price_up
-  strategy: strategy_price_up.yaml
 execution:
   retention: detailed
   workers: 1

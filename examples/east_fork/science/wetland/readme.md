@@ -13,7 +13,9 @@ basin-bmp-report --diagnostics outputs/fivemile_variable
 ```
 
 Each network folder is self-contained. Choose a `study_<case>.yaml` file below.
-The model removes 40% of contacted mass. Deep subsurface loads bypass treatment.
+The 40% removal fraction is an arithmetic check. See the
+[local sensitivity](#screen-pool-size-and-signed-removal) before
+interpreting it as a siting example. Deep subsurface loads bypass treatment.
 The failure probability is zero.
 
 | Contact case | Benchmark | Fivemile | Fraction on eligible routes |
@@ -147,7 +149,8 @@ unchanged. No whole-basin percentage follows from this exercise.
 
 ## Audit the retained results
 
-The collector writes six tables per network. Find the four fixed-contact
+The collector writes six shared tables per network and a separate
+[pool and land-conversion screen](#screen-pool-size-and-signed-removal) for Fivemile. Find the four fixed-contact
 checks under `outputs/pools/benchmark/` and all six Fivemile cases under
 `outputs/pools/`. Use each exact landscape seed as an integer or text
 when joining files.
@@ -165,6 +168,68 @@ The detailed records remain in each case's `runs/wetland`
 folder. The [collector](../../tools/contact.py) rejects a
 change in contributors, cost, inventory, paired loads or mass balance
 before publishing the paired table.
+
+## Screen pool size and signed removal
+
+The 40% removal test checks the arithmetic. For interpretation, start with
+the [cell mass balance](../../empirical/response/cell_audit.md). Across
+1,052 days, 20.92% of system TP entered the cell. It retained 6.58% of that
+mass, or 1.38% of system inlet TP. The [cell-only
+study](../../empirical/cases/cell_mass.yaml) avoids 1.31 kg TP/yr at the
+host versus 12.53 in the variable-contact test. Both the contact and
+the coefficient changed. The cell ledger gives no credit for detention.
+Never add a gross detention difference which includes the cell inflow.
+
+The wetland collector writes `cell_screen.csv` beside the paired table.
+It reuses the complete Fivemile maps for a separate arithmetic check.
+Keep a single pool size, record year and pollutant when averaging by map.
+Each row carries the same one-time gross construction price for its design.
+
+[Table 3 of Nietch et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC11235211/)
+lists a 0.8 ha **system** draining 45 ha and intercepting 208,271 m³/yr
+in the modeled water balance. This fourth [candidate](../../practices/wetland_candidates.csv)
+has a similar drainage area to the 45.85 ha host catchment. Use it only
+as a size and flow comparison. The example does not place that site on
+parcel 1365. Assume a wetted pool of half or all the system and an
+illustrative active depth of 0.5 m. Neither quantity was observed here.
+
+| Pool | Light planting gross cost | Nominal days using 2015 flow share | Nominal days using 2016 flow share |
+|---|---:|---:|---:|
+| 0.40 ha | $11,580.34 | 14.1 | 12.4 |
+| 0.80 ha | $23,160.67 | 28.1 | 24.7 |
+
+Compute the nominal time in days by dividing pool volume in m³ by
+208,271 × annual **water** fraction reaching the cell, then multiplying
+by 365. This transfers the [monitored annual fractions](../../empirical/response/cell_balance.csv)
+to a common flow scale. Ten times the average flow would cut that
+time to one tenth. Volume, active storage, overflow and flow timing
+require hydraulic design data. No removal curve is fitted to these times.
+Hold the **mass** transfer fractions fixed across the two sizes. A larger
+pool cannot earn extra mass credit from volume alone.
+
+| Year supplying inlet share and coefficient | TP entering cell / system TP | Cell TP retained | TP avoided with unchanged sources | TP avoided with footprint retirement |
+|---|---:|---:|---:|---:|
+| 2015 | 21.63% | 1.65% | +0.34 | +2.59 |
+| 2016 | 23.88% | −1.26% | −0.29 | +1.98 |
+
+Last two columns are mean kg/yr at the host over the four default maps.
+No source conversion gives the first estimate. The second tests full
+retirement of production on the 0.8 ha system. Calculate that mass as
+0.8 divided by host hectares times the host parcel's own production,
+assuming a uniform rate within that parcel and no replacement source.
+Subtract it **before** applying annual mass contact and signed retention.
+Add the displaced mass once to get total avoided export. This preserves
+a cell release even when retirement produces a net improvement. At the
+lower point apply the original delivery fraction once. Verify the actual
+footprint, crop displacement, new sources and land cost before using
+either bound. Site feasibility cannot be inferred from available area.
+
+For the [holdout check](../../empirical/response/cell_temporal_check.csv)
+fit the 2015 cell coefficient alone and multiply by 2016 cell inflow.
+Predicted TP removal is +0.70 kg, compared with −0.54 kg in the 2016
+balance. Only after that comparison use 2016 as a separate retrospective
+scenario. The all-period coefficient includes both years and cannot
+support this test.
 
 ## What evidence would support a local estimate?
 

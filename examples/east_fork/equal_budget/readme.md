@@ -11,6 +11,15 @@ For identical land or eligibility after prior adoption, use the
 IDs align with the two generated here. Use a fresh output folder after
 updating the input GeoPackage.
 
+## Reuse the same plans
+
+For an existing [susceptibility study](../science/decisions/study_susceptible.yaml),
+use its first block. The nine arms have the same field orders and scientific
+settings. The [primary comparison](../monitoring/readme.md) already includes
+the three uniform arms at `all_crops`. Read the two nutrient thresholds there.
+Here `all_targets` also requires 40,000 kg/yr less sediment. Run the
+standalone version below to test portability or when these results are absent.
+
 ## Run the example
 
 After installing the project, run these commands from the repository

@@ -53,9 +53,10 @@ the independent matched area is 1,400 acres.
 The [Ohio schedule](../../practices/costs.md) and [price table](../../practices/cost_inputs.csv)
 identify the gross benchmark and Brown and Clermont payment pages.
 The numerator and denominator for the historical ratio come from
-[Ohio EPA's November 2025 draft East Fork TMDL](https://dam.assets.ohio.gov/image/upload/v1763752472/epa.ohio.gov/Portals/35/tmdl/EFLMR-TMDL-Draft.pdf#page=125),
-Table 29, HUC12 050902021102, FY 2018–23. The ratio pools years and
-designs. It represents obligations per reported acre. It cannot tell
+[Ohio EPA's October 2026 final East Fork TMDL](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/tmdl/2026/Final_East_Fork_Little_Miami_River_TMDL_Report.pdf#page=115),
+Table 30, HUC12 050902021102. Its FY 2018–23 label conflicts with the
+text's four fiscal years. [The draft and final values](../../empirical/fivemile/obligation_windows.csv)
+duplicate one observation. The ratio pools years and designs. It represents obligations per reported acre. It cannot tell
 us the cost to a farm. Keep the ratio unrounded through the conversion
 to dollars per hectare and round each field payment to cents.
 
@@ -105,6 +106,13 @@ failure multiplier. With shallow susceptibility s, it is
 ```text
 1.3 × 0.8875 × [(0.165 + 0.10 × s) × hectares_590 − 0.136 × hectares_329]
 ```
+
+The calculation requires the published crop-only inputs and orders
+independent of expected loss per hectare. The screen checks the input
+version, including the crop map, strategy, unit delivery, pathways,
+failure distribution and response coefficients. It rejects a changed
+version or orders marked `load_dependent=True`. For a risk-based offer
+correlated with actual losses, compare the native annual results directly.
 
 These values check the assumed coefficients and enrollment, independently
 of simulated outcomes. The workflow checks the screened hectares against

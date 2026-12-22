@@ -150,3 +150,37 @@ def test_stop_at_first_unaffordable_unit():
         screen_block(land, order.iloc[1:], 1, 25.22)
     with pytest.raises(ValueError, match="Incomplete"):
         crossings(screen.iloc[1:])
+
+
+def test_joint_attainment_separates_thresholds_budgets_and_conditional_means():
+    """Use the same verified records for the nutrient and sediment endpoints."""
+    from types import SimpleNamespace
+    from examples.east_fork.tools.comparisons import attainment
+
+    targets = [dict(metric=key, location="all_crops", quantity="change", operator="<=", threshold=threshold)
+               for key, threshold in [("TN_export", -2000), ("TP_export", -100)]]
+    rows = []
+    for rid, cost in ((7, 10), (9, 11)):
+        for j, tn in enumerate((2200, 1800), 1):
+            values = {pol + "_export": {"all_crops": {"change": -mass}}
+                      for pol, mass in [("TN", tn), ("TP", 100), ("TSS", 39000)]}
+            rows.append(dict(realization_id=rid, parameter_set_id=2, replicate_id=j,
+                             values=values, total_cost_usd=cost))
+    study = SimpleNamespace(configuration={"targets": targets}, records=rows,
+                            summary={"decisions": {"budget_usd": 10}})
+    nutrients, combined = attainment(study, tss=40000)
+    assert (nutrients["hits"], nutrients["evaluations"]) == (2, 4)
+    assert (nutrients["mean_hits"], nutrients["conditional_means"]) == (2, 2)
+    assert nutrients["affordable_hits"] == nutrients["affordable_mean_hits"] == 1
+    assert combined["hits"] == combined["mean_hits"] == 0
+    assert attainment(study, inventory=9)[0]["affordable_hits"] == 0
+    assert attainment(study, inventory=7, tss=39000)[1]["mean_hits"] == 1
+    with pytest.raises(ValueError, match="inventory"):
+        attainment(study, inventory=1)
+    with pytest.raises(ValueError, match="nonnegative"):
+        attainment(study, tss=-1)
+    rows[0]["total_cost_usd"] = None
+    with pytest.raises(ValueError, match="costs"):
+        attainment(study)
+    study.summary["decisions"] = {}
+    assert attainment(study)[0]["affordable_hits"] is None

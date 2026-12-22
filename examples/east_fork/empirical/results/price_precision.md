@@ -30,7 +30,8 @@ price effect is −99.20 kg/yr with an approximate interval of −124.99 to
 ## Rebuild the checks
 
 The [block table](price_blocks.csv) and [summary](price_precision.csv) use
-the 1,920 archived EF-10 evaluations in R10 from [sources.csv](../sources.csv).
+the 1,920 EF-10 evaluations identified by external archive
+[R10](../readme.md#reproduce-the-archived-comparisons).
 They are a reanalysis of existing simulations. To regenerate, run the
 three original EF-10 selection rules. Match strategies by selection rule,
 block, parameter set and replicate. Check the evaluation seed at each key.
@@ -63,7 +64,9 @@ field data are needed to establish local predictive accuracy.
 ## What changes with a watershed budget?
 
 Rerun the [existing analysis at $700,000](../../watershed/analysis_700k.yaml)
-after the combined watershed study. The [two budget checks](budget.csv)
+after the [historical full-parcel study](../../watershed/study_combined.yaml).
+These comparisons use the original loading curves. Keep them separate
+from the [cultivated-area study](../../watershed/study_cultivated.yaml). The [two budget checks](budget.csv)
 use the same 72 evaluations. For the 300-placement mixed strategy,
 19 of 24 evaluations meet both nutrient targets at either cap. Zero
 also fit $600,000. At $700,000 two of three plans fit and 12 evaluations

@@ -51,7 +51,7 @@ For each targeting rule, compare `*_prior_329` or `*_prior_340` with
 the corresponding `*_budget_329` or `*_budget_340` from the
 [equal-budget run](readme.md). Each program has its own $87,990 cap.
 A practice already in use cannot earn new credit. All 309 units still
-produce baseline loads. There is no prior-use scenario for 590.
+produce baseline loads. The budget grid leaves 590 unrestricted. A separate offer check below varies its eligibility.
 
 | Practice | ID 1 excluded | ID 1 eligible | ID 2 excluded | ID 2 eligible |
 |---|---:|---:|---:|---:|
@@ -65,12 +65,46 @@ and 0 means available. The flags use illustrative
 of about 59.81% for no-till and 7.00% for cover crops. Actual field
 histories are unknown.
 
+**No-till saturates in both scenarios.** At the current payments, all three
+queues exhaust the 124 or 116 eligible units. Total payments round to
+$71,150 and $65,929, respectively. The six plans are useful checks on
+eligibility and stopping. Conditional on a mask, a difference in realized
+benefit cannot demonstrate better selection when the same land is funded.
+For a decision about placement use a lower cap or a prefix that leaves
+some eligible units unfunded. Verify actual prior 590 practices and
+eligible additional acres before comparing adoption across all three codes.
+
 Only available pairs are in the four `eligible_<CPS>_<ID>` tables in
 `parcels.gpkg`. Each table is fixed across the three rules within its
 scenario. The framework draws from the eligible pool. This changes the
 order of offers relative to the unrestricted program, even under the
 same seed. The contrast includes both exclusion and the resulting change
 in placement.
+
+### When would nutrient management run out of eligible fields?
+
+Before assuming all 309 units can sign a new contract, repeat the uniform
+590 selection on the same two inventory IDs. The [offer check](../tests/test_crops.py)
+first withholds 17 mapped fragments below 1 ha. Then it screens the remaining
+fields for possible prior use. The size cutoff and the two exclusion rates
+are stress tests. Neither is a measured adoption rate or an eligibility rule.
+
+| Minimum ha | Prior-use probability | Eligible units | Mean funded ha | Mean payment |
+|---:|---:|---:|---:|---:|
+| 0 | 0% | 309 | 1,396.52 | $87,031.11 |
+| 1 | 0% | 292 | 1,406.54 | $87,655.51 |
+| 1 | 50% | 156 | 1,406.02 | $87,623.02 |
+| 1 | 75% | 78 | 868.16 | $54,103.45 |
+
+For each unit take the first eight bytes of the SHA-256 digest of the
+UTF-8 text `fivemile-v1/590/{pid}`, with the decimal unit ID substituted.
+Divide the unsigned big-endian value by 2⁶⁴ and exclude values below the
+specified probability. Use the same mask for both inventory draws. Keep
+all units in the source layer and generate fresh plans after changing
+eligibility. Whole-field order explains why a smaller pool can use
+slightly more of the $87,990 cap. At 75% both plans exhaust all 78 units.
+Confirm contract histories, field boundaries and incremental treatment
+before projecting adoption. The check only addresses enrollment.
 
 ## Read the outputs
 
@@ -85,8 +119,9 @@ replicates per combination. That gives 120 evaluations per study and 240
 across both. Each study sees **one inventory per program**. A zero
 between-inventory variance within either report follows from this design.
 The two IDs share maps and response profiles and cannot establish
-independent replication precision. Rerun the original equal-budget
-study separately if needed for comparison.
+independent replication precision. For the nine pure budget arms, use block 1 of the
+[susceptibility study](../science/decisions/study_susceptible.yaml)
+when available. Its three-target definition matches the portable control.
 
 ## Change the inputs
 

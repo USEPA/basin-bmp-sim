@@ -54,8 +54,17 @@ python -m examples.east_fork.tools.prices outputs/repriced --fixed-study outputs
 ## Select the right study
 
 Each schedule has a `budget/` folder and two `enrollment/block_<number>/`
-folders. For a given schedule and scientific case, run one budget study
-and four enrollment studies to cover every program, inventory and block.
+folders. For a complete report follow `studies.tsv`. The expanded comparison
+runs one full budget study and four enrollment studies per scientific case
+at county prices. At each higher price its `budget/changed_<case>.yaml`
+runs just the three unrestricted 590 budget programs. Their parent report
+shows individual estimates. The ledger's `decisions/<schedule>/<case>.json`
+adds the paired comparisons with the shared 329 and 340 controls.
+See [shared annual results](../fivemile/costs/programs.md#shared-annual-results).
+
+The complete inputs remain available for individual studies like those
+above. Add `--independent-prices` to `--all-programs` for a separate QA
+batch with one full budget and four enrollment studies per schedule and case.
 
 - `budget/study_<case>.yaml` runs independent replications for the three
   uniform budget strategies, or all nine budget strategies when expanded.

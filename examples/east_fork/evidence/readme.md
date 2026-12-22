@@ -7,7 +7,7 @@ benefits? How much depends on what we know about pollutant loads and treatment
 effects? A useful comparison also asks whether better information could change
 which plan we would choose.
 
-The four existing studies are **computational controls**. They represent 2,563
+The four original studies are **computational controls**. They represent 2,563
 parcels covering 38.03% of the domain and add no explicit animal sources.
 Outlet 1 collects these sources. A delivered contribution unchanged within a pair
 cancels from its absolute benefit. Whole-river loads and percentages still
@@ -26,7 +26,14 @@ For public data used in the sensitivity cases, see the
 [original sources](../empirical/sources.csv) and the
 [monitoring boundaries](../empirical/boundaries/readme.md).
 
-## Three confirmed decisions
+## Interpreting the decision register
+
+The `topic` column groups decisions by scientific question. D29–D31
+record study design choices made on 13 December 2026. The other 28
+entries remain under review. All 31 reviewer and review-date fields are
+blank. A design choice does not establish scientific approval or agency
+endorsement. See the [parameter guide](#from-evidence-to-inputs) for
+the assumptions used in the lead studies.
 
 **D29 · Long-term average annual benefit.** Compare each intervention with
 current management under the same documented reference climate. Use the
@@ -77,6 +84,27 @@ constraints. Set a decision-relevant precision goal before the full run.
 Preserve shared draws and complete replicate blocks when estimating
 [Monte Carlo error](../research/monte_carlo.md). Increasing replicates alone cannot
 resolve uncertainty in a mean sampled just a few times.
+
+## From evidence to inputs
+
+The table traces the [three lead comparisons](../studies.md) to their
+inputs. Confidence describes what each source can establish. Alternative scientific assumptions
+carry no probability weights across scenarios. See [the source guide](source_guide.csv) for
+S codes and [the empirical manifest](../empirical/sources.csv) for file
+versions. All modeled masses are annual. A source year does not set the
+weather year of a simulation.
+
+| Decision and evidence | Transformation and units | Distribution and dependence | Confidence and scope |
+|---|---|---|---|
+| D08 · [Annual NLCD 2024](../data/watershed/readme.md), S29–S30 | Intersect crop-dominant hosts with class 82. Retain at least 900 m² per eligible crop unit. The 2,428 eligible units cover 40,418.22 ha. | Fixed screen. Dissolve pieces by parent. Keep untreated sources in the mass balance. | Mapped cover. Field boundaries, access and adoption are unverified. |
+| D08–D09 · [Fivemile crop history](../fivemile/pilot/land.md), S29–S32 | Require mapped cultivation and corn or soybean each year from 2022 through 2024. Count 309 units, 3,635.75 ha. | Same land for all three unrestricted programs. The restricted offer uses 75 units. | Provisional allocation. A shared drainage group cannot establish delivery to a station. |
+| D10 · [Annual statistical rates](../data/watershed/readme.md#rates-and-model-scope), no observation period | Scale each quantile by the reference rate divided by the integrated historical mean. Means are 25 TN, 1.3 TP and 250 TSS kg/ha/yr. | Piecewise linear quantiles. Within a map each unit has 0.70 probability of taking the group draw. Groups use HUC and pollutant for the watershed and a [1 km grid](../fivemile/pilot/land.md#spatial-sharing-among-crop-units) for Fivemile. | Comparable assumed means. No local untreated calibration. The historical watershed mean TP was 2.8325 kg/ha/yr. |
+| D10 · [MANAGE v6, 1990–2005](../empirical/loads/manage.md), MAN | Average two crop phases at each site, then four sites equally. Managed **surface** means are 11.35 TN and 0.825 TP kg/ha/yr. | Fixed transfer sensitivities. Hold out whole sites when checking transfer. All four come from one study. | Regional evidence on managed rotations. Exclude from untreated all-pathway rate estimates. |
+| D11 · [Pathway fractions](../watershed/formulation_cultivated.yaml), S44 | Divide nutrient mass into surface, shallow and deep pathways with expected shares 0.30, 0.40 and 0.30. All TSS is surface. | Split surface first, then the shallow share of the remainder. Both beta concentrations are 8. Fractions sum to one. | Assumed split. The 2017 tile screen has no measured deep loss. Final TMDL §2.4 cautions that tile extent may be high on Clermont soils. |
+| D18–D22 · [Practice response](../empirical/response/readme.md), S19–S21 | Apply each signed coefficient to the stated mass. For 590 shallow TP, mean susceptibility is 0.8 × 0.625 = 0.50. Retain 25% of the signed effect on failure. | Susceptibility is zero with probability 0.20 and otherwise follows a beta distribution with concentration 12. Practice effects and uniform 5–25% failure probability are shared by response profile. Failure draws vary by placement. | Conditional crop scenarios. A recent-application share of tile TP cannot identify deep response or legacy-P behavior. |
+| D14 · [Regional livestock inputs](../data/livestock/readme.md), PL model 61063 and December 2026 inventory | Select classes by region, multiply stock by 182.5 effective days per head. In L2 collect half and transfer half of collected manure off site. | Fixed midpoint management by region. Uncertain retention, excretion and field loss. Surface export ranges uniformly from 0–10% of applied TN and 0–4% of applied TP. | Workbook census year unknown. Midpoints define a comparison. No verification of exposed lot area or observed head-days. |
+| D23 · [FY 2025 costs and payments](../practices/costs.md), S45–S46 | Convert USD/ac to USD/ha by dividing by 0.40468564224. Book cents per placement. Use gross costs in the watershed and public payments for Fivemile. | Fixed schedules for each run. At a binding cap, re-enroll fields under the changed offer. | Published benchmarks. [Historical obligations](../empirical/fivemile/readme.md) test sensitivity. Actual participation and net farm costs remain unknown. |
+| D16–D17 · [Monitoring boundaries](../empirical/boundaries/readme.md), OH26 | Compare annual kg avoided at the stated source boundary. Keep daily allocations and grab concentrations in their own units. | Paired baseline and scenario share the same source assumptions. Count each disjoint group once. | Source accounting only. River prediction requires omitted loads, routing, matched periods and independent monitoring. |
 
 ## From design questions to results
 
@@ -170,8 +198,10 @@ priority polygons and repeat contracts before reconstructing the project.
 
 ### D08 and D24 · What does a random placement represent?
 
-Of 2,435 parcels classified as predominantly cropland in the 2024 Annual NLCD
-records (S29), the [eligibility rule](../eligibility.md) retains the original
+The [cultivated watershed study](../watershed/study_cultivated.yaml)
+intersects 2,435 crop-dominant hosts with Annual NLCD class 82. Seven
+intersections fall below the 900 m² threshold. Their land remains in the
+source budget. The [original controls](../eligibility.md) retain the historical
 exclusions of parcels 1 and 3. The remaining 2,433 hosts cover 48,017.37 ha. A host can include
 uncropped land. Its HUC overlap fraction measures drainage geography.
 The [landscape check](../landscape/readme.md) measures the 2024 cultivated
@@ -278,10 +308,12 @@ questions. In the partial-response case, shallow TP receives nutrient
 management credit only on the susceptible mass. Sediment can bypass
 a waterway entirely.
 
-For each price, the expanded comparison runs 24 programs × four cases
+For each price, the expanded comparison represents 24 programs × four cases
 × two independent blocks × two inventories × two maps × two response
-profiles × two replicates. That gives 3,072 annual evaluations. Each
-returns TN, TP and TSS. Inspect `report/primary_tp.csv` in the
+profiles × two replicates. That gives 3,072 annual records per schedule.
+The three-price workflow evaluates 3,840 cases and reuses responses
+for 5,376 matching plans and scientific draws. Each annual record
+contains TN, TP and TSS. Inspect `report/primary_tp.csv` in the
 [three-price comparison](../science/economics.md). A positive difference
 means nutrient management avoids more TP than no-till. Only the two
 block differences determine the Monte Carlo standard error for each row.
@@ -310,7 +342,7 @@ from fitting data. Use aggregated or authorized records for distribution.
 After [installation](../../../readme.md#install), run from the repository root.
 
 ```bash
-python -m pytest examples/east_fork/tests/test_controls.py
+python -m pytest examples/east_fork/tests/test_controls.py examples/east_fork/tests/test_evidence.py
 ```
 
 The offline checks cover record links, the four control designs, the worked

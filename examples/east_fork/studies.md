@@ -1,139 +1,123 @@
-# Run the East Fork examples
+# Three BMP comparisons
 
-Choose [four short runs](#four-short-runs) to learn the reporting workflow
-or [three BMP comparisons](#three-bmp-comparisons) to explore decisions.
-You can run any section on its own. If you already have the output for a
-study, use its report and skip that command pair.
+Run these commands from the repository root after [installation](../../readme.md#install).
+Choose a fresh directory for each pair. Open `report/decision_report.json`
+under that directory and find the named entry in `strategies`.
+All results are long-term annual source exports. A negative `change`
+means a reduction. TN, TP and TSS denote total nitrogen, total phosphorus
+and total suspended solids.
 
-After [installation](../../readme.md#install), run from the repository root
-in Bash or PowerShell. Use a fresh output directory for each study.
-Open `report/decision_report.json` under that directory and find the
-named entry in `strategies`. The checks below use the bundled seeds and
-show rounded results. Total nitrogen (TN) and total phosphorus (TP)
-are annual exports in kg/yr. A negative `change` means a reduction.
-
-## Four short runs
-
-The [default list](studies.csv) totals 120 evaluations. These first checks
-show how to read summary and detailed reports.
-
-### Watershed
+## Which field plans meet both targets within budget?
 
 ```bash
-basin-bmp-run examples/east_fork/watershed/study.yaml outputs/east_fork/watershed
-basin-bmp-report outputs/east_fork/watershed
+basin-bmp-run examples/east_fork/watershed/study_cultivated.yaml outputs/east_fork/watershed_cultivated
+basin-bmp-report outputs/east_fork/watershed_cultivated
 ```
 
-In the [36-evaluation preview](watershed/readme.md), read
-`metrics.TN_export.1.change.pooled.mean`. The mean nitrogen reduction
-rises from **16,323** for `mixed_100` to **49,822** for `mixed_300`.
-The preview uses the field background without explicit animal sources.
+The [combined study](watershed/uncertainty.md) assigns field practices to
+eligible cultivated area. Untreated land continues to supply background
+mass. Its 2,563 parent parcels cover 38.03% of East Fork. This study
+excludes explicit livestock loading.
 
-### Fivemile Creek
+Read `decisions.all_targets` for reductions of at least 42,000 kg TN
+and 2,500 kg TP in the **same** outcome. Read `decisions.joint_budget_all_targets`
+to also require the **complete plan** to fit $600,000 in gross resource
+cost. Three plans per program, two load maps, two shared response profiles
+and two conditional failure repeats give 24 evaluations per program.
 
-```bash
-basin-bmp-run examples/east_fork/fivemile/study.yaml outputs/east_fork/fivemile
-basin-bmp-report outputs/east_fork/fivemile
-```
+| Program | Mean gross cost | Mean TN avoided, kg/yr | Mean TP avoided, kg/yr | Plans under cap | Both nutrient targets |
+|---|---:|---:|---:|---:|---:|
+| Mixed, 100 placements | $192,978 | 10,744 | 562 | 3/3 | 0/24 |
+| Mixed, 300 placements | $589,181 | 30,747 | 1,410 | 2/3 | 0/24 |
+| Cover crops, 300 placements | $1,065,801 | 44,102 | 1,555 | 0/3 | 0/24 |
 
-The [48-evaluation comparison](fivemile/readme.md) retains detailed records.
-Read `metrics.TP_export.1.change.mean`. Under the same $87,990 payment cap,
-mean TP avoided is **351.99** for no-till, **123.04** for cover crops and
-**384.21** for nutrient management. Compare actual spending and field counts
-under `evaluated_implementation`.
+A mean cost below the cap can hide an unaffordable plan. For
+`mixed_300`, the three costs round to $571,212, $604,514 and $591,816.
+Each plan contributes eight outcomes. The 16 affordable outcomes represent
+two plans. None of the 12 means over conditional repeats meets both
+nutrient thresholds. This small grid cannot rule out success on new maps
+or with other plans.
 
-### Livestock
+The [input construction](data/watershed/readme.md) uses the same expected
+per-hectare rates as the Fivemile comparison. Restoring the original
+higher means on those same mixed 300 plans produces 13/24 nutrient hits,
+including 7/24 within budget. The [paired sensitivity results](watershed/uncertainty.md)
+separate this effect from pricing and deep treatment assumptions. Correct treatment
+area alone cannot establish local loading or the fraction that reaches
+a practice.
 
-```bash
-basin-bmp-run examples/east_fork/livestock/study_baseline.yaml outputs/east_fork/livestock_baseline
-basin-bmp-report --diagnostics outputs/east_fork/livestock_baseline
-basin-bmp-run examples/east_fork/livestock/study_pasture.yaml outputs/east_fork/livestock_pasture
-basin-bmp-report --diagnostics outputs/east_fork/livestock_pasture
-```
-
-Under [full manure collection](livestock/readme.md), compare `current` and
-`fields` at `metrics.TP_export.receivers.scenario.mean`. Annual field export
-falls from **139.39** to **91.69** kg. The `direct` contribution stays zero.
-These results describe selected regional animal classes under assumed management.
-
-In the [pasture study](data/livestock/pasture/readme.md), compare
-`poplar_grazing` and `poplar_fencing` at `poplar`. The first reduces
-more TN and the second more TP on the same 12.61 ha. Keep this field
-budget separate from the manure and watershed results.
-
-## Three BMP comparisons
-
-These three [catalog entries](research/studies.csv) total 200 evaluations.
-Each asks a different question. Keep the source areas and costs separate.
-The small numbers of plans and draws make the results illustrative.
-
-### Which field plans meet both targets within budget?
-
-```bash
-basin-bmp-run examples/east_fork/watershed/study_combined.yaml outputs/east_fork/watershed_combined
-basin-bmp-report outputs/east_fork/watershed_combined
-```
-
-The [combined uncertainty study](watershed/uncertainty.md) crosses nine
-plans with two load maps, two response profiles and two repeats for 72 evaluations.
-It covers field sources on 38.03% of the watershed and excludes livestock.
-The $600,000 budget checks the cost of each complete plan after placement.
-
-For `mixed_300`, compare `decisions.all_targets` with
-`decisions.joint_budget_all_targets`. **19 of 24** evaluations meet the
-reduction targets of 42,000 kg TN and 2,500 kg TP per year. **None** also
-meets the budget. Only three distinct plans underlie those 24 evaluations.
-
-In the TN change variance breakdown for this strategy, response profiles
-account for about 57% and load maps for 36%. Each group combines several
-processes. The [uncertainty guide](watershed/uncertainty.md) explains the
-remaining components and how to retest the same plans at $700,000.
-
-### Where does a cover crop budget help most?
+## Where does a cover crop budget help most?
 
 ```bash
 basin-bmp-run examples/east_fork/monitoring/study.yaml outputs/east_fork/monitoring
 basin-bmp-report outputs/east_fork/monitoring
 ```
 
-The [Fivemile study](monitoring/readme.md) includes the original 48 crop
-evaluations and 16 with restricted offers. The $87,990 cap limits enrollment.
-Compare `uniform_budget_340` with `lower_only_340`. Negate `change.mean`
-under each `TP_export` location to read mean TP avoided.
+The [Fivemile comparison](monitoring/readme.md) stops enrollment under a
+public payment cap of $87,990. Each of the four programs uses two
+inventories, two maps, two response profiles and two failure repeats.
+Compare `uniform_budget_340` with `lower_only_340`. Negate
+`metrics.TP_export.LOCATION.change.mean` to read the kg TP/yr avoided.
 
-| Reporting area | Unrestricted | Restricted |
+| Reporting area | Uniform | Restricted |
 |---|---:|---:|
 | `lower` · 75 crop units | 24.70 | 96.92 |
 | `all_crops` · 309 crop units | 123.04 | 96.92 |
 
-Targeting improves the local mean while reducing the total. The 75 units
-are part of the 309. Their boundary is provisional. The measured stream
-concentrations in mg/L cannot verify these annual reductions.
+The lower group is part of the total. Its boundary is provisional.
+Restricting offers shifted the benefit into that group. The apparent loss
+across all crops depends on the two realized maps, enrolled hectares and
+sampled responses. The exercise cannot validate station concentrations.
 
-### What does treatment at each livestock source accomplish?
+For `uniform_budget_590`, 16/16 outcomes meet the two crop reduction
+targets of 2,000 kg TN and 100 kg TP per year. **0/16** also reduce TSS
+by 40,000 kg/yr. To reproduce both definitions on one set of records,
+run the following optional check.
+
+```bash
+python -m examples.east_fork.tools.comparisons attainment outputs/east_fork/monitoring/runs/uniform_budget_590 --tss 40000
+```
+
+Across [eight paired blocks](fivemile/deep.md), the average TP benefit
+of nutrient management minus no-till changes from +27.68 to −31.94 kg/yr
+when deep TP receives no treatment credit. The contrast is sensitive to
+that assumption. Both rankings remain imprecise.
+
+## What changes at each livestock source?
 
 ```bash
 basin-bmp-run examples/east_fork/livestock/study_treatment.yaml outputs/east_fork/livestock_treatment
 basin-bmp-report --diagnostics outputs/east_fork/livestock_treatment
 ```
 
-Compare `current`, `storage`, `fields` and `combined` under
-`metrics.TN_export.total.scenario.mean`. The [treatment study](livestock/treatment.md)
-allows incomplete manure collection. All four strategies use the same regional
-stock and occupancy draws. Combined treatment reduces mean annual TN export
-from **4,123.68** to **1,658.04** kg under the specified sensitivity ranges.
+Use `metrics.TP_export.total.scenario.mean` for the outcome and
+`receivers` and `direct` for the pathway breakdown. Each strategy
+holds the same three regional animal sources and assumed management
+schedule across four parameter sets and four repeats. These are
+[planning scenarios](data/livestock/readme.md). The study assigns no
+farm-specific stock or treatment cost.
 
-Use the `direct` and `receivers` reports to reconstruct the total
-by pathway. The three subwatershed reports provide a second partition of
-the same mass. Neither partition provides station loads or farm estimates.
+| L2 strategy | Total TN export, kg/yr | Total TP export, kg/yr | Receiving land TP, kg/yr |
+|---|---:|---:|---:|
+| Assumed current | 4,979.46 | 947.12 | 77.44 |
+| Storage | 2,018.34 | 425.31 | 77.44 |
+| Field management | 4,865.08 | 921.55 | 51.87 |
+| Both | 1,903.96 | 399.74 | 51.87 |
+
+The livestock targets require no increase in either nutrient on receiving
+land. Total benefits may coexist with higher field loss. [Extra recovery](livestock/treatment.md)
+raises mean total TP export by 26.29 kg/yr relative to storage alone in
+eight paired blocks under the selected management assumptions. That
+increment becomes −6.17 kg/yr with high simulation error under the broader
+management sensitivity. Both comparisons retain a benefit against the
+untreated baseline. The [regional analysis](livestock/inventory.md)
+uses the same L2 outputs to explore treatment and inventory gaps.
 
 ## Check the outputs
 
-Keep each output directory together. Confirm `status` is `complete` in
-`study_manifest.json` and `report/report_manifest.json`. For plots, see
-`report/figures/plot_index.json`. The two catalogs give the expected
-evaluation counts and SHA-256 digests of the study and evaluation YAML
-with LF line endings. The [research guide](research/readme.md) links to
-additional sensitivity tests, including incomplete livestock inventories.
-For the [nine empirical cases](empirical/readme.md), use the separate
-[case catalog](empirical/cases.csv) with report flags and model digests.
+Both `study_manifest.json` and `report/report_manifest.json` should have
+`status` equal to `complete`. The livestock report should also contain
+`report/diagnostics/index.json`. Check the [catalog](studies.csv) for
+the expected counts, report flags and input versions. See [simulation
+precision](research/monte_carlo.md) before interpreting target frequencies
+and [the research guide](research/readme.md) for alternative inputs.

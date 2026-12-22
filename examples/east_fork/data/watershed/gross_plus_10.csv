@@ -1,4 +1,0 @@
-cps,cps_name,cost_component,unit,value,mean,sd,min,p05,p50,p95,max,citations,notes
-329,Residue Management (No-Till),fy25_s45_scenario_1,USD/ha,62.707932654922566,,,,,,,,https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=307,Illustrative 10% increase on the FY 2025 gross benchmark. Base cost from statistical/stochastic/bmp_cost.csv.
-340,Cover Crops,fy25_s45_scenario_1,USD/ha,227.78174063643303,,,,,,,,https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=331,Illustrative 10% increase on the FY 2025 gross benchmark. Base cost from statistical/stochastic/bmp_cost.csv.
-590,Nutrient Management,fy25_s45_scenario_370,USD/ha,87.17136542017194,,,,,,,,https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=854,Illustrative 10% increase on the FY 2025 gross benchmark. Base cost from statistical/stochastic/bmp_cost.csv.

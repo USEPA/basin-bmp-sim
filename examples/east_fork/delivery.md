@@ -94,3 +94,40 @@ implies no measurement precision.
 - For the statistical cases, shifting TSS to [surface transport](statistical/pathways.md) leaves baseline mass unchanged. The fixed cover crops remove 59,008 kg TSS/yr compared with 23,603 kg/yr under the former shared split. These rates reflect the chosen pathway efficiencies.
 
 Regenerate physical inventories after [eligibility](eligibility.md) changes and rerun scientific evaluations after changing the source inputs. Historical target counts can reflect different hosts, rates and costs.
+
+## Compare two HUC area sources
+
+The [transport collector](transport/readme.md#run-the-comparison) writes
+`ef4_area.csv`. This calculation reuses the [EF-4 workbook
+crosswalk](empirical/loads/plet/workbook_crosswalk.csv) and the mapped
+[HUC areas](landscape/readme.md). It adds no model runs. The table
+describes the fixed 20-placement plan above, separate from the ten hosts
+used for the other transport comparisons. Keep one area source at a time
+and sum across HUCs. The two alternatives share every parcel and enrolled
+hectare. Only the acreage entering the delivery equation changes.
+
+| Drainage area | Delivered sheet and rill sediment, million kg/yr | TN avoided | TP avoided | TSS avoided |
+|---|---:|---:|---:|---:|
+| Workbook | 50.647 | 401.54 | 32.19 | 39,305 |
+| Mapped area within domain | 50.088 | 399.78 | 31.95 | 38,758 |
+
+All reductions are positive kg/yr at accounting outlet 1. The [CPS 340
+table](plet_rusle/deterministic/bmp_efficiency.csv) explicitly conditions
+the TP and sediment coefficients on high tillage. These columns assume
+all enrolled fields qualify. Where tillage is unverified, the
+`unverified` columns withhold both credits, leaving only TN. These are
+bookkeeping bounds under those coefficients. Obtain pre-enrollment tillage
+histories before assigning credit at the field level.
+
+Ten of the 18 workbook areas differ by over 5% of mapped area. At Poplar
+Creek, for example, 11,340 versus 15,815 acres gives delivery fractions of
+0.1563 and 0.1438. Changing the area source reduces aggregate delivered
+erosion by about 1.1%, small compared with changing from unit to HUC
+delivery. For either area, multiply the delivered sediment by 0.0016
+for attached TN or 0.000616 for attached TP, add unchanged runoff
+chemistry, then multiply the covered surface amount by the practice
+coefficient. The collector checks workbook-based avoided amounts against
+[the retained EF-4 results](empirical/loads/plet/ef4_loads.csv).
+Independent PLET output under matching inputs would test reproduction.
+Independent sediment and nutrient observations would test predictive
+performance. Neither comparison is available in the workbook export.

@@ -43,8 +43,8 @@ question to its inputs, outputs and [assumptions](../evidence/decision_register.
 The annual model supplies baseline and scenario exports and their signed
 change. The [optional tools](workflows.md) prepare ordinary study files
 and summarize verified records. Use the installed commands for every
-annual run and standard report. See the [default list](../studies.csv) and
-[research catalog](studies.csv) for evaluation counts and retention levels.
+annual run and standard report. See the [catalog](../studies.csv) for evaluation counts, retention levels
+and report flags. Use the [batch example](readme.md#run-a-group) when running controls.
 
 | Experiment and commands | Preparation and checks outside the annual model |
 |---|---|

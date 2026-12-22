@@ -120,13 +120,14 @@ their edges into EPSG:32617, then intersect the HUC polygons and eligible
 crop pieces independently. This avoids assuming that two 30 m grids align
 or marking a whole parcel tiled after one cell intersects.
 
-[Ohio EPA's November 2025 draft, §2.4 and Figure 3](https://dam.assets.ohio.gov/image/upload/v1763752472/epa.ohio.gov/Portals/35/tmdl/EFLMR-TMDL-Draft.pdf#page=25)
+[Ohio EPA's final October 2026 TMDL, §2.4 and Figure 3](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/tmdl/2026/Final_East_Fork_Little_Miami_River_TMDL_Report.pdf#page=24)
 (S44) gives 8.7% of watershed land using the same underlying map and cautions
 about overestimation on Clermont soils. The 9.00% above uses our own boundary
 and overlay. This comparison cannot independently validate the map. The
-draft's Dodson suffixes 1004 and 1005 differ from the input polygons'
-1003 and 1004 for Headwaters Dodson and Anthony Run. The calculation uses
-polygon intersections, with no imported HUC percentages.
+tile discussion uses suffixes 1004 and 1005 for Headwaters Dodson and Anthony
+Run. The report's assessment tables and the input polygons use 1003 and
+1004 respectively. Match names and geometry before joining any records.
+The calculation uses polygon intersections with no imported HUC percentages.
 
 **Attribution.** P. Valayamkunnath, M. Barlage, F. Chen, D. Gochis and
 K. Franz (2020), AgTile-US v1, [Figshare](https://figshare.com/articles/dataset/AgTile-US/11825742),
@@ -303,6 +304,12 @@ model cannot independently validate it.
 The [Fivemile monitoring study](../monitoring/readme.md) pairs the
 2012 Blue Sky Park Road samples by date and shows how a provisional
 reporting boundary changes the estimated benefits of cover crops.
+The [boundary comparison](../empirical/boundaries/readme.md) distinguishes
+the 46.38% local parcel coverage from 56.26% across the contributing
+assessment units. The six concentration pairs have no matched flow here.
+They cannot verify annual delivered mass. A cumulative daily TMDL allocation
+also includes other sources. Multiplying it by 365 would give the wrong
+target for an incremental crop reduction.
 
 For a monitoring comparison match contributing area, reporting period,
 flow, constituent form, laboratory methods and high-flow coverage. Keep
@@ -314,7 +321,8 @@ river, lake or station response is claimed.
 
 | Output | How to read it |
 |---|---|
-| `evaluator.csv` | Whole-domain baseline, scenario and avoided mass from the retained change at outlet 1, with the inventory hash and evaluation seed. |
+| `ef4_area.csv` | [Separate 20-placement comparison](../delivery.md#compare-two-huc-area-sources) of mapped and workbook drainage areas and tillage credit. |
+| `evaluator.csv` | Represented-source baseline, scenario and avoided mass from the retained change at outlet 1, with the inventory hash and evaluation seed. |
 | `host_impacts.csv`, `components.csv` | Model changes by placement and exposure diagnostics by pathway on the treated hosts. The PLET surface split is a diagnostic allocation. |
 | `pathway_inputs.csv`, `factors.csv` | Exposure rates and separate transfers, including units and table identifiers. |
 | `selected_fields.csv`, `huc_screen.csv` | Split parcel areas and all 18 subwatersheds. Sum piece areas, never repeated whole-host area. |
