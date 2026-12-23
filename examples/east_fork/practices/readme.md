@@ -6,20 +6,18 @@ With the same starting loads and PLET surface coefficients, nutrient
 management avoids **24 kg more**. On a fixed public budget, the amount
 of land we can treat can change the answer again.
 
-This exercise compares **additional** treatment. It asks what follows if
-the selected crop areas can make the specified change. It cannot establish
-their current management or predict an observed river response.
+Assume each field can adopt a new practice. Current management and
+river response remain unknown.
 
 [Field evidence](field_evidence.md) · [Costs and payments](costs.md) ·
 [Combined practices and performance](stacks.md) · [Sources](../evidence/source_guide.csv)
 
 ## Run or reuse the comparison
 
-After [installation](../../../readme.md#install), choose a fresh directory
-and run from the repository root. All inputs are local. The following
-PowerShell commands prepare 21 ordinary studies, run them through the
-framework and check the retained records before calculating contrasts.
-See [workflows](../research/workflows.md) for the other study groups.
+After [installation](../../../readme.md#install), run these PowerShell
+commands from the repository root in a fresh output directory. They
+prepare, run and check 21 studies. See [workflows](../research/workflows.md)
+for other comparisons.
 
 ```powershell
 $root = "outputs/east_fork_practices"
@@ -35,22 +33,17 @@ python -m examples.east_fork.tools.cases practices $root --collect
 Check the accounting and practice responses separately with
 `python -m pytest examples/east_fork/tests/test_practices.py examples/east_fork/tests/test_prices.py`.
 
-This standalone ten-host study defaults to `statewide_standard` for the
-public spending comparison below. For county rates, choose
-`county_standard` or `county_hu` with `--payment-schedule` during preparation. Check
-`inputs/pricing.json` for the [rates](costs.md) used in each run. The
-[Fivemile pilot](../fivemile/pilot/readme.md#choose-prices-and-limits) defaults
-to `county_standard`.
+This comparison defaults to `statewide_standard` payments, while the
+[Fivemile pilot](../fivemile/pilot/readme.md#choose-prices-and-limits) uses
+`county_standard`. Choose `county_standard` or `county_hu` with
+`--payment-schedule` during preparation. Check [rates](costs.md) in
+`inputs/pricing.json`.
 
-Start with `benefits.csv` for the three ten-unit studies. The
-[preparation and analysis code](../tools/responses.py) writes a
-portable `inputs/` folder and checks all nine evaluations after the
-framework evaluates three plans under each response assumption.
-Eight additional studies isolate the phosphorus mechanisms.
-Ten first-host studies cover full and reduced performance, including
-both practice orders. The `studies` folder keeps all 21 studies and their
-49 annual evaluations. Generate standard reports and diagnostic tables
-directly from the saved runs.
+Start with `benefits.csv`. The [analysis](../tools/responses.py) checks
+49 annual evaluations across 21 studies in `studies/`. Three studies
+compare responses on ten units, eight isolate phosphorus mechanisms and
+ten vary performance and practice order on one unit. For diagnostics run
+the following commands on saved results.
 
 ```bash
 basin-bmp-report outputs/east_fork_practices/studies/control --diagnostics
@@ -79,21 +72,17 @@ treats and prices each cropped unit. Keep the whole-host area only
 for comparison. A unit can contain disconnected pixels. Check
 actual boundaries, crop, operations and participation before enrollment.
 
-This is a comparison of the same land under alternative practices. It assumes
-all ten units can make the corresponding change in each alternative.
-Equal proposal weights determine a common ordering. A full plan uses all
-units. The order of the new inventories determines the budget steps and
-can differ from the original host selection order.
+Equal proposal weights give all practices the same field order. Full
+plans treat all ten. The order determines which units fit the budget
+and can differ from the original host order.
 
-The background is 25 kg TN, 1.30 kg TP and 250 kg TSS per hectare per year
-with the [control split](../statistical/pathways.md). Point 1 sums the ten
-independent units at unit delivery. There is no simulated livestock, routing
-between units, additional weather sampling or failure. These choices isolate
-the effect of a treatment assumption. The statistical numbers are assumed
-annual rates. A repeated annual benefit requires the same operation and
-reference conditions to continue. Other contributions cancel from avoided
-kg/yr only when they reach the endpoint unchanged and additively. Never
-scale these ten units to the watershed or use their total as its denominator.
+Each hectare starts with 25 kg TN, 1.30 kg TP and 250 kg TSS per year
+using the [control split](../statistical/pathways.md). Point 1 sums the
+ten independent units with unit delivery. There is no livestock,
+inter-unit routing, extra weather sampling or failure. Annual benefits
+assume continued management and conditions. Other sources cancel only
+if unchanged and additive. Never extrapolate this ten-unit total to
+the watershed.
 
 ## D18–D20 · Isolate the practice response
 
@@ -131,21 +120,17 @@ schedule cannot demonstrate a matching pollutant effect.
 
 ### When could phosphorus increase?
 
-The [component tests](../tools/responses.py)
-give no credit to pathways outside the stated mechanism. Each row of
-`phosphorus.csv` links to a separate conditional study in its `run`
-column. The verified control plan must be identical for the practice
-under each substitution. A `source_pid` rule sets the exposed fraction
-of shallow TP on each unit to its mapped crop overlap fraction, with
-a further 5% multiplier in the recent-application case. That case
-assigns 100% removal only to the exposed fraction. Surface exposure
-is complete and its efficiency varies by scenario. The annual model
-records the signed removal in `bmp_exposure`. The negative TP export
-change at outlet 1 gives the reported total. Do not add these
-values to the full-plan totals. They use 63.18 kg TP/yr in surface runoff
-on the ten units. For the tile comparison only, treat shallow TP on the
-25.42 flagged hectares as a drainage proxy, 25.42 × 1.30 × 0.40 ≈ 13.22 kg/yr.
-The map predicts exposure. No drain or connectivity is verified.
+Each row in `phosphorus.csv` links to a [component test](../tools/responses.py)
+using the same plan. Credit only the stated mechanism. Check signed
+removal in `bmp_exposure` and negate the TP change at outlet 1.
+These are alternatives to the full plan.
+
+Surface runoff carries 63.18 kg TP/yr across the ten units. Exposure
+is complete and efficiency varies by case. For tile drainage, the
+`source_pid` rule exposes shallow TP in proportion to each unit's
+mapped tile overlap. This gives 25.42 × 1.30 × 0.40 ≈ 13.22 kg TP/yr.
+The recent-application test exposes only 5% of that mass and removes
+all of it. Actual drains and connectivity remain unverified.
 
 - **329 and P form.** Transferring the two Ohio surface ratios (S34) at
   the study's initial 25% dissolved share avoids 3.76 kg TP/yr. Setting
@@ -187,18 +172,15 @@ explains crop phase, failure history and why the results stay in nitrate-N.
 
 ## D21–D22 · Combining effects and uncertainty
 
-The [stack and performance experiment](stacks.md) uses the annual model
-to test the three practices individually and 340 and 590 in both
-orders on one unit. The `stack_states.csv` file links each fixed
-performance outcome to its retained run. Probability weights on
-those states in `stacks.csv` contrast independent and shared stress
-while holding the failure probability fixed. No probabilities are assigned to
-the three response tables or the published field contrasts. They address
-different evidence and mechanisms. A mean measured across poor and good
-years may already include establishment risk. Avoid an extra failure draw
-on top of that mean. Treat unsupported increments as separate decisions
-including a zero additional effect. Do not convert a literature range into
-a probability distribution without evidence for its population and shape.
+The [stack experiment](stacks.md) tests each practice alone and 340
+with 590 in both orders on one unit. `stack_states.csv` links each
+fixed outcome to a retained run. `stacks.csv` weights those outcomes
+under independent and shared stress at the same failure probability.
+
+A measured effect may already include poor establishment. Check before
+applying a second failure adjustment. Include zero additional effect
+when evidence is limited. The response tables and published field
+contrasts have no assigned probabilities.
 
 ## D23 · Compare public spending on the same plan
 

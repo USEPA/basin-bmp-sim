@@ -1,18 +1,15 @@
 # How much does the phosphorus ranking depend on the 590 payment?
 
-Compare nutrient management (590) with no-till (329) at a fixed public
-budget. The primary payment is **$25.22 per managed acre** for synthetic
-fertilizer only. Keep no-till at $18.15/ac and cover crops at $65.91/ac.
-The comparison uses the six uniform-offer programs and the four
-[scientific cases](decisions.md#what-changes-across-the-four-cases).
-The matched programs check that prices alone leave outcomes unchanged.
-The budget programs can enroll different numbers of whole fields.
-Use the [24-program comparison](programs.md) to extend the county rate
-and two selected payments to area and drainage weighting.
+How much more phosphorus does nutrient management (590) avoid than
+no-till (329) when each has $87,990? A higher payment can fund fewer
+whole fields. The matched programs hold acreage fixed as a check.
+The reference pays $25.22/ac for synthetic fertilizer management.
+No-till stays at $18.15/ac and cover crops at $65.91/ac.
 
-Start with the [framework price experiment](../../science/economics.md)
-using `--nutrient-prices`. Include `--plans-only` to inspect the
-analytical screen at each cent before annual evaluation.
+Run the [price experiment](../../science/economics.md) with
+`--nutrient-prices` for uniform offers under [four scientific cases](decisions.md#what-changes-across-the-four-cases).
+The [24-program comparison](programs.md) adds area and drainage weighting
+at three prices.
 
 ## Compare six payments and screen the intervening prices
 
@@ -33,11 +30,8 @@ python -m examples.east_fork.tools.ledgers outputs/prices
 python -m examples.east_fork.tools.ledgers outputs/prices --verify
 ```
 
-Only the six uniform-offer programs enter the annual comparison. The
-other two proposal rules appear in the analytical check. Within each
-block the framework retains the physical seed, inventory ID and
-eligibility for a given rule across prices. The budget is $87,990 and
-the independent matched area is 1,400 acres.
+All six uniform programs have an $87,990 cap or a 1,400-acre limit. Inventory IDs, seeds and eligibility stay fixed
+across prices. The analytical screen also covers the two weighted rules.
 
 ## What the payments represent
 
@@ -56,8 +50,8 @@ The numerator and denominator for the historical ratio come from
 [Ohio EPA's October 2026 final East Fork TMDL](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/tmdl/2026/Final_East_Fork_Little_Miami_River_TMDL_Report.pdf#page=115),
 Table 30, HUC12 050902021102. Its FY 2018–23 label conflicts with the
 text's four fiscal years. [The draft and final values](../../empirical/fivemile/obligation_windows.csv)
-duplicate one observation. The ratio pools years and designs. It represents obligations per reported acre. It cannot tell
-us the cost to a farm. Keep the ratio unrounded through the conversion
+duplicate one observation. This pooled ratio describes obligations per
+reported acre. Actual farm cost remains unknown. Keep the ratio unrounded through the conversion
 to dollars per hectare and round each field payment to cents.
 
 All six cases retain the synthetic-only design, gross benchmark of
@@ -68,32 +62,25 @@ operations, eligibility, loading and effectiveness.
 
 ## Read the annual results
 
-Read `report/primary_tp.csv` for the susceptible case
-and `report/practice_gaps.csv` for all cases. Select 590 as the left
-practice and 329 as the right. For each block and scientific case, average
-**590 minus 329** avoided TP over matched inventory, map, response and
-implementation draws. A positive gap favors 590 in kg TP/yr. The
-[paired decision tables](decisions.md#read-the-tables) report 329 minus
-590 avoided mass in `pairs.csv`, so their sign is reversed.
+In `report/primary_tp.csv` (susceptible case) or `report/practice_gaps.csv`
+(all cases), select 590 on the left and 329 on the right.
+**Positive means 590 avoids more TP** at the crop source. The
+[decision tables](decisions.md#read-the-tables) use the opposite order in
+`pairs.csv`.
 
-In `practice_gaps.csv`, `mean_kg_yr` gives the mean across independent
-block gaps. `change_mean_kg_yr` subtracts the county gap within each
-block before averaging. `mcse_kg_yr` and `change_mcse_kg_yr` describe
-the corresponding Monte Carlo standard errors. Pairing prices within
-a block preserves covariance. A precise price effect can coexist with
-an uncertain ranking. See the [precision guide](cost_precision.md) for
-the direction check and sample size calculation.
+`mean_kg_yr` averages the paired 590 minus 329 gaps across blocks.
+`change_mean_kg_yr` first subtracts each block's county gap.
+Compare `mcse_kg_yr` and `change_mcse_kg_yr` for their Monte Carlo
+standard errors. Pairing can resolve a price effect even when the
+winner remains uncertain. See the [precision guide](cost_precision.md).
 
 Compare `clustered` (full shallow TP susceptibility) with `susceptible`
-(mean 0.50) to isolate this assumption on the same spatially dependent
-maps. The other cases use full susceptibility on different load designs.
-See [funding outputs](funding.md#trace-a-result) for annual reductions
-of all three pollutants and per-plan costs. Each schedule runs independently.
-The checks cover plan prefixes, map and response seeds, implementation
-seeds, failure probabilities and baseline loads. A diagnostic regression test compares
-actual pathway loads, failures, efficiencies and susceptibility on fields
-retained under two 590 prices. Different practices can have different
-placement events.
+(mean 0.50) on the same spatially dependent maps. Other cases assume
+full susceptibility on different maps. Each payment runs separately
+with paired seeds. Checks compare order, seeds, failure probabilities
+and baseline loads. A regression test also checks pathway loads,
+failures, effects and susceptibility on fields shared by two 590 prices.
+Trace costs and reductions in the [funding outputs](funding.md#trace-a-result).
 
 ## Analytical check
 
@@ -107,17 +94,13 @@ failure multiplier. With shallow susceptibility s, it is
 1.3 × 0.8875 × [(0.165 + 0.10 × s) × hectares_590 − 0.136 × hectares_329]
 ```
 
-The calculation requires the published crop-only inputs and orders
-independent of expected loss per hectare. The screen checks the input
-version, including the crop map, strategy, unit delivery, pathways,
-failure distribution and response coefficients. It rejects a changed
-version or orders marked `load_dependent=True`. For a risk-based offer
-correlated with actual losses, compare the native annual results directly.
+The screen requires the published crop map, strategy, unit delivery,
+pathways, failures, coefficients and field orders independent of expected
+loss per hectare. It rejects changed inputs and `load_dependent=True`.
+For offers correlated with actual losses, compare annual model results.
 
-These values check the assumed coefficients and enrollment, independently
-of simulated outcomes. The workflow checks the screened hectares against
-the booked inventories at all five whole-cent rates. The off-grid
-historical ratio is evaluated at its own price.
+The workflow checks selected hectares against booked inventories at the
+five whole-cent prices and evaluates the historical ratio separately.
 
 `crossings.csv` reports the first strictly negative **mean signed gap**
 and the range of first negative gaps across individual orders, in cents/ac.

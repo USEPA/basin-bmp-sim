@@ -1,4 +1,4 @@
-# Common field order and scientific streams across all eight EF-08 cases.
+# Weaken the shallow phosphorus response of cover crops on the same fields as the L1P1E1 factorial case.
 schema_version: 1
 evaluation: ../response/evaluation_matched_weak.yaml
 strategies:

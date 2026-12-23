@@ -1,4 +1,5 @@
-# One plan per strategy and independent block keeps the by-set means conditional on that plan.
+# Give eligible fields equal offer weights. Compare three nutrient management payments.
+# Each block keeps one plan per strategy so its conditional averages refer to that plan.
 schema_version: 1
 evaluation: evaluation.yaml
 strategy_defaults:

@@ -1,3 +1,4 @@
+# Limit statistical treatment to the surface pathway and keep all background sources.
 schema_version: 1
 evaluation: evaluation_statistical_surface.yaml
 strategies:

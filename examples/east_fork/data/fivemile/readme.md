@@ -1,16 +1,14 @@
 # How are mixed practices assigned in Fivemile?
 
-The [program comparison](../../fivemile/decisions.md) holds one candidate
-practice per field fixed while the framework draws fields and applies
-[public payments](../../equal_budget/payments.csv). A field can receive
-at most one practice. This keeps [stacking effects](../../practices/stacks.md)
-out of the comparison.
+The [mixed program](../../fivemile/decisions.md) assigns one candidate
+practice per crop unit before enrollment. A unit can receive only that
+offer, so [stacking](../../practices/stacks.md) cannot affect the comparison.
+[Payments](../../equal_budget/payments.csv) determine how many offers fit.
 
-[offers.gpkg](offers.gpkg) contains enrollment inputs only. The 309 crop
-geometries, empty `parcel_down` table and two sets of selection weights
-come from [parcels.gpkg](../../equal_budget/parcels.gpkg). The annual
-[formulation](../../equal_budget/formulation.yaml) continues to use the
-original parcels for every program.
+[offers.gpkg](offers.gpkg) copies 309 geometries, an empty `parcel_down`
+table and two sets of selection weights from [parcels.gpkg](../../equal_budget/parcels.gpkg).
+It controls enrollment only. The [annual model](../../equal_budget/formulation.yaml)
+uses all 309 original units in every baseline.
 
 | Eligibility table | No-till (329) | Cover crops (340) | Nutrient management (590) | Total |
 |---|---:|---:|---:|---:|
@@ -26,12 +24,9 @@ original parcels for every program.
 2. For each [prior-use scenario](../../equal_budget/enrollment.md#prior-use),
    drop the offer if `prior_<cps>_<scenario>` in [prior_use.csv](../../equal_budget/prior_use.csv)
    is 1. Keep every 590 offer because no prior-use proxy is available.
-   Leave excluded fields without a replacement offer. All fields still
-   contribute to the same baseline.
-3. Run both inventory draws for each fixed scenario. Drawing from a smaller
-   pool changes which fields come next. The resulting contrast includes
-   both prior-use exclusions and reallocation of the budget.
+   Leave excluded fields without a replacement offer.
+3. Run both inventories for each scenario. Exclusions change the queue
+   and where the budget goes. The differences reflect both effects.
 
-The assignment is illustrative and the prior-use scenarios are proxies.
-The comparison measures sensitivity to these assumptions. It cannot
-establish actual participation or previous management on individual farms.
+These assignments test sensitivity. Farm participation and prior practices
+remain unknown.

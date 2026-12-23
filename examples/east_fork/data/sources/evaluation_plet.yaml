@@ -1,3 +1,4 @@
+# Read the untreated PLET/RUSLE load at outlet 1. The paired change should be zero.
 schema_version: 1
 evaluation_base_seed: 1234
 factory: basin_bmp_sim.science.annual.evaluator:create_evaluator

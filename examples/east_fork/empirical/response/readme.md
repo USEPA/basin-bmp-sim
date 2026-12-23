@@ -1,27 +1,27 @@
 # How much does the practice response change the answer?
 
-Two comparisons change a coefficient while keeping treatment contact fixed.
-A third uses measured cell inlet and outlet loads to change both. All keep
-the same placements, prices and seeds within a pair. The [basis table](basis.csv)
-defines the mass exposed to each coefficient. The original studies keep
-their inputs. These experiments test transfer assumptions.
+How much pollutant reaches treatment, and how much of that mass does
+the practice remove? The [basis table](basis.csv) defines each denominator.
+Compare the three alternatives below with their own references, holding
+placements, prices and seeds fixed.
 
 ## Cover crops and shallow phosphorus
 
 [Hanrahan et al. (2021)](https://doi.org/10.1016/j.jenvman.2021.112910)
 compared 40 north-central Ohio fields. The cover crop group had lower
-monthly tile nitrogen loads on average. The authors detected no average
-monthly difference in tile TP, and cumulative annual tile TP was higher
+monthly tile nitrogen loads on average. Monthly tile total phosphorus
+(TP) showed no detectable average difference. Annual tile TP was higher
 in that group. Tile drainage is only an analogue for the modeled shallow
 route. The comparison motivates testing a weaker response. It cannot
 establish zero annual effect or a local probability distribution.
 
-[weak_shallow_tp.csv](weak_shallow_tp.csv) shifts only the CPS 340
-shallow TP interval in the [reference input](../../equal_budget/bmp_efficiency.csv)
-from [−0.10, +0.30] to a zero-centered interval of [−0.20, +0.20].
-Both intervals span 0.40. Negative values increase export. The new
-midpoint and retained width are scenario choices. Changing only this
-route isolates the effect of the current credit for shallow TP.
+[Weak response](weak_shallow_tp.csv) shifts only the [cover crop (340)
+shallow TP interval](../../equal_budget/bmp_efficiency.csv) from [−0.10, +0.30]
+to [−0.20, +0.20]. Both span 0.40. Negative removal increases export.
+Centering this scenario on zero cuts mean TP avoided from 123.04 to
+99.31 kg/yr. Joint nutrient hits (at least 2,000 kg TN and 100 kg TP avoided
+per year) fall from 11/16 to 6/16 under uniform offers. The weak case’s
+`all_targets` also requires 40,000 kg/yr less suspended sediment.
 
 For a hand check, send 100 kg TP to a functioning practice, split 30 kg
 surface, 40 kg shallow and 30 kg deep. At coefficient midpoints, removal
@@ -31,14 +31,10 @@ A failed placement retains 25% of its effect in this example, giving a
 probability per response profile. Keep it unchanged. If local observations
 already include failures, estimate performance on that basis once.
 
-The [deep TP comparison](../../fivemile/study_deep_bound.yaml) changes
-a different assumption. It leaves deep mass in the source budget and
-limits how much of that mass a practice can affect. A short-term change
-in fertilizer timing cannot automatically receive credit for legacy P.
-Separate placement of new applications, a sustained rate change and
-drawdown of soil P when choosing an intervention and time horizon.
-
-Other crop inputs stay fixed for the following reasons.
+The [deep TP case](../../fivemile/study_deep_bound.yaml) keeps deep mass
+in the budget but limits treatment credit. Distinguish timing of new
+applications from sustained rate changes and long-term soil P drawdown.
+Other coefficients stay fixed.
 
 | Practice and route | Interpretation and evidence needed |
 |---|---|
@@ -57,14 +53,11 @@ comparison of placement. The records overlap the ECB-WQ data source.
 Keep the comparison separate from a generic annual CPS 590 coefficient,
 from tile response and from any independent holdout count.
 
-The local evidence search identified the monitoring design. It did not
-locate a completed site-paired load record with confirmed management
-dates and usable ratings. For EOFWN and EOFWS in the
-[Clermont RCPP monitoring design](https://oeqrecycle.clermontcountyohio.gov/ftp/OEQ/RCPP%20EOF%20Addendum%202024/ClerCo_RCPP_PSP%20updated%202024.pdf#page=4),
-confirm treatment side and dates. Flag household and poultry inputs at EOFWN. Use matched storms, rating curves, complete
-years and management histories. Fit the pretreatment relationship first,
-then check departures after treatment. Where nutrient management and cover
-crops changed together, keep their joint effect separate from CPS 340 alone.
+The [Clermont RCPP design](https://oeqrecycle.clermontcountyohio.gov/ftp/OEQ/RCPP%20EOF%20Addendum%202024/ClerCo_RCPP_PSP%20updated%202024.pdf#page=4)
+identifies EOFWN and EOFWS. Paired loads, treatment dates and rating
+curves remain unverified. Flag household and poultry inputs at EOFWN.
+Fit the pretreatment relationship using matched storms and complete
+years. Separate joint practice changes from cover crops alone.
 
 ## Wetland cell and whole system
 
@@ -75,37 +68,27 @@ it. The whole system removed 37% of its incoming TP. About 26% of the
 catchment's water entered the cell. That volume fraction cannot specify
 pollutant mass contact.
 
-[wetland_evidence.csv](wetland_evidence.csv) separates the observed
-component and system fractions from two calculated model checks.
-In [cell_transfer.csv](cell_transfer.csv), apply the observed cell
-constituent fraction equally to each active contact route in the
-[seven-parcel demonstration](../../science/wetland/readme.md). The
-monitoring study aggregated routes, so this equality is a transfer
-assumption. Keep the example's deep bypass, variable contact and zero
-failure probability. The assumed pool covers 2.399 ha for 45.85 ha
-contributing. The measured project's entire treatment area was 0.20 ha.
-The designs differ substantially.
+[Wetland evidence](wetland_evidence.csv) separates observed and assumed
+fractions. The [seven-parcel example](../../science/wetland/readme.md)
+has a 2.399 ha pool for 45.85 ha contributing, versus 0.20 ha for the
+measured project's entire treatment area. Both alternatives keep deep
+bypass and zero failure.
 
-The last two numeric columns give removal per unit of incoming upstream
-mass in a hand calculation at the host, before downstream delivery. Use
-70% eligible TN and TP or 100% eligible TSS, mean contact of
-(1 − 0.20) × 0.625 = 0.50, and the appropriate removal coefficient.
-For TP, 0.70 × 0.50 × 0.066 gives 0.0231. This calculation excludes the
-detention area. Applying whole-system removal again would count retained
-mass twice.
-The [coefficient case](formulation_cell.yaml) uses the rounded values
-in [cell_transfer.csv](cell_transfer.csv) with variable contact. The
-[mass case](formulation_cell_mass.yaml) uses the full-precision
-[cell coefficients](cell_coefficients.csv) with pollutant-specific
-contact. The [ORD workbook audit](cell_audit.md) reconstructs the three monitoring
-boundaries and tests contact explicitly.
+- The [coefficient case](formulation_cell.yaml) applies [rounded cell removal](cell_transfer.csv)
+  equally to active routes, assuming equal efficiency. At the host,
+  70% of TN and TP and all TSS are eligible. Mean contact is
+  (1 − 0.20) × 0.625 = 0.50. For TP, 0.70 × 0.50 × 0.066 = 0.0231
+  of upstream mass removed before delivery. Count this removal once.
+- The [mass case](formulation_cell_mass.yaml) uses [full-precision removal](cell_coefficients.csv)
+  and pollutant-specific contact. The [workbook audit](cell_audit.md)
+  compares three system boundaries. Account for detention separately.
 
 ## Run the three cases
 
-Run each [standard reference](../../studies.md) and variation separately
-in fresh output folders with `basin-bmp-run <study> <output>` followed by
-`basin-bmp-report <output>`. For both wetland variations and the wetland
-reference use `basin-bmp-report --diagnostics <output>`.
+From the repository root, use a fresh directory for each study and
+reference. Run `basin-bmp-run <study> <output>`, then
+`basin-bmp-report <output>`. For wetlands use
+`basin-bmp-report --diagnostics <output>`. See the [catalog](../../studies.csv).
 
 | Question | Study | Reference |
 |---|---|---|

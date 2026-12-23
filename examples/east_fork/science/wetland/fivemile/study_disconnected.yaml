@@ -1,3 +1,4 @@
+# Seven-parcel wetland network. Let source 1322 bypass the wetland. Compare with full contact to isolate its contribution.
 schema_version: 1
 evaluation: evaluation_disconnected.yaml
 strategies:

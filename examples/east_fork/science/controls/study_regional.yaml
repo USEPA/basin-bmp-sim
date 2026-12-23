@@ -1,4 +1,5 @@
-# First uniform matched inventory. Recompute field counts before changing physical seeds or inventory IDs.
+# Draw one shared rate per pollutant across all fields to test regional dependence.
+# Recompute the matched field count if the physical seed or inventory ID changes.
 schema_version: 1
 evaluation: evaluation_regional.yaml
 strategies:

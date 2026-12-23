@@ -1,3 +1,4 @@
+# Use the first cover crop inventory to reconcile source and outlet mass with the two PLET delivery cases.
 schema_version: 1
 factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
 evaluation_base_seed: 1234

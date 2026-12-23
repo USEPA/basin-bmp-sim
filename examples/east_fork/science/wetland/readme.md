@@ -1,9 +1,13 @@
 # How much upstream load reaches the wetland?
 
-Each study uses the packaged inventory generator and statistical annual model.
-The same strategy seed generates one connected CPS 656 installation per network.
-Only contact changes between cases. Run any study independently from the repository
-root after installation, using a fresh output directory.
+A wetland removes only a share of the mass that enters it. These
+studies fix one installation (CPS 656) per network, disable failures
+and vary contact on surface and shallow routes. Deep loads bypass
+the wetland. **40% removal of contacting mass** is a calculation check.
+Use the [local cell comparison](#screen-pool-size-and-signed-removal)
+to see how a wetland can also release phosphorus.
+
+Run any study from the repository root with a fresh output directory.
 
 ```bash
 basin-bmp-run examples/east_fork/science/wetland/benchmark/study_full.yaml outputs/benchmark_full
@@ -12,11 +16,7 @@ basin-bmp-run examples/east_fork/science/wetland/fivemile/study_variable.yaml ou
 basin-bmp-report --diagnostics outputs/fivemile_variable
 ```
 
-Each network folder is self-contained. Choose a `study_<case>.yaml` file below.
-The 40% removal fraction is an arithmetic check. See the
-[local sensitivity](#screen-pool-size-and-signed-removal) before
-interpreting it as a siting example. Deep subsurface loads bypass treatment.
-The failure probability is zero.
+Each network folder contains its own inputs.
 
 | Contact case | Benchmark | Fivemile | Fraction on eligible routes |
 |---|---|---|---|
@@ -29,11 +29,10 @@ The failure probability is zero.
 
 ## Check the reporting points
 
-Read `report/decision_report.json` for annual exports. Change equals scenario
-minus baseline, so a negative change means less export. The diagnostic index
-at `report/diagnostics/index.json` identifies the source masses in
-`background_pathways` and the contact and bypass records in `bmp_exposure`.
-The study retains detailed records in `runs/wetland/stream.sqlite`.
+In `report/decision_report.json`, negative annual change means less
+export (scenario minus baseline). Use `report/diagnostics/index.json`
+to find source masses in `background_pathways` and contact and bypass
+in `bmp_exposure`. Detailed records are in `runs/wetland/stream.sqlite`.
 
 ## Rebuild and compare both networks
 
@@ -57,12 +56,10 @@ for an independent repeat. The physical inventory stays fixed.
 
 ## Check four hectares by hand
 
-Four one-hectare squares drain in order from 101 to 104. Read the upper
-load at 102, place the wetland on 103 and read the lower load at 104.
-Each hectare generates 25 kg of total nitrogen (TN), 1.3 kg of total
-phosphorus (TP) and 250 kg of suspended solids (TSS) per year. The
-wetland design includes 101, 102 and 103. The fourth hectare contributes
-only to the lower total.
+Four one-hectare squares drain in order from 101 to 104. Per year,
+each generates 25 kg total nitrogen (TN), 1.3 kg total phosphorus (TP)
+and 250 kg suspended solids (TSS). The upper point is 102. The wetland
+on 103 treats loads from 101–103. Parcel 104 enters only at the lower point.
 
 | Annual mass in kg | TN | TP | TSS |
 |---|---:|---:|---:|
@@ -73,24 +70,19 @@ only to the lower total.
 | Avoided at the lower point with full contact | 16.8 | 0.8736 | 180 |
 | Avoided at the lower point when 101 bypasses | 11.2 | 0.5824 | 120 |
 
-For TN, 70% of 75 kg/yr is eligible for contact. Full contact removes
-40% of 52.5, or 21 kg/yr. The lower point receives 80% of the remaining
-54 plus its local 25, or 68.2 kg/yr. Disconnecting 101 leaves its mass
-in the stream and removes the credit on that hectare. Half contact
-halves each full-contact reduction. Zero contact leaves every export at
-its baseline while the wetland still costs money.
+At full contact, TN removal is 75 × 70% eligible × 40% removed = 21 kg/yr.
+Downstream export is 80% × (75 − 21) + 25 = 68.2 kg/yr. Disconnecting
+101 leaves its load untreated. Half contact halves reductions. Zero
+contact retains the cost but saves no mass.
 
 ## Trace seven whole parcels in Fivemile
 
-The [network check](../../tools/contact.py)
-traces every contributor to parcel 1374 through the full statistical
-[control](../../statistical/deterministic/parcels.gpkg) before screening the
-result. It verifies the six internal links and the original outgoing
-link to 1389. Only that last link is cut. All seven parcels lie within
-Fivemile Creek (HUC12 050902021102) according to the control, pass its
-crop eligibility screen and retain their original polygons. This study
-uses only parcel background loads. These are modeled links and
-accounting points. Field drainage and wetland suitability remain unverified.
+The [network check](../../tools/contact.py) traces contributors to 1374
+in the [statistical control](../../statistical/deterministic/parcels.gpkg).
+It preserves six internal links and cuts only the final link to 1389.
+All seven original parcels pass crop eligibility in Fivemile Creek
+(HUC12 050902021102). These links describe modeled background loads.
+Actual drainage and wetland suitability remain unverified.
 
 | Reporting parcel | Included sources | Area (ha) |
 |---|---|---:|
@@ -98,62 +90,45 @@ accounting points. Field drainage and wetland suitability remain unverified.
 | Host 1365 | Upper branch plus 1348 and 1365 | 45.85 |
 | Lower 1374 | Host catchment plus 1358, 1367 and 1374 | 106.11 |
 
-The points overlap. Never add their totals. The topology allows a
-two-link source, a second branch at the host and untreated tributaries
-below it. The [crop-only pilot](../../fivemile/pilot/readme.md) has no such links.
-The model applies the pilot's load curves to **whole parcel areas**,
-including the wetland footprint. It makes no land-conversion adjustment. In the published
-variable-contact study, the first of four paired landscapes shows
-93.398 kg/yr less nitrogen at 1374.
+**Do not sum these overlapping totals.** The [pilot](../../fivemile/pilot/readme.md)
+uses crop pieces without links. Here its load curves apply to whole
+parcels, including the wetland footprint. The first of four variable-contact
+maps gives 93.398 kg/yr less TN at 1374.
 
-Only the designated host is eligible for CPS 656. One physical draw
-with strategy seed 1 gives a 2.399 ha wetland within the 10.044 ha host. We check
-that the area times one plus the saved catchment ratio covers all
-45.85 ha and that each contributing parcel has a design fraction of one.
-This checks area coverage only. Hydraulic capacity requires site data.
-For pricing, treat the modeled footprint as the pool. The [FY 2025
-light planting scenario](../../practices/structural_costs.md) assigns
-$11,715.99 per pool acre, or $69,453.51 once for the connected wetland.
-The estimate excludes other works, operation, maintenance and land.
-Use `--scenario 12` for earthwork alone or `--scenario 1` for dense
-planting. Specify the same scenario during preparation and collection.
-All three options retain the same four contributing parcels.
+Only parcel 1365 qualifies. Strategy seed 1 places a 2.399 ha pool
+on this 10.044 ha host. Pool area × (1 + catchment ratio) covers
+45.85 ha. All four contributors have design fraction one. This area
+check cannot establish hydraulic capacity.
+
+[FY 2025 light planting](../../practices/structural_costs.md) costs
+$11,715.99 per pool acre, or **$69,453.51 once**. Other works, operation,
+maintenance and land are excluded. For earthwork alone use `--scenario 12`,
+for dense planting `--scenario 1`. Match scenarios at preparation and
+collection. All three cover the same four parcels.
 
 ## Change only contact
 
-Each landscape draws a persistent aggregate load per parcel and pollutant.
-TN and TP use 30% surface, 40% shallow subsurface and 30% deep subsurface.
-TSS uses surface flow only. Only the surface and shallow masses can reach
-treatment. Each source and pathway shares its contact fraction across
-pollutants. Deep mass stays outside the contact denominator. Failure
-probability is zero. For each kilogram that contacts treatment we assume
-0.40 kg removed for all three pollutants. This round value makes the
-mass check transparent. Using a field-scale net reduction here could
-count bypass twice.
+Each map fixes rates by parcel and pollutant. TN and TP split 30% surface,
+40% shallow and 30% deep. TSS stays on the surface. Contact varies by
+source and route but applies across pollutants. Exclude deep mass from the
+contact denominator. Using a net field efficiency here could count bypass twice.
 
-The half, beta and variable cases target the same mean,
-since 0.8 × 0.625 = 0.5. For each pollutant, `paired_contact.csv` divides summed exposed
-mass by summed design mass across maps. A few maps can yield quite different shares.
-A difference between the two random cases also reflects differences in
-the positive distributions. Neither case is a forecast of bypass frequency.
-These long-term scenarios leave bypassed mass in the residual load. The
-model does not reroute water or resolve individual storms.
+Half, beta and variable cases all average 50% contact in expectation
+(0.8 × 0.625 = 0.5). `paired_contact.csv` divides total exposed mass
+by total design mass across maps per pollutant. Small samples and
+different positive distributions can shift the observed shares. Bypassed
+mass remains in the residual. The model simulates neither storm routing
+nor observed bypass frequencies.
 
-Each source has unit delivery to its applicable upper and host points.
-For delivery from the host catchment to the lower point, assume 0.8
-for TN and TP and 0.6 for TSS. Sources entering below the host use
-unit delivery. These illustrative ratios make a misplaced or repeated
-delivery loss visible. Additional lower inputs cancel in absolute paired
-differences only while their delivered contributions stay additive and
-unchanged. No whole-basin percentage follows from this exercise.
+Delivery is one to upper and host points. Below the host, apply 0.8 to
+TN and TP and 0.6 to TSS coming from the host catchment. Later tributaries
+pass in full. Their loads cancel from absolute differences only if additive
+and unchanged. They still affect percentage reductions.
 
 ## Audit the retained results
 
-The collector writes six shared tables per network and a separate
-[pool and land-conversion screen](#screen-pool-size-and-signed-removal) for Fivemile. Find the four fixed-contact
-checks under `outputs/pools/benchmark/` and all six Fivemile cases under
-`outputs/pools/`. Use each exact landscape seed as an integer or text
-when joining files.
+Find benchmark tables in `outputs/pools/benchmark/` and Fivemile tables
+in `outputs/pools/`. Join on exact landscape seeds stored as integers or text.
 
 | File | Check |
 |---|---|
@@ -164,26 +139,20 @@ when joining files.
 | `contact.csv` | Reconcile design and deep loads at the host. Inspect untreated inputs entering below the host. |
 | `outcomes.csv` | Subtract scenario export from baseline export. Verify zero change above the host and apply downstream delivery once. The inventory cost repeats across rows and must be counted once. |
 
-The detailed records remain in each case's `runs/wetland`
-folder. The [collector](../../tools/contact.py) rejects a
-change in contributors, cost, inventory, paired loads or mass balance
-before publishing the paired table.
+The [collector](../../tools/contact.py) checks contributors, cost, inventory,
+paired loads and mass balance against each `runs/wetland` folder.
 
 ## Screen pool size and signed removal
 
-The 40% removal test checks the arithmetic. For interpretation, start with
-the [cell mass balance](../../empirical/response/cell_audit.md). Across
-1,052 days, 20.92% of system TP entered the cell. It retained 6.58% of that
-mass, or 1.38% of system inlet TP. The [cell-only
-study](../../empirical/cases/cell_mass.yaml) avoids 1.31 kg TP/yr at the
-host versus 12.53 in the variable-contact test. Both the contact and
-the coefficient changed. The cell ledger gives no credit for detention.
-Never add a gross detention difference which includes the cell inflow.
+Across 1,052 days the [monitored cell](../../empirical/response/cell_audit.md)
+received 20.92% of system TP and retained 6.58% of that, or **1.38% of inlet
+TP**. The [cell-only study](../../empirical/cases/cell_mass.yaml) avoids 1.31
+kg TP/yr at the host versus 12.53 under variable contact. Both contact
+and removal changed. Adding detention losses that include cell inflow
+would double count.
 
-The wetland collector writes `cell_screen.csv` beside the paired table.
-It reuses the complete Fivemile maps for a separate arithmetic check.
-Keep a single pool size, record year and pollutant when averaging by map.
-Each row carries the same one-time gross construction price for its design.
+In `cell_screen.csv`, average across Fivemile maps for one pool size,
+year and pollutant. Each row repeats the one-time gross price.
 
 [Table 3 of Nietch et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC11235211/)
 lists a 0.8 ha **system** draining 45 ha and intercepting 208,271 m³/yr
@@ -198,31 +167,24 @@ illustrative active depth of 0.5 m. Neither quantity was observed here.
 | 0.40 ha | $11,580.34 | 14.1 | 12.4 |
 | 0.80 ha | $23,160.67 | 28.1 | 24.7 |
 
-Compute the nominal time in days by dividing pool volume in m³ by
-208,271 × annual **water** fraction reaching the cell, then multiplying
-by 365. This transfers the [monitored annual fractions](../../empirical/response/cell_balance.csv)
-to a common flow scale. Ten times the average flow would cut that
-time to one tenth. Volume, active storage, overflow and flow timing
-require hydraulic design data. No removal curve is fitted to these times.
-Hold the **mass** transfer fractions fixed across the two sizes. A larger
-pool cannot earn extra mass credit from volume alone.
+Nominal days = 365 × volume (m³) ÷ (208,271 × [annual water fraction
+reaching the cell](../../empirical/response/cell_balance.csv)).
+Tenfold flow cuts that time to one tenth. Storage, overflow and flow
+timing need site data. Both pool sizes use the same mass transfer
+fractions. No removal curve relates volume to retention.
 
 | Year supplying inlet share and coefficient | TP entering cell / system TP | Cell TP retained | TP avoided with unchanged sources | TP avoided with footprint retirement |
 |---|---:|---:|---:|---:|
 | 2015 | 21.63% | 1.65% | +0.34 | +2.59 |
 | 2016 | 23.88% | −1.26% | −0.29 | +1.98 |
 
-Last two columns are mean kg/yr at the host over the four default maps.
-No source conversion gives the first estimate. The second tests full
-retirement of production on the 0.8 ha system. Calculate that mass as
-0.8 divided by host hectares times the host parcel's own production,
-assuming a uniform rate within that parcel and no replacement source.
-Subtract it **before** applying annual mass contact and signed retention.
-Add the displaced mass once to get total avoided export. This preserves
-a cell release even when retirement produces a net improvement. At the
-lower point apply the original delivery fraction once. Verify the actual
-footprint, crop displacement, new sources and land cost before using
-either bound. Site feasibility cannot be inferred from available area.
+The final columns show mean host kg/yr over four maps. Retirement
+displaces the host parcel's production on 0.8 ha at its uniform rate,
+with no replacement load. Subtract that mass before applying contact
+and signed retention, then add the displaced mass once to avoided
+export. In 2016 retiring land more than offsets the cell's release.
+Apply downstream delivery once. Check actual displacement, new sources,
+land cost and site feasibility before using either bound.
 
 For the [holdout check](../../empirical/response/cell_temporal_check.csv)
 fit the 2015 cell coefficient alone and multiply by 2016 cell inflow.

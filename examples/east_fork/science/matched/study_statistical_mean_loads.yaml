@@ -1,3 +1,4 @@
+# Fix the rates at their stochastic means to separate a shift in average loading from variability.
 schema_version: 1
 evaluation: evaluation_statistical_mean_loads.yaml
 strategies:

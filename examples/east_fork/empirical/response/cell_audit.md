@@ -1,11 +1,10 @@
 # What reached the wetland cell?
 
-The East Fork Conservation Innovation Grant (CIG) records show that
-**20.92% of incoming TP reached the cell and the cell retained 6.58% of that
-mass**. Their product is 1.38% of system inlet TP. This identifies the
-contribution of the cell at this monitoring boundary. Detention and the
-overflow channel require separate accounting. In the seven-parcel example
-the corresponding cell-only scenario avoids **1.31 kg TP/yr at the host**.
+At the East Fork Conservation Innovation Grant site, **20.92% of system
+inlet total phosphorus (TP) reached the cell. It retained 6.58% of that
+mass**, or 1.38% of system inflow. Detention and overflow require separate
+balances. Applying these fractions to the seven-parcel example avoids
+1.31 kg TP/yr at the host.
 
 For the area comparison and a check on annual net releases,
 see [pool size and signed removal](../../science/wetland/readme.md#screen-pool-size-and-signed-removal).
@@ -19,15 +18,12 @@ The [paper, Fig. 3 and Table 2](https://doi.org/10.2489/jswc.2024.00077)
 and workbook describe the same project. Count it once. Use the field
 worksheets separately from SWAT outputs, siting information and costs.
 
-[Cell balances](cell_balance.csv) use stored daily load estimates, including
-the workbook's processing of flows and concentrations. They are derived
-quantities. A numeric load on a date does not establish that the chemistry
-was sampled that day. Sum rows 3–1054 for 1 December 2014 through 17 October
-2017. Dates agree in all three sheets with no duplicates or gaps, giving
-1,052 days. Each selected load column has 1,052 numbers. Use ratios of
-period sums. Year rows partition the pooled record. Only 2015 and 2016
-are full calendar years. For comparison with annualized figures in the
-workbook divide cumulative kg by 1,052/365.
+For [cell balances](cell_balance.csv), sum daily load estimates in rows
+3–1054, 1 December 2014 through 17 October 2017. All three sheets contain
+1,052 consecutive days and complete load columns. A daily estimate does
+not imply daily chemistry sampling. Compute ratios of period sums.
+Divide cumulative kg by 1,052/365 to compare annualized workbook values.
+Only 2015 and 2016 are complete calendar years.
 
 | Sheet | Boundary and units | Date | TSS | TN | TP |
 |---|---|---|---|---|---|
@@ -76,11 +72,9 @@ efficiency. The experiment uses none of the three system percentages.
 
 ## Does one year predict the next?
 
-The [calendar check](cell_temporal_check.csv) compares the demonstration's
-40% with the 2015 cell coefficient, each applied to **2016 cell inflow**.
-The check uses the two complete years in sequence. It is a retrospective
-same-site check. The all-period estimate includes 2016 and is excluded
-from this comparison.
+Apply both the example's 40% removal and the 2015 coefficient to **2016
+cell inflow** in this [same-site check](cell_temporal_check.csv).
+Exclude the pooled coefficient because it includes 2016.
 
 | 2016 cell removal, kg | Workbook I − O | Predicted at 40% | Predicted from 2015 |
 |---|---:|---:|---:|
@@ -88,29 +82,27 @@ from this comparison.
 | TP | −0.54 | 17.06 | 0.70 |
 | TSS | 2,514.41 | 2,165.22 | 2,065.87 |
 
-TN error falls sharply and TSS error grows. Both TP predictions miss a
-small net release. With one check year per constituent, signed bias equals
-the single prediction error and median absolute error equals its magnitude.
-No predictive intervals or sampling-error estimates are available for
-coverage testing. These records cannot establish transfer to another site.
+The 2015 coefficient reduces TN error and increases TSS error.
+Both TP estimates miss a **0.54 kg net release**. With one check year,
+bias equals prediction error and median absolute error equals its
+magnitude. There are no predictive intervals or sampling errors. Transfer to
+other sites remains untested.
 
 ## Run the cell-only sensitivity
 
 From the repository root, use an unused output path.
 
 ```bash
-basin-bmp-run examples/east_fork/empirical/cases/cell_mass.yaml outputs/cell_mass
-basin-bmp-report --diagnostics outputs/cell_mass
+basin-bmp-run examples/east_fork/empirical/cases/cell_mass.yaml outputs/east_fork/empirical/cell_mass
+basin-bmp-report --diagnostics outputs/east_fork/empirical/cell_mass
 ```
 
-The [formulation](formulation_cell_mass.yaml) places the same conditional
-contact fraction on each eligible route. Divide I/S by the eligible mass
-share of 0.70 for TN and TP, or 1.00 for TSS. This reproduces the observed
-aggregate ratio while keeping deep bypass. This allocation across pathways
-is assumed. The [coefficients](cell_coefficients.csv) apply only to
-contacted mass. The reported performance includes the conditions observed
-during monitoring, so added failure probability is zero. The seven-parcel
-example represents a different site and design.
+The [formulation](formulation_cell_mass.yaml) divides I/S by the eligible
+share (0.70 for TN and TP, 1.00 for TSS) to retain deep bypass while
+matching total contact. Equal conditional contact across eligible routes
+is assumed. Apply [coefficients](cell_coefficients.csv) only to contacted
+mass. Observed performance already includes monitoring-period conditions,
+so added failure probability is zero.
 
 The [four landscapes](cell_outcomes.csv) use the original seeds and placement.
 For each constituent multiply host baseline by I/S and then by (I − O)/I.

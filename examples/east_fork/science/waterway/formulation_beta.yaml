@@ -1,3 +1,4 @@
+# The beta distribution varies contact around 0.5 with concentration 12.
 domain: ../../equal_budget/domain.gpkg
 parcels: parcels.gpkg
 outlets: ../../equal_budget/outlets.gpkg

@@ -1,3 +1,4 @@
+# Place one wetland on the designated host. Reuse that installation across contact cases.
 base_seed: 1
 cost_table: bmp_cost.csv
 deterministic_design: false

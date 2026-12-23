@@ -1,14 +1,11 @@
 # How far does the same budget go under different offer rules?
 
-The Fivemile comparison holds public funding fixed and changes which
-fields receive offers first. Each alternative has its own $87,990 cap or
-a separate 1,400-acre limit by default. The land and money in different
-alternatives overlap. Compare them side by side and never add them up.
+Fivemile compares who gets an offer first. Each alternative has its
+own $87,990 public cap or 1,400-acre ceiling. The same field can appear
+in several alternatives, so keep their totals separate.
 
-Start with the [nine budget programs](../../equal_budget/readme.md) or run
-the [framework comparison](../../science/economics.md) with `--all-programs`
-for the full grid and retained result tables. The framework's
-`BMPStrategy` generates new enrollment.
+Start with the [nine budget programs](../../equal_budget/readme.md) or use
+[`--all-programs`](../../science/economics.md) for all 24 alternatives.
 
 ## The 24 alternatives
 
@@ -54,22 +51,19 @@ python -m examples.east_fork.tools.ledgers outputs/programs --verify
 
 ## Shared annual results
 
-The county reference evaluates all 24 programs. Only the three capped
-590 programs can change enrolled land at the two higher payments. The
-batch runs those three again at each price. This produces 30 programs
-across the schedules × 4 scientific cases × 2 blocks × 2 inventories ×
-2 maps × 2 response profiles × 2 repeats. It saves 5,376 annual calls.
-The ledger still covers all 72 price and program combinations.
+Only the three unrestricted 590 budget programs can change fields at
+higher prices. Run 24 programs at county prices and three at each of
+two higher prices. Across four scientific cases and 32 draws per case,
+this saves 5,376 annual model calls while covering all 72 combinations.
 
-Before reusing a result, the ledger checks the scientific files, eligibility,
-seed settings and the native generator's ordered placements, including
-landscape, physical design, connections and treated fractions. It checks
-the realized map, response, inventory and evaluation seeds across cases
-and prices. A mismatch stops reporting. Compare `evaluated_public_usd`
-with `public_usd` in `annual.csv.gz` for matched 590. Its area is fixed,
-so a different payment changes only the account. The county run hash
-and evaluated inventory hash identify the original response. The
-re-enrollment ledger records the target schedule's inventory.
+The ledger checks science inputs, eligibility, ordered placements,
+physical designs, connections, treated fractions and seeds for plans,
+maps, responses and evaluations. Any mismatch stops reporting.
+
+For matched 590, compare `evaluated_public_usd` with `public_usd` in
+`annual.csv.gz`. The first shows the original payment and the second
+prices the same acreage under the new offer. Run and inventory hashes
+trace the shared county outcome.
 
 For an independent check, use `--all-programs --independent-prices` in
 a new experiment. This runs 60 studies and 9,216 annual evaluations.
@@ -87,11 +81,8 @@ the **$25.22/ac** nutrient management payment. They keep scenario 370's
 synthetic-only treatment and $32.07/ac resource benchmark. The 329 and
 340 payments stay at $18.15/ac and $65.91/ac, respectively.
 
-With 24 programs and three schedules, expect **72 enrollment summaries**.
-Only the three unrestricted budget programs for 590 can change fields.
-Repricing a fixed county treatment can exceed the cap. Re-enrollment
-must stay within it. Matched area and prior-use alternatives act as
-checks on changes outside the intended comparison.
+Repricing a county plan can exceed the cap. Re-enrollment must fit it.
+Matched and prior-use plans should keep their original fields.
 
 ## Read the outputs
 

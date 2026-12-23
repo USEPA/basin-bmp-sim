@@ -1,16 +1,14 @@
 # How stable is the phosphorus ranking?
 
-The [introductory price test](../fivemile/readme.md) changes the apparent
-winner at a fixed $87,990 spending cap. The two programs still split the
-16 paired evaluations evenly at either schedule. Two enrolled plans per
-program do not resolve which practice usually performs better.
+With $87,990 per program, a higher payment for nutrient management (590)
+reduces its modeled phosphorus benefit. **The ranking against no-till
+(329) remains uncertain.** Each [introductory price test](../fivemile/readme.md)
+splits 16 paired outcomes evenly despite a switch in the mean leader.
 
-The [EF-10 experiment](../../fivemile/attainment/readme.md) tests three
-specified nutrient management payments. It uses independent blocks and
-different seeds from the introduction. The historical ratio of $31.9856/ac
-falls between two of its prices. Because fields enter or leave as whole
-units, we have kept the tested prices and avoided interpolating an
-outcome at the historical rate.
+[EF-10](../../fivemile/attainment/readme.md) uses different seeds and eight
+independent blocks. It tests three rates. Whole fields enter or leave
+as prices change, so these results cannot be interpolated to the
+historical $31.9856/ac ratio.
 
 ## Uniform offers
 
@@ -63,16 +61,17 @@ field data are needed to establish local predictive accuracy.
 
 ## What changes with a watershed budget?
 
-Rerun the [existing analysis at $700,000](../../watershed/analysis_700k.yaml)
-after the [historical full-parcel study](../../watershed/study_combined.yaml).
-These comparisons use the original loading curves. Keep them separate
-from the [cultivated-area study](../../watershed/study_cultivated.yaml). The [two budget checks](budget.csv)
-use the same 72 evaluations. For the 300-placement mixed strategy,
-19 of 24 evaluations meet both nutrient targets at either cap. Zero
-also fit $600,000. At $700,000 two of three plans fit and 12 evaluations
-meet both the budget and the nutrient targets. The 300-placement
-cover crop program meets both nutrient targets on all 24 evaluations
-and exceeds both budgets every time. The 100-placement mixed program
-fits both budgets and misses the paired target in all 24 evaluations.
-This is a whole-plan affordability check, separate from the Fivemile
-payment test where a changed price determines who enrolls.
+The [historical full-parcel study](../../watershed/study_combined.yaml)
+and its [$700,000 analysis](../../watershed/analysis_700k.yaml) reuse
+the same 72 evaluations. Raising the cap changes affordability alone.
+Fivemile instead changes who enrolls. Keep the [historical budget
+checks](budget.csv) separate from the [cultivated study](../../watershed/study_cultivated.yaml).
+
+| Whole-parcel program | Both nutrients | Both and within $600,000 | Both and within $700,000 |
+|---|---:|---:|---:|
+| Mixed, 100 placements | 0/24 | 0/24 | 0/24 |
+| Mixed, 300 placements | 19/24 | 0/24 | 12/24 |
+| Cover crops, 300 placements | 24/24 | 0/24 | 0/24 |
+
+All small mixed plans fit either cap. Two of three larger mixed plans fit
+the higher cap. Every cover crop plan exceeds both caps.

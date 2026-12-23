@@ -1,25 +1,19 @@
 # East Fork evidence and sensitivity results
 
-Start with the [study guide](../studies.md). For livestock, use the
-[East Fork experiments](../livestock/readme.md) and the
-[field record guide](livestock/readme.md). Each optional configuration
-below reuses an existing comparison and runs with the installed commands.
-The [parameter guide](../evidence/readme.md#from-evidence-to-inputs) distinguishes
-input assumptions from observations. The [evidence register](evidence.csv)
-links decisions to the supporting tables. The [source manifest](sources.csv) identifies the original files.
+These optional comparisons test whether the [main results](../studies.md)
+change under other plausible inputs. Treat them as sensitivity checks.
+The [parameter guide](../evidence/readme.md#from-evidence-to-inputs),
+[evidence register](evidence.csv) and [source manifest](sources.csv)
+trace each assumption. [Livestock runs](../livestock/readme.md) have a
+separate [field record guide](livestock/readme.md).
 
 ## Folder guide
 
-- [cases/](cases/) contains eight sensitivity configurations (505 annual
-  evaluations). Filter the [study catalog](../studies.csv) to
-  `suite = empirical`. Reuse the reference studies below for contrasts.
-  No downloaded archive is needed to run these cases.
-- The subject folders hold each evaluation, formulation and supporting
-  evidence. Follow the case's `evaluation` path, then `input_files.model_config`.
-  Some cases share an existing model or evaluation.
-- [results/](results/) holds the saved comparison tables and
-  [price and budget analysis](results/price_precision.md). Write fresh
-  output under the catalog's `output` directories.
+- Filter the [catalog](../studies.csv) to `suite = empirical` for
+  [eight cases](cases/) and 505 annual evaluations. No archive is required.
+- Follow `evaluation`, then `input_files.model_config` to locate shared inputs.
+- [Saved tables](results/) and the [budget analysis](results/price_precision.md)
+  provide checks against fresh outputs.
 
 ## What changed in the comparisons?
 
@@ -31,23 +25,21 @@ links decisions to the supporting tables. The [source manifest](sources.csv) ide
 | [Can we improve loading rates?](loads/manage.md) | Four managed Ohio watersheds pass the strict joint screen. Pooling reduces held-out TP error while increasing TN error. | Preserve managed rates as alternatives. Keep tile, surface and unobserved deep flow distinct. |
 | [Does transport affect the comparison?](loads/pathways.md) | Widening the surface TP split reduces no-till benefits from 351.99 to 305.03 kg/yr in these draws. | The sampled order persists. Two maps provide little precision. |
 | [Why do the source models differ?](loads/plet/readme.md) | With one 20-placement plan the two PLET delivery settings yield 1,208 and 402 kg TN/yr avoided. Applying their surface response to statistical loads gives 590 kg/yr by arithmetic. | Compare response basis as well as erosion and delivery. |
-| [What if tile phosphorus response is weak?](response/paired_checks.md) | The introductory cover crop case falls from 123.04 to 99.31 kg TP/yr avoided, from 11 to 6 joint nutrient hits in 16 evaluations. | Keep the applied mass and the treatment denominator explicit. |
+| [What if shallow TP response is weak?](response/readme.md) | With uniform offers, cover crops avoid 99.31 instead of 123.04 kg TP/yr. Joint nutrient hits fall from 11/16 to 6/16. | Keep the applied mass and the treatment denominator explicit. |
 | [How much TP reached the wetland cell?](response/cell_audit.md) | ORD data give 20.92% reaching the cell and 6.58% removal there. The corresponding model case avoids 1.31 kg TP/yr at the host, compared with 12.53 originally. | Use cell inlet mass for cell treatment. Account for detention separately. |
 
-The [independent block comparison](response/paired_checks.md) puts the
-cover crop change in context. Across eight uniform-offer blocks, the
-mean decrease in TP avoided is 23.17 kg/yr with Monte Carlo SE 2.10.
-Joint nutrient hits fall from 73 to 45 of 128. The original [watershed
-budget reanalysis](results/price_precision.md#what-changes-with-a-watershed-budget)
-keeps the plans fixed and changes only their affordability.
+Across [eight independent blocks](response/paired_checks.md), weakening the
+cover crop response reduced mean TP avoided by 23.17 kg/yr (Monte Carlo
+SE 2.10) and joint hits from 73 to 45 of 128. The [original watershed
+budget check](results/price_precision.md#what-changes-with-a-watershed-budget)
+varies affordability with fixed plans.
 
 ## Run a case
 
-From the repository root after [installation](../../../readme.md#install),
-choose an empirical row of the [catalog](../studies.csv). Use a fresh output
-directory. Each row gives the configuration, output, report flags, scale
-and SHA-256 digests with LF line endings. For example, run the wider TP
-pathway case with these two commands.
+After [installation](../../../readme.md#install), run from the repository
+root. Choose a fresh output directory for each study. The
+[catalog](../studies.csv) gives study and output paths, report flags and LF-normalized SHA-256 digests.
+For the wider TP split, run the following.
 
 ```bash
 basin-bmp-run examples/east_fork/empirical/cases/paths.yaml outputs/east_fork/empirical/paths
@@ -69,26 +61,22 @@ basin-bmp-report --diagnostics outputs/east_fork/empirical/cell_mass
 | Matched land and equal budget | [matched_weak](cases/matched_weak.yaml), [block_weak](cases/block_weak.yaml) | [Matched L1P1E1](../fivemile/factorial/study_L1P1E1.yaml) and the uniform 340 and 590 arms of [EF-10](../fivemile/attainment/study_uniform.yaml) |
 | Wetland coefficient and mass contact | [cell](cases/cell.yaml), [cell_mass](cases/cell_mass.yaml) | [Variable contact](../science/wetland/fivemile/study_variable.yaml) |
 
-Read `report/decision_report.json` for ordinary studies and
-`report/replication_estimates.csv` for independent blocks. For the
-[reported means](results/sensitivity.csv), change equals scenario minus baseline.
-Negate it to obtain avoided mass. For source-only studies compare
-untreated baselines instead. The [inventory table](results/enrollment.csv)
-tracks costs and the count meeting both nutrient thresholds in the
-original Fivemile, price and weak cases. Match `study_output` to the last
-component of the catalog output path, then match strategy and location.
-For the original three programs, the monitoring study at `all_crops`
-gives the same baseline, scenario and change values. Reuse that source.
-Its two nutrient targets differ from the three-target check in the
-original study. Keep overlapping locations and reused blocks separate.
+Open `report/decision_report.json` or, for independent blocks,
+`report/replication_estimates.csv`. In the [means](results/sensitivity.csv),
+`change` is scenario minus baseline. Negate it for avoided mass.
+Compare untreated baselines for source-only cases.
+
+Match [enrollment and nutrient hits](results/enrollment.csv) by the last
+output directory name (`study_output`), strategy and location.
+For the three unrestricted programs reuse monitoring at `all_crops`.
+Masses match the original study, which also tests sediment. Do not
+double-count overlapping locations or reused blocks.
 
 ## Reproduce the archived comparisons
 
-The [source manifest](sources.csv) separates bundled inputs, external
-data and historical ZIPs. R07, R08 and R10 are external archives from
-18 December 2026. Their byte counts and hashes identify the original
-files if available. The procedures here regenerate the checked values,
-without assuming the same packaging, timestamps or ZIP hash.
+R07, R08 and R10 are external ZIPs from 18 December 2026.
+The [manifest](sources.csv) records their sizes and hashes.
+Reproduce numerical results independently of archive metadata.
 
 | Archive | Studies and checks |
 |---|---|
@@ -96,10 +84,9 @@ without assuming the same packaging, timestamps or ZIP hash.
 | R08 · Matched fields | Run [L1P1E1](../fivemile/factorial/study_L1P1E1.yaml) and [the weaker response](cases/matched_weak.yaml). Check 32 pairs in [the draw table](response/paired_draws.csv) using the [paired procedure](response/paired_checks.md#reproduce-these-contrasts). |
 | R10 · Price comparison | Run the [uniform](../fivemile/attainment/study_uniform.yaml), [area](../fivemile/attainment/study_area.yaml) and [drainage](../fivemile/attainment/study_drainage.yaml) studies once each. Rebuild the [price summaries](results/price_precision.md#rebuild-the-checks) and reuse the uniform 340 and 590 reference results for [128 response pairs](response/paired_checks.md). |
 
-Use fresh output directories and the catalog's report flags. For each
-comparison, verify amounts and units, treatment order, seeds and paired
-keys before interpreting differences. [Offline tests](../tests/test_evidence.py)
-reconcile the saved numbers and check source and endpoint mappings.
+Verify units, treatment order, seeds and pairing keys. The
+[offline tests](../tests/test_evidence.py) check saved values and
+source and endpoint mappings.
 
 ## What still needs local evidence?
 

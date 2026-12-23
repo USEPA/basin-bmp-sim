@@ -1,15 +1,15 @@
 # EF-10 · Can the same plan meet both nutrient targets?
 
-A single evaluation can miss a target that a plan meets on average.
-The three Fivemile studies measure both outcomes for the same fields and
-scientific assumptions. They also compare the phosphorus benefit of
-nutrient management with no-till at three payment rates.
+Uniform no-till met both targets in **93 of 128 simulations**. Averaging
+over placement outcomes first gave **24 of 32** plan and parameter
+combinations. These counts answer different questions. The three studies
+also test whether paying more per acre for nutrient management changes
+its phosphorus advantage over no-till.
 
 ## Run the studies
 
-Use the installed framework from the repository root. Each study is
-independent of the other output directories. Start with uniform offers
-in a fresh directory. These commands work in PowerShell and Bash.
+Run uniform offers from the repository root in PowerShell or Bash.
+Use fresh output directories.
 
 ```bash
 basin-bmp-run examples/east_fork/fivemile/attainment/study_uniform.yaml outputs/east_fork/attainment_uniform
@@ -17,11 +17,9 @@ basin-bmp-report outputs/east_fork/attainment_uniform
 basin-bmp-report outputs/east_fork/attainment_uniform/replications/1
 ```
 
-The first report gives paired means and errors across eight blocks.
-The last command gives the first block's decision tables and plots.
-Use the following commands **instead of the example above** for all
-three studies and their block reports. Choose fresh output paths if
-the example has already run.
+The first report compares means across eight independent blocks. The
+second shows decisions and plots for block 1. To run all three studies
+and individual reports, use **one** loop below in place of the example.
 
 ### PowerShell
 
@@ -69,35 +67,27 @@ own $87,990 cap. The analysis budget checks the actual amount paid.
 | 590_2864 | Same treatment, different payment | $28.64 |
 | 590_3314 | Same treatment, different payment | $33.14 |
 
-The alternative [payments](../../science/price_inputs.md) change enrollment. They
-keep the 590 treatment and response assumptions fixed. No-till and cover
-crops have one rate each, so each needs only one run per rule and block.
-Compare payments using the same offer order. Always keep the rules separate.
-
-The [evaluation](evaluation.yaml) reuses the [clustered-load formulation](../../equal_budget/formulation.yaml)
-with variable susceptibility of shallow TP to nutrient management.
-All quantities refer to annual crop-source export at location 1 with
-unit delivery. They do not establish a watershed allocation, an observed
-baseline or reliability across weather years.
+[Payment changes](../../science/price_inputs.md) alter 590 enrollment,
+holding treatment and response fixed. Compare rates within each offer
+rule at the same field order. The [evaluation](evaluation.yaml) uses
+[clustered loads](../../equal_budget/formulation.yaml) and partial
+shallow phosphorus susceptibility. Location `1` sums annual crop exports
+with no transport losses. These are hypothetical scenarios.
 
 ## Two ways to count success
 
-Use the [illustrative targets](../../evidence/readme.md) of at least
-2,000 kg TN and 100 kg TP avoided per year. TSS remains a continuous
-output. Only TN and TP enter the joint test. The framework uses change
-equal to scenario minus baseline, so the limits in YAML are negative
-and the comparisons are inclusive.
+The [targets](../../evidence/readme.md) require annual reductions of
+at least 2,000 kg nitrogen and 100 kg phosphorus together. Sediment is
+reported separately. Signed changes equal scenario minus baseline,
+so the YAML uses negative limits and inclusive comparisons.
 
-Each strategy has one new inventory per independent block. Two maps
-cross two shared response profiles, including the failure probability.
-Each of the four parameter sets gets four conditional placement outcomes.
-That gives 16 evaluations per block, 128 per strategy, 640 per rule
-and 1,920 overall. Within a rule and block, all five alternatives
-share physical and scientific seed schedules. Different rules may
-select different fields with the same seed.
+Each block draws one plan per strategy and crosses two maps with two
+response profiles (including failure probability). Four placement repeats
+per combination give 16 evaluations per block, 128 per strategy, 640 per
+offer rule and 1,920 overall. Within a rule and block all five alternatives
+share seeds. Different rules can select different land.
 
-In each block open `report/decision_report.json` and select a strategy
-by name. The report contains the following inputs.
+In each block's `report/decision_report.json`, find the strategy by name.
 
 | Question | Where to look | Denominator per block |
 |---|---|---:|
@@ -106,71 +96,58 @@ by name. The report contains the following inputs.
 | Does one nutrient meet its target? | `decisions.targets` under the corresponding nutrient | 16 evaluations |
 | What is the mean TN change on this particular plan, map and response profile? | `uncertainty_metrics.TN_export.1.change.by_parameter_set` under each set's `mean` | 4 repetitions per set |
 
-For **estimated long-term attainment**, pair that TN mean with the TP
-mean for the same block, strategy and parameter set. Negate each mean
-to obtain avoided mass. Count one hit when both means meet their targets.
-Average those four indicators per block. For the [nine target pairs](thresholds.csv)
-repeat the same comparisons at 50%, 100% and 150% of each reference.
-These pairs were set before the run. The standard report supplies the
-means and the per-evaluation counts. The test on means and the grid
-are separate calculations. The CSVs record the review criteria.
-To recompute per-evaluation counts for another threshold pair, copy
-the block's `analysis.yaml` to a scratch directory, set each
-`results_dir` to the absolute path of its completed run, adjust
-the two signed thresholds and run [basin-bmp-analyze](../../../../docs/ensemble_analysis.md#analyze-completed-runs)
-on the copy with a new report path. Leave the original configuration
-and its output directory intact.
+For **conditional means**, average the four placement outcomes for each
+pollutant on the same plan, map and response profile. Negate each mean
+to read avoided kg/yr. Count a hit only if both means reach their targets.
+For example, alternating reductions of (2,200, 90) and (1,800, 110) miss
+the pair every time but meet it at the mean. A spreadsheet formula for
+signed changes in B2 and C2 and positive targets in F2 and G2 is
+`=--AND(-B2>=$F$2,-C2>=$G$2)`.
 
-For example, if B2 and C2 hold mean TN and TP **changes** and F2 and G2
-hold positive targets, use `=--AND(-B2>=$F$2,-C2>=$G$2)`. A cell
-alternating between reductions of (2,200, 90) and (1,800, 110) misses
-the joint target on every evaluation but meets it at the mean. Multiplying
-the two marginal hit rates would also give a different answer.
+To check both counts from block 1, run
 
-Keep **one inventory per block**. The framework's parameter-set summary
-averages across all selected inventories. Increasing the inventory count
-would mix distinct plans before thresholding. Increase the independent
-block count to sample more plans. Four repetitions give a noisy estimate
-of expected performance, particularly close to a target. Check sensitivity
-to more repetitions before using a threshold for a decision.
+```bash
+python -m examples.east_fork.tools.comparisons attainment outputs/east_fork/attainment_uniform/replications/1/runs/uniform_329
+```
+
+Block 1 gives `hits` = 8 of 16 and `mean_hits` = 2 of 4. Keep one plan per
+block because the standard parameter summary averages over inventories.
+Increase blocks to sample more plans and repeats to stabilize means near
+a threshold. Neither count estimates weather-year success.
+
+Repeat the joint test at the [nine predefined target pairs](thresholds.csv).
+For alternative per-evaluation thresholds, copy the block’s `analysis.yaml`
+to a scratch directory. Point each `results_dir` at its absolute run path,
+edit the two signed limits and run [basin-bmp-analyze](../../../../docs/ensemble_analysis.md#analyze-completed-runs)
+on the copy with a new destination.
 
 ## Precision and paired comparisons
 
-Under each parent `report/replication_estimates.csv`, select
-`TP_export`, location `1`, quantity `change`, left suffix `329` and
-one of the three right suffixes beginning with `590_`. The framework
-subtracts right change from left change. A positive result means more
-avoided TP for 590. Use the paired MCSE on that row. The block reports
-also give the nondominated strategies for mean cost and mean TN and TP
-change within that block.
+In each parent `report/replication_estimates.csv`, select `TP_export`
+at `1`, quantity `change`, left suffix `329` and a right suffix starting
+with `590_`. Left minus right change means **positive favors 590**.
+Read the paired Monte Carlo standard error (MCSE) on that row.
 
-For joint attainment, use the eight block fractions as the independent
-observations. For differences, subtract within each block first. The
-Monte Carlo standard error (MCSE) equals the sample standard deviation
-divided by the square root of eight. Replicate draws, pollutant rows and
-prices add no independent observations. Constant block fractions cannot
-establish precision near zero or one.
+For attainment, use one fraction per block. For contrasts subtract
+within each block first. Divide the sample standard deviation by √8.
+Prices, pollutants and placement repeats add no independent blocks.
+Constant fractions cannot establish precision near zero or one.
 
-The [precision checks](precision.csv) use an illustrative 10 kg TP/yr
-difference (10% of the reference TP target) and numerical goals of
-2.5 kg TP/yr for the gap and 0.02 for fractions. These are planning
-assumptions. A small MCSE does not establish materiality or local validity.
-The eight fresh blocks use new physical, response and map seeds. Keep
-them separate from the [payment studies](../../science/economics.md) and
-the saved-offer experiment. See [independent replications](../../../../docs/independent_replications.md)
-for adding blocks and [precision planning](../costs/cost_precision.md)
-for estimating the cost of a separate run.
+[Planning assumptions](precision.csv) use a 10 kg TP/yr difference and
+MCSE goals of 2.5 kg TP/yr or 0.02 for fractions. Meeting these numerical
+goals cannot establish local validity. Keep these blocks separate from
+[payment studies](../../science/economics.md) and saved offers. See
+[replications](../../../../docs/independent_replications.md) and
+[precision planning](../costs/cost_precision.md).
 
 ## Reproduce the default checks
 
-At the reference targets, uniform no-till meets both limits in 93 of
-128 evaluations (72.66%). Averaging first gives 24 of 32 plan and
-parameter combinations (75.00%, MCSE 9.45 percentage points). Of the
-32 combinations, 28 meet TN and 28 meet TP. The paired joint count
-tracks which combinations meet both. Tightening the pair to 3,000 kg
-TN and 150 kg TP leaves 15 of 32. For all strategies together, the
-first two replicates and the last two give different joint decisions
-in 11 of the 480 combinations at the reference targets.
+Uniform no-till reached both targets in 72.66% of evaluations and
+75.00% of conditional means (MCSE 9.45 percentage points). Of the
+32 combinations, each nutrient passed in 28 but only 24 passed both.
+Raising the targets to 3,000 kg TN and 150 kg TP left 15 joint hits.
+Across all strategies, using the first two repeats versus the last two
+changed 11 of 480 decisions at the original thresholds.
 
 The table shows avoided TP for 590 minus 329 in kg/yr with the paired
 MCSE in parentheses. Each column changes only the payment for 590.

@@ -1,9 +1,9 @@
 # What if the largest sediment loads miss treatment?
 
-On a single Fivemile load map, each of three studies gives the same 12
-grassed waterways the same set of contact fractions. Average contact is
-50% in every study. Changing which sites have the greatest bypass changes
-the fraction of the total sediment load that reaches treatment.
+Reassign the same contact fractions across 12 grassed waterways on
+one fixed Fivemile load map. Average contact stays at 50% by site.
+Yet **16.61% to 83.39% of the design sediment load** reaches treatment,
+depending on whether high-load sites have high bypass.
 
 | Study | Assignment of contact fractions | Mass-weighted contact | TSS avoided, kg/yr |
 |---|---|---:|---:|
@@ -11,16 +11,13 @@ the fraction of the total sediment load that reaches treatment.
 | [High bypass](study_high_bypass.yaml) | Largest loads get least contact | 16.61% | 341.86 |
 | [Low bypass](study_low_bypass.yaml) | Largest loads get most contact | 83.39% | 1,715.73 |
 
-The two ranked assignments bound removal on this map given constant
-positive efficiency. No probabilities are assigned to the extremes.
-For a uniformly random assignment, each site receives 50% contact in
-expectation regardless of its load. The expected reduction on this map
-is 40% × 50% × 5,143.98 = **1,028.80 kg TSS/yr**. This is the midpoint
-of the two bounds because opposite ranks receive complementary fractions.
-The collector saves this exact conditional mean in
-`load_contact.csv` as `permutation_mean_removed_kg_yr`. The independent
-row shows one shuffle. The expected value requires equal probability for
-every permutation and says nothing about the actual drainage network.
+With constant positive efficiency, opposite rankings bound removal.
+If all permutations are equally likely, each site averages 50% contact.
+The expected reduction is 40% × 50% × 5,143.98 = **1,028.80 kg TSS/yr**,
+midway between the bounds because opposite fractions sum to one.
+See `permutation_mean_removed_kg_yr` in `load_contact.csv`. The first
+row is one shuffle. Neither the shuffle nor the bounds estimate actual
+drainage probabilities.
 
 ## Run a case
 
@@ -31,11 +28,9 @@ basin-bmp-run examples/east_fork/science/load_contact/study_independent.yaml out
 basin-bmp-report outputs/contact_independent --diagnostics
 ```
 
-Substitute the other study files and use different output directories.
-Each study runs independently with its own fixed set of contact inputs.
-Keep the [shared domain and outlet files](../../equal_budget/readme.md)
-and [waterway cost and efficiency tables](../waterway/readme.md) in their
-relative locations.
+Use a new output folder per case. Preserve relative paths to the
+[domain and outlets](../../equal_budget/readme.md) and
+[waterway costs and efficiencies](../waterway/readme.md).
 
 ## Check the comparison or change the map
 

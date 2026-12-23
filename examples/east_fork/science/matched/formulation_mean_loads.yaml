@@ -1,3 +1,4 @@
+# Use the mean annual rates of the stochastic control with fixed practice responses.
 domain: ../../statistical/deterministic/domain.gpkg
 parcels: parcels_mean.gpkg
 outlets: ../../statistical/deterministic/outlets.gpkg

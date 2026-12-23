@@ -1,32 +1,29 @@
 # How much of the phosphorus benefit depends on deep losses?
 
-At the FY 2025 standard county payments and an $87,990 cap, the
-[monitoring comparison](../monitoring/readme.md) gives nutrient management
-(590) a 32.22 kg TP/yr advantage over no-till (329) across the crop area.
-The sign depends on how much deep phosphorus those practices can affect.
+With deep losses eligible for treatment, nutrient management (590)
+averaged **27.68 kg more phosphorus avoided per year** than no-till
+(329). Removing deep credit shifted that gap to **31.94 kg less**.
+All eight blocks shifted toward no-till. Uncertainty still prevents
+a clear ranking. The [monitoring comparison](../monitoring/readme.md)
+uses the first block, FY 2025 county payments and an $87,990 cap.
 
 ## Specify the management action first
 
-The [reference](../equal_budget/formulation.yaml) assigns an expected 30%
-of annual total phosphorus (TP) to deep flow. It gives 329, 340 and 590
-mean deep removal fractions of 0.02, 0.05 and 0.15. For 590, only the
-**shallow** coefficient is conditional on a susceptible share averaging
-one half. This is a long-term response scenario. The assumed efficiencies
-have no verified local time horizon.
+The [reference](../equal_budget/formulation.yaml) assigns 30% of total
+phosphorus (TP) to deep flow on average. Deep removal averages 2% for
+329, 5% for cover crops (340) and 15% for 590. Only shallow 590 acts on
+a susceptible share averaging one half. This represents a hypothetical
+long-term response.
 
-The [lower bound on deep treatment](formulation_deep_bound.yaml) assigns
-zero susceptibility on the deep TP route, leaving the exported mass there.
-It keeps all shallow, surface and other pollutant settings, including
-the chance of adverse shallow response. Treat this as a short-horizon
-sensitivity for a change in current management when old subsurface stores
-remain isolated. Zero response is a limiting assumption. In particular,
-the [evidence on new applications](../empirical/response/readme.md)
-cannot identify all deep losses or the effect of multi-year soil P drawdown.
-Confirm the actual 590 rate, timing and placement change, storage history,
-particulate and dissolved fractions, pathways and observation period before
-assigning local credit. Apply susceptibility only to coefficients conditional
-on susceptible mass. Applying it again to a whole-field effect would reduce
-the estimate twice.
+The [short-horizon bound](formulation_deep_bound.yaml) leaves all deep TP
+untreated, as might occur when older stores remain isolated. Surface,
+shallow and other pollutant settings stay fixed, including possible shallow
+increases. [Recent applications](../empirical/response/readme.md) cannot
+establish how long older phosphorus takes to respond.
+
+Before assigning local credit, verify the actual rate, timing and placement
+change, soil storage history, phosphorus forms, pathways and time horizon.
+Applying susceptibility to a whole-field response can count it twice.
 
 ## Run the paired check
 
@@ -53,22 +50,17 @@ avoided by 590 minus TP avoided by 329. Positive favors 590.
 | Zero deep credit, kg TP/yr | −20.68 | −31.94 | 49.11 |
 | Bound minus reference, kg TP/yr | −52.90 | −59.62 | 7.86 |
 
-The [eight paired rows](deep_blocks.csv) are the two arrays of
-`replication_means`, indexed from one. Each block crosses two inventories,
-two maps, two response profiles and two failure repeats per practice.
-The first block shares its controls with the primary run. EF-10 uses
-different seeds and four repeats per parameter set. Never join its blocks
-to these by row number.
+The [eight rows](deep_blocks.csv) align the two `replication_means`
+arrays. Each block crosses two inventories, two maps, two responses and
+two failure repeats per practice. EF-10 uses different seeds and four
+repeats. Keep those blocks separate.
 
-Within each block, pair records by practice, inventory, parameter set and
-replicate. Verify equal inventory hashes within practice, evaluation seeds,
-all baseline masses and unchanged TN and sediment results. Difference the
-two gaps within each block. For each column, including the paired differences,
-divide the sample standard deviation by √8. Every block shifts toward 329
-when removing deep credit, but both programs win in some blocks of each
-case. The shift is clearer than the preferred program. Extra independent
-blocks can improve numerical precision. They cannot identify the true
-deep response.
+Pair practices across cases by inventory, parameter set and repeat.
+Verify inventory hashes, seeds, baselines and unchanged nitrogen and
+sediment. Subtract the two gaps within each block. For each series divide
+the sample standard deviation by √8. Both programs win some blocks in
+each case. More blocks improve precision without resolving the physical
+assumption.
 
 Using the [illustrative MCSE goal](attainment/precision.csv) of 2.5 kg TP/yr,
 the pilot standard deviation of the **shift** suggests 80 independent
@@ -86,14 +78,13 @@ draws, at unit delivery, the expected gap under the reference is
 `1.3 × 0.8875 × [(0.165 + 0.10 × s) × A590 − 0.136 × A329]`.
 
 Here s is mean shallow susceptibility. The [expectation check](pilot/precision.md)
-derives each term. Removing deep TP credit subtracts 0.045 from the 590
-coefficient and 0.006 from 329. On the first two orders A329 averages
-1,944.69 ha and A590 averages 1,396.52 ha. The reference gap crosses zero
-at s ≈ 0.244. At s = 0.50 it changes from +41.27 to −17.77 kg TP/yr.
-Across all eight block-specific areas, the corresponding expected gaps
-average +42.85 and −16.57 kg TP/yr. These are expectations over new
-scientific draws conditional on the same areas. They provide an independent check on the direction of the
-sensitivity. Observed block means also reflect the particular shared draws.
+derives each factor. Zero deep credit subtracts 0.045 from 590 and 0.006
+from 329. The first two plans average 1,944.69 ha for 329 and 1,396.52 ha
+for 590. The reference gap changes sign at s ≈ 0.244. At s = 0.50 the
+expected gap falls from +41.27 to −17.77 kg TP/yr when deep credit is
+removed. Across all eight blocks the corresponding expectations are
++42.85 and −16.57 kg TP/yr. These averages over fresh draws on fixed areas
+differ from the sampled results above.
 
 For a narrower intervention, change only the timing of new fertilizer
 applications in 590. Holding 329's reference response fixed, the case

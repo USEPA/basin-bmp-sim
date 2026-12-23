@@ -1,15 +1,12 @@
 # How much does the choice of reference field matter?
 
-The managed rotation has four separately monitored watershed units, all in one
-Ohio experiment. Only one shares the hydrologic soil group B assigned to
-the 309 candidate hosts. Using that one site reverses the sign of the TN
-difference from the statistical control. Soil group alone cannot identify
-a better estimate. The single-site run tests how much the choice matters.
+Using site 109 alone changes annual surface nitrogen from the four-site
+mean of 11.35 kg/ha to 3.20, below the statistical reference of 7.50. Only this site
+shares hydrologic soil group B with the 309 hosts. That match alone
+cannot justify replacing the four-site scenario.
 
-For a [cross-check of chemistry and flow](pathways.md), see the screened Ohio
-outlet years and the sensitivity to variation in TP flow paths. The [EF-4
-workbook audit](plet/readme.md) compares modeled runoff, gross erosion, sediment
-delivery and the loads treated on identical land.
+See [flow and chemistry](pathways.md) for TP pathway uncertainty and
+the [EF-4 workbook audit](plet/readme.md) for erosion and delivery.
 
 ## Keep rotations together
 
@@ -33,12 +30,10 @@ independent validation. Contouring and rye already enter the measurements.
 
 ## Run the one-site alternative
 
-The [group B configuration](../cases/group_b.yaml) points to
-[group_b.gpkg](group_b.gpkg) and preserves the original file. Run it alongside
-[the managed source study](../../science/sources/readme.md). Compare baseline mass at outlet 1 with the pooled run and
-[the unmodified statistical background](../../science/sources/study_stat.yaml).
-There are no placements. Each run has equal baseline and scenario.
-The contrast across runs is a change of source assumptions.
+Compare untreated mass at outlet 1 across [group B](../cases/group_b.yaml)
+([parcel inputs](group_b.gpkg)), [pooled management](../../science/sources/readme.md)
+and [statistical background](../../science/sources/study_stat.yaml).
+No placements occur, so baseline and scenario coincide within each run.
 
 The optional file inherits the original 2,563 hosts and nine default
 rows. Only the 618 host-specific surface TN and TP entries in
@@ -70,9 +65,7 @@ and C contributes two.
 | Equal weight for each of 20 outlet-years per route | 40.21 | 177.95 |
 | Equal weight for each of two sites | 37.97 | 154.01 |
 
-These records support a check on hydrology only. Drainage footprints
-can differ. Do not calculate a nutrient pathway split from these depths,
-use a regional ratio to rescale East Fork runoff, or treat the deep route
-as observed. A field-rate update needs verified prior management,
-concurrent flow and constituent-specific loads on matching areas, a
-record of incomplete storms and sites reserved before fitting.
+Outlet drainage areas can differ. Depths alone cannot identify nutrient
+shares, deep loss or a runoff correction. To revise rates, match management,
+flow and pollutant loads by area and period, document missed storms and
+reserve sites before fitting.

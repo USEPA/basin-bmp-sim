@@ -1,10 +1,9 @@
 # Re-enrollment at alternative public prices
 
-The [input preparation command](../tools/prices.py)
-writes ordinary studies. The installed framework chooses funded fields,
-books payments and evaluates the plans. Preparation uses the framework's
-uncapped field order to set matched counts and copies the two prior-use
-scenarios from the [decision studies](readme.md). It requires no annual model results.
+Use [price preparation](../tools/prices.py) to test which fields a program
+can afford at a new payment. It writes studies using uncapped field order
+for matched counts and [existing prior-use scenarios](readme.md).
+The framework then selects, prices and evaluates the funded fields.
 
 ## Run a price comparison
 
@@ -33,19 +32,18 @@ of fields enrolled by 590 without changing its response coefficients.
 | `--nutrient-prices` | [Six nutrient management payments](../fivemile/costs/nutrient_prices.md) with county payments for the other two practices | 6 |
 | `--all-programs` | [Three schedules](../fivemile/costs/programs.md) with 590 payments of $25.22, $28.64 and $33.14 per acre | 24 |
 
-Use either flag on its own. Add `--cases susceptible` to prepare one
-science case or list any subset of `stochastic combined clustered susceptible`.
-For a smaller check, add `--reduced`. This retains both independent
-blocks, two inventories and two crossed load maps per block, with a single
-response and replicate per map. The full grid includes two responses
-and two replicates. Compare schedules on the same grid. Two blocks leave
-only one degree of freedom for the precision estimate.
+Use one experiment option per run. Other controls are optional.
 
-To inspect the actual orders and public payments before running the
-model, add `--plans-only`. The command also writes ordinary studies and a
-`studies.tsv` list for [batch execution](economics.md). To reprice an
-existing county-standard budget run without selecting fields or evaluating
-the model, use a fresh destination and the completed study directory.
+- `--cases susceptible` selects one case. List any subset of
+  `stochastic combined clustered susceptible` for individual studies.
+  The [batch ledger](economics.md) requires all four.
+- `--reduced` keeps two blocks, two inventories and two maps per block
+  with one response and repeat per map instead of two each. Compare
+  schedules on the same grid. Two blocks leave one degree of freedom.
+- `--plans-only` adds an enrollment preview to the usual studies and
+  `studies.tsv`. It performs no annual evaluations.
+- Use `--fixed-study` separately to reprice an existing county budget
+  run without selecting or evaluating new fields.
 
 ```bash
 python -m examples.east_fork.tools.prices outputs/repriced --fixed-study outputs/base
@@ -53,33 +51,25 @@ python -m examples.east_fork.tools.prices outputs/repriced --fixed-study outputs
 
 ## Select the right study
 
-Each schedule has a `budget/` folder and two `enrollment/block_<number>/`
-folders. For a complete report follow `studies.tsv`. The expanded comparison
-runs one full budget study and four enrollment studies per scientific case
-at county prices. At each higher price its `budget/changed_<case>.yaml`
-runs just the three unrestricted 590 budget programs. Their parent report
-shows individual estimates. The ledger's `decisions/<schedule>/<case>.json`
-adds the paired comparisons with the shared 329 and 340 controls.
-See [shared annual results](../fivemile/costs/programs.md#shared-annual-results).
+Follow `studies.tsv` for the complete report. The expanded comparison
+runs one full budget study and four enrollment studies per county case.
+Higher prices use `budget/changed_<case>.yaml` for the three unrestricted
+590 budget programs. Read `report/decisions/<schedule>/<case>.json`
+for paired comparisons with [shared 329 and 340 controls](../fivemile/costs/programs.md#shared-annual-results).
+Add `--independent-prices` to `--all-programs` to rerun every schedule.
 
-The complete inputs remain available for individual studies like those
-above. Add `--independent-prices` to `--all-programs` for a separate QA
-batch with one full budget and four enrollment studies per schedule and case.
+For individual runs, all schedules include the following inputs.
 
-- `budget/study_<case>.yaml` runs independent replications for the three
-  uniform budget strategies, or all nine budget strategies when expanded.
-  Each gets its own $87,990 cap, except the $92,274 coverage target.
-  Each strategy enforces the cap during generation. The same amount in
-  the study analysis measures affordability of completed plans.
-- `enrollment/block_<number>/study_<case>_<inventory>.yaml` uses the
-  corresponding physical and scientific seeds and the original inventory
-  ID, 1 or 2. Matched programs treat the same whole fields within 1,400
-  acres and have no public cap. The expanded version also includes six
-  prior-use programs with practice-specific eligibility and their own
-  dollar caps. A common analysis budget would classify the matched
-  alternatives too, so this mixed study leaves it unset.
+- `budget/study_<case>.yaml` replicates three uniform strategies or nine
+  expanded strategies. Each enforces its own $87,990 cap ($92,274 for
+  the coverage target). The analysis checks completed plans at that cap.
+- `enrollment/block_<number>/study_<case>_<inventory>.yaml` preserves
+  seeds and inventory ID 1 or 2. Matched programs share whole fields
+  within 1,400 acres and have no public cap. Expanded runs add six
+  prior-use programs with individual dollar caps. A shared analysis
+  budget would also classify the matched plans, so it stays unset.
 
-For example, run the second inventory of the first enrollment block with
+For example, run the second inventory in block 1.
 
 ```bash
 basin-bmp-run outputs/prices/price_2864/enrollment/block_1/study_susceptible_2.yaml outputs/higher_b1_i2

@@ -1,45 +1,41 @@
 # East Fork BMP examples
 
-[Run the three comparisons](studies.md) from the repository root after
-[installation](../../readme.md#install). Each works independently with the
-installed annual model. All three together require 200 annual evaluations.
+[Run one of three comparisons](studies.md) after [installation](../../readme.md#install).
+Each tests a different decision about best management practices (BMPs) in
+the East Fork Little Miami River watershed. The three studies use 200 annual
+model evaluations. Each can run on its own.
 
-| Decision | Reporting boundary | First comparison | Evaluations |
-|---|---|---|---:|
-| Can a plan meet both nutrient targets within $600,000? | [Watershed](watershed/uncertainty.md) · cultivated units plus untreated land on the represented parcels | Mixed and cover crop plans, including complete costs | 72 |
-| Does restricting enrollment help near a monitoring site? | [Fivemile](monitoring/readme.md) · 309 crop units, including a provisional lower group of 75 | Uniform and restricted offers at $87,990 | 64 |
-| How much does treatment change direct and field exports? | [Livestock](livestock/treatment.md) · three regional animal sources and receiving land | Storage, field management and both against assumed current conditions | 64 |
+| Decision | What the supplied runs show | Evaluations |
+|---|---|---:|
+| [Watershed](watershed/uncertainty.md) · Can a complete plan meet both nutrient targets for $600,000? | Two of three mixed plans with 300 placements fit the gross cost limit. None of their 24 outcomes met both targets. | 72 |
+| [Fivemile](monitoring/readme.md) · Where does an $87,990 cover crop payment budget help? | Restricting offers to 75 of 309 crop units increased phosphorus avoided in that group and decreased it across all units. | 64 |
+| [Livestock](livestock/treatment.md) · Where does treatment reduce nutrient loss? | Under the assumed manure handling, most of the phosphorus benefit came from reduced lot runoff. Field management reduced losses on receiving land. | 64 |
 
-**Read the sign and the boundary first.** A negative change in kg/yr means
-a reduction. Avoided mass has the opposite sign. The original 2,563
-parcels cover 38.03% of East Fork. Fivemile overlaps this area. Livestock
-accounting uses its own baseline. Keep these totals separate. See the
-[endpoint table](empirical/boundaries/endpoints.csv) before comparing
-to a station, allocation or other study.
+**Read results as annual exports from the modeled sources.** A change of
+−10 kg/yr means 10 kg/yr avoided. The watershed study covers 2,563 parcels
+on 38.03% of the domain. Fivemile overlaps those parcels. Livestock uses a
+separate baseline. Keep the totals separate. Check [reporting boundaries](empirical/boundaries/endpoints.csv)
+before comparing exports with station data or regulatory allocations.
 
 ## Find a study
 
 Filter the [catalog](studies.csv) by `role`. Start with `core`. The
-[research guide](research/readme.md) identifies extensions, mechanism
-checks and portable references. The [empirical guide](empirical/readme.md)
-pairs the alternative inputs with their references. The [generated
-workflows](research/workflows.md) cover new designs outside the catalog.
+[research guide](research/readme.md) explains the optional studies,
+quality checks and reference runs. The [empirical guide](empirical/readme.md)
+shows which assumptions have local support.
 
-| If the result depends on… | Check first |
+| If the conclusion depends on… | Check |
 |---|---|
-| Cropped area or background loading | [Input construction](data/watershed/readme.md) and [likelihood of meeting a target](watershed/uncertainty.md) |
-| Practice response or the offer price | [Deep phosphorus response](fivemile/deep.md) and [funding](empirical/results/price_precision.md) |
-| Collection and land application | [Manure recovery](livestock/treatment.md) and [stock records](livestock/inventory.md) |
-| Simulation precision | [What the repeats estimate](research/monte_carlo.md) |
+| Land or loading | [Cultivated area](data/watershed/readme.md) and [background rates](watershed/uncertainty.md) |
+| Treatment or price | [Deep phosphorus](fivemile/deep.md) and [payments](empirical/results/price_precision.md) |
+| Manure handling | [Collection and transfer](livestock/treatment.md) and [regional counts](livestock/inventory.md) |
+| Number of draws | [Simulation precision](research/monte_carlo.md) |
 
 ## Four original controls
 
-The [watershed reference](docs/watershed_reference.md) covers diagnostics,
-retention, inventory reuse and the larger uncertainty experiment. The four
-portable configurations each include the files needed to run that folder
-on its own. Keep their local reference documents and data together. The
-[baseline manifest](evidence/baseline_files.csv) records the role and
-checksum of each control file.
+These self-contained studies reproduce the original model comparisons.
+Keep each folder intact. See the [reference guide](docs/watershed_reference.md)
+for diagnostics and the [manifest](evidence/baseline_files.csv) for file checksums.
 
 | Model | Fixed inputs | Stochastic inputs |
 |---|---|---|
@@ -50,10 +46,9 @@ checksum of each control file.
 
 | Task | Where to look |
 |---|---|
-| Run a scenario | [Watershed](watershed/readme.md), [Fivemile](fivemile/readme.md), [monitoring](monitoring/readme.md) or [livestock](livestock/readme.md) |
-| Compare enrollment rules | [Equal budgets](equal_budget/readme.md), [mixed programs](fivemile/decisions.md), [matched fields](fivemile/factorial/readme.md) and [joint targets](fivemile/attainment/readme.md) |
-| Trace a model input | [Shared data](data/readme.md), [eligibility](eligibility.md), [load and response experiments](science/readme.md) and [delivery](delivery.md) |
-| Check an assumption | [Decision register](evidence/readme.md), [landscape](landscape/readme.md), [sources](sources/readme.md), [transport](transport/readme.md) and [practice costs](practices/readme.md) |
-| Compare sensitivity results | [Input evidence](empirical/evidence.csv), [reported means](empirical/results/sensitivity.csv), [budget and price checks](empirical/results/price_precision.md) and [livestock inventory](livestock/inventory.md) |
-| Interpret a comparison | [Fivemile pilot](fivemile/pilot/readme.md), [offer rules and payments](fivemile/costs/programs.md), [cost per kilogram](fivemile/costs/cost_report.md) and [interpretation limits](evidence/interpretation.md) |
-| Prepare a new design or run checks | [Optional workflows](research/workflows.md) explain the [tools](tools/). Run the [tests](tests/) from the repository root with `python -m pytest examples/east_fork/tests`. |
+| Choose an experiment | [Watershed](watershed/readme.md), [Fivemile](fivemile/readme.md), [monitoring](monitoring/readme.md), [livestock](livestock/readme.md) |
+| Compare programs | [Equal budgets](equal_budget/readme.md), [mixed practices](fivemile/decisions.md), [matched fields](fivemile/factorial/readme.md), [joint targets](fivemile/attainment/readme.md) |
+| Trace an input | [Data files](data/readme.md), [eligibility](eligibility.md), [response](science/readme.md), [delivery](delivery.md) |
+| Check an assumption | [Evidence](evidence/readme.md), [landscape](landscape/readme.md), [sources](sources/readme.md), [transport](transport/readme.md), [practices](practices/readme.md) |
+| Interpret results | [Pilot](fivemile/pilot/readme.md), [payment rules](fivemile/costs/programs.md), [cost per kilogram](fivemile/costs/cost_report.md), [sensitivities](empirical/results/sensitivity.csv), [limitations](evidence/interpretation.md) |
+| Extend or verify | [Optional workflows](research/workflows.md), [tools](tools/), [reproduction](research/reproduction.md) and [tests](tests/) |

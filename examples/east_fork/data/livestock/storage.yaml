@@ -1,3 +1,4 @@
+# Apply storage to three regional lots. The formulation specifies how much manure reaches fields.
 schema_version: 1
 base_seed: 42
 n_realizations: 1

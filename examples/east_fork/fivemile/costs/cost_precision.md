@@ -1,26 +1,22 @@
 # How precise are the program comparisons?
 
-Use the [framework comparison](../../science/economics.md) to
-answer two questions separately. Which practice avoids more mass under
-one payment schedule? How much does a change in payment move that gap?
-The second question can have a more precise answer because the same
-draws occur on both sides of the price change.
+A price increase can clearly reduce a practice's advantage even when
+the winner remains uncertain. Matching the same fields and scientific
+draws where possible helps isolate the effect of price.
 
-Complete the [24-program comparison](programs.md). The enrollment preview
-alone cannot estimate the uncertainty of a reduction.
+Run the [24-program comparison](programs.md) using the
+[framework commands](../../science/economics.md). The enrollment preview
+alone gives no uncertainty estimate for avoided mass.
 
 ## Interpret the gap and ranking
 
-Start with **primary_tp.csv**. These nine budget comparisons cover three
-offer rules and three payments for nutrient management. They use the
-[susceptible case](decisions.md#what-changes-across-the-four-cases),
-with spatially clustered loads and partial shallow TP susceptibility.
-A positive gap means nutrient management (590) avoided more TP than
-no-till (329) at the crop source under the same budget. The `change_`
-columns measure how far the gap moved from the county schedule after
-re-enrollment. A negative change can occur even if 590 is still ahead.
+In `report/primary_tp.csv`, compare three offer rules at three payments
+under [partial shallow phosphorus susceptibility](decisions.md#what-changes-across-the-four-cases).
+A positive gap favors nutrient management (590) over no-till (329) in
+annual crop-source phosphorus avoided. A negative `change_` means 590
+lost ground after re-enrollment. It may still lead.
 
-The following files are under `report/`.
+Other files in `report/` explain the result.
 
 - `practice_gaps.csv` gives the avoided mass of the higher practice code
   minus that of the lower code in kg/yr. The `change_` columns compare
@@ -46,8 +42,8 @@ response and implementation draw. For a payment effect, also subtract the
 county gap in that same draw. Average within each block. The
 [replication analysis](../pilot/precision.md) then estimates the Monte Carlo
 standard error (MCSE) as `s / sqrt(B)`, where `s` is the sample standard
-deviation of the B block means. The full grid has 32 draws per program and case. Only two
-block means enter this standard error, leaving one degree of freedom.
+deviation of the B block means. The full grid gives 32 draws per program
+and case. Two block means leave one degree of freedom.
 
 The descriptive direction check requires an absolute mean greater than
 two MCSEs and a consistent sign after omitting each block in turn, using
@@ -69,25 +65,23 @@ for a different pollutant.
 python -m examples.east_fork.tools.ledgers outputs/programs --plan TP 10 > outputs/tp_sizing.csv
 ```
 
-For a target MCSE of `e`, keep the within-block dimensions fixed and plan
-`max(2, ceil((s / e)^2))` fresh independent blocks. Use new seeds. A
-blank `fresh_blocks` value indicates insufficient observed spread for a
-projection. The pilot estimates variance and contributes no blocks to
-this count. With only two starting blocks the estimated variance can
-change substantially on repetition. Check achieved MCSE on the new run.
+For block standard deviation `s` and desired MCSE `e`, plan
+`max(2, ceil((s / e)^2))` new independent blocks with fresh seeds.
+Keep the same draws per block. Blank `fresh_blocks` means too little
+observed spread to project. Two pilot blocks give a noisy estimate of
+variance, so check the achieved error on the new run.
 
-The `pair_evaluations` column covers the selected pair, case and price.
-In the full design two inventories, two landscapes, two parameter draws
-and two replicates produce 16 evaluations per program and case per
-block. Each evaluation returns all three pollutants.
+`pair_evaluations` counts only the selected pair at one price and case.
+The full design crosses two inventories, maps, response profiles and
+replicates, giving 16 evaluations per program and case per block.
+Each returns three pollutants.
 
-| Scope | Annual evaluations per block |
+| Full design | Annual model calls per block |
 |---|---:|
 | One pair, one case, one payment and one rule | 32 |
 | All 24 county programs across four cases | 1,536 |
-| All 24 programs across four cases and three payments | 4,608 |
+| Three payments with [shared results](programs.md#shared-annual-results) | 1,920 |
+| Three payments with `--independent-prices` | 4,608 |
 
-For a shared run across comparisons, inspect the largest block
-requirement and check for missing projections before budgeting the
-whole grid. Meeting an error target cannot guarantee a clear ranking
-or validate the assumed prices.
+For multiple comparisons check missing projections and use the largest
+required block count. Smaller simulation error cannot validate prices.

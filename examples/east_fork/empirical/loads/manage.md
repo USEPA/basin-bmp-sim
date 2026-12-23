@@ -1,10 +1,9 @@
 # Which MANAGE records can inform East Fork field loads?
 
-Only **four Ohio watersheds in one experiment** meet the surface-only,
-two-crop, joint TN and TP screen. They are the same four already used
-for the [managed scenarios](readme.md). Keep these as sensitivities.
-There is no second comparable Ohio experiment here to confirm a change
-to the default rates or to estimate a distribution for untreated fields.
+**Four watersheds from one Ohio experiment** report both total nitrogen
+(TN) and total phosphorus (TP) for surface runoff from corn–soybean
+rotations. They support a [managed sensitivity](readme.md). They cannot
+establish untreated all-pathway rates or independently validate this case.
 
 ## Extraction and selection
 
@@ -46,17 +45,12 @@ Concentration and forestry tables are outside this crop-load calculation.
    soil, outlet, tillage or weather. The seven non-Ohio rows with TN
    alone are surface ditch records in Maryland.
 
-The [runoff extract](manage_runoff.csv) retains the calculation inputs,
-including the regional cross-check. The site field shortens Coshocton
-watershed names to their numbers. Rotation labels summarize land use.
-For each pollutant, weight crop phases within a watershed by recorded
-watershed years, then weight watersheds equally. For the alternative
-year weights, count each source-row mean once per reported watershed
-year. This reconstructs a weighted distribution of **reported averages**.
-It cannot recover variation across individual storms or years.
-The [summary](manage_summary.csv) uses linearly interpolated site
-quartiles at rank `1 + (n − 1) × probability`. The summary and comparison tables use
-kg/ha/yr. Rows with different geographic scopes overlap.
+The [runoff extract](manage_runoff.csv) uses shortened Coshocton watershed
+IDs and rotation labels. Weight phases by watershed years within each
+site, then sites equally. For year weighting, repeat each reported mean
+once per represented year. This preserves reported averages only.
+The [summary](manage_summary.csv) interpolates site quartiles at rank
+`1 + (n − 1) × probability`. Units are kg/ha/yr. Geographic scopes overlap.
 
 | Runoff evidence | Units | Equal-site mean TN | Equal-site mean TP | Decision |
 |---|---:|---:|---:|---|
@@ -67,18 +61,14 @@ kg/ha/yr. Rows with different geographic scopes overlap.
 
 ## What the regional median measures
 
-For ecoregion 8.2, repeat the reported averages for their represented
-years separately by constituent. TN has 76 years and a median of
-2.965. TP has 82 years and a median of 0.252. These round to 3.0 and
-0.25 in [Harmel et al., Table 2](https://doi.org/10.1002/ael2.20095).
-The regional calculation includes all relevant land uses.
+Weight each ecoregion 8.2 average by represented years across land uses.
+TN (76 years) and TP (82 years) medians of 2.965 and 0.252 round to
+3.0 and 0.25 in [Harmel et al., Table 2](https://doi.org/10.1002/ael2.20095).
 
-The route field labels **all 76 TN years and 78 of 82 TP years**
-`Surface Runoff & Drainage`. The other four TP years are Wisconsin
-alfalfa. The label describes monitoring context. It does not establish
-whether a particular reported mass sums both routes. Do not substitute
-these regional medians for the model's surface means or add a second
-tile contribution without verifying the underlying outlet series.
+All 76 TN years and 78 TP years carry the label `Surface Runoff & Drainage`.
+The other four TP years are Wisconsin alfalfa. Check the outlet series
+before using these medians for surface flow or adding tile losses.
+The label alone cannot identify which routes the reported totals include.
 
 Records 413–444 combine [King et al.](https://doi.org/10.2489/jswc.73.1.35),
 [Pease et al.](https://doi.org/10.1016/j.jglr.2017.11.009) and
@@ -101,12 +91,11 @@ Missouri. Both phases of a held-out site stay together.
 | Missouri, two sites, TN | 3.995 | 7.845 |
 | Missouri, two sites, TP | 0.660 | 0.225 |
 
-Pooling improves TP error in both checks and increases TN error.
-The pooled Ohio signed error averages zero by construction in the
-leave-one-site-out calculation. Two of four withheld Ohio means fall
-inside the other three sites' ranges for each nutrient. This describes
-range overlap only. The fixed predictions have no predictive interval,
-and the source means lack complete annual uncertainty estimates.
+Pooling lowers median absolute TP error and raises TN error in both
+regions. Mean signed Ohio error is zero by construction. For each
+nutrient two of four withheld means fall inside the other three sites'
+ranges. This range check lacks predictive intervals and complete annual
+uncertainty estimates.
 
 [Udawatta et al., pp. 1217–1221](https://townofgoshen.org/wp-content/uploads/2022/08/Udawatta-et-al_2002.pdf)
 confirm the Missouri treatment-period TN and TP rates. Keep the source

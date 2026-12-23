@@ -1,3 +1,4 @@
+# Keep inventory 1 paired with its own field counts and prior-use mask. Joint success includes sediment.
 schema_version: 1
 factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
 evaluation_base_seed: 12701

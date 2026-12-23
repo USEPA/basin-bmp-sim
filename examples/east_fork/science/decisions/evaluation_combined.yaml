@@ -1,3 +1,4 @@
+# Cross two maps with two response profiles. Repeat implementation failures twice for each combination.
 schema_version: 1
 factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
 evaluation_base_seed: 12701

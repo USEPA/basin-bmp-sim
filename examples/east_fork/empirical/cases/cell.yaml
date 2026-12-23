@@ -1,3 +1,4 @@
+# Apply the published wetland cell removal fractions while retaining variable contact.
 schema_version: 1
 evaluation: ../response/evaluation_cell.yaml
 strategies:

@@ -1,3 +1,5 @@
+# For no-till, give equal weight to shares of crop area and mapped tile overlap.
+# The cap limits public payments for whole fields.
 schema_version: 1
 base_seed: 12701
 n_realizations: 2

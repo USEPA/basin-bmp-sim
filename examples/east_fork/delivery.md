@@ -1,6 +1,13 @@
 # East Fork source balance and delivery sensitivity
 
-Outlet 1 represents 2,563 parcel sources covering 49,230.36 ha of a 129,457.25 ha domain (38.03%). These runs omit explicit livestock sources. All TN reduction targets apply to this modeled subset. The remaining domain lacks a complete source budget. A whole-watershed comparison requires matching sources and monitoring locations.
+The same 20 cover crop placements avoid **291,387 kg of suspended solids
+per year** under full PLET/RUSLE delivery and **39,305 kg** when sediment
+delivery depends on drainage area. The difference comes from how much
+eroded soil reaches the reporting point.
+
+Outlet 1 sums 2,563 parcels (49,230.36 of 129,457.25 ha, 38.03%). Targets
+apply to this subset. Explicit livestock and other missing sources need
+separate accounting before comparison with a monitored watershed.
 
 ## Reproduce the comparison
 
@@ -39,41 +46,56 @@ python -m examples.east_fork.tools.cases balance outputs/balance --collect
 basin-bmp-report outputs/balance/plet_rusle_deterministic_huc_area --diagnostics
 ```
 
-Each case has a study, evaluation, formulation and scientific assets. You
-can move the entire `inputs` directory, including `inputs/cover`, before
-execution. Keep the paths fixed from execution through collection so the
-reader can verify the plans. Each completed study sits beside `inputs`.
-Find its detailed records in `runs/cover_20/stream.sqlite`.
+Keep inputs and runs together until collection. Each case directory beside
+`inputs/` stores its records in `runs/cover_20/stream.sqlite`.
+Physical seed 42 determines placement. The [evaluation](science/balance/evaluation.yaml)
+uses base seed 1234 (`science_seed`). Parameter set, inventory and
+replicate IDs of 1 yield `evaluation_seed` 4073432155321773930. Earlier
+direct runs used 1234 itself. One stochastic draw cannot establish mean
+differences. Import seeds, hashes and HUC identifiers as text.
 
-The physical strategy starts from seed 42. The [evaluation](science/balance/evaluation.yaml) uses base seed 1234, recorded as `science_seed` in the CSV. The framework derives `evaluation_seed` from that root and the parameter-set, inventory and replicate IDs. For ID 1 on all three axes it is 4073432155321773930. Earlier direct evaluations used 1234 itself. The stochastic cases therefore illustrate new draws. A single draw cannot establish the expected difference between formulations. Preserve the full integer seeds and `inventory_sha256` as text during spreadsheet import.
-
-- `source_balance.csv` contains six cases and three pollutant rows per case. Mass columns are kg/yr. Surface and subsurface background export sum to the untreated baseline. Subtract BMP removal to obtain the scenario export. The outlet columns come from the retained model responses. Positive treatment equals the negative of the reported change. Summed parcel loads and direct BMP removals independently check that balance.
-- The erosion columns describe TSS from sheet and rill erosion and the TN or TP attached to it. The delivered erosion and urban surface columns are **subsets** of background surface mass. Adding them again would double count. Statistical inputs provide aggregate rates, so unobserved erosion and urban components are left blank. Statistical background splits use the configured pathway fractions.
-- `huc_delivery.csv` gives the workbook acreage, drainage area in square miles and sensitivity ratio for each of 18 HUC12s. Keep the leading zero in the HUC ID when importing the CSV. The sensitivity modifies only the copied PLET parcel files in the prepared inputs.
+- **`source_balance.csv`** contains three pollutant rows per case in
+  kg/yr. Surface plus subsurface background equals baseline. Subtract BMP
+  removal to obtain scenario export. Positive removal equals negative
+  change. Check outlet totals against parcel loads and BMP removals.
+- Erosion and urban runoff are **parts of surface mass**. Adding them
+  again would double count. The statistical rates use configured pathway
+  fractions and leave unobserved components blank.
+- **`huc_delivery.csv`** records workbook acres, square miles and
+  delivery ratios for 18 subwatersheds (HUC12s). Only the prepared
+  PLET parcel copies change.
 
 ## Transport boundary
 
-The four original East Fork reference studies use the **unit delivery control**. Internal RUSLE delivery is one wherever RUSLE applies. Field-to-stream and stream-to-outlet coefficients are also one. This exposes gross source behavior and may greatly overstate export.
+The four original studies use **unit delivery**. All modeled erosion
+reaches the outlet, which can overstate export.
 
-The **HUC area sensitivity** treats each workbook subwatershed as a separate drainage unit. It uses the workbook's total acreage for each HUC, including unmodeled land, as an illustrative drainage scale. Parcel area, summed selected cropland and the area of the entire East Fork domain would answer different questions. The 18 workbook areas span 14.89 to 42.69 square miles. All exceed 200 acres.
-
-For each HUC, convert the workbook total from acres to square miles by dividing by 640. The [EPA PLET User's Guide, Appendix C, equations 20–23](https://www.epa.gov/system/files/documents/2024-10/user-guide-oct-24-update_final_508-full.pdf#page=53) gives the following large-area relation, using square miles in the power law.
+The **HUC area sensitivity** uses each subwatershed's total workbook
+acreage, including unmodeled land. All exceed 200 acres. Divide acres
+by 640 (14.89–42.69 square miles) and apply the large-area equation from
+the [EPA PLET User's Guide, Appendix C, equations 20–23](https://www.epa.gov/system/files/documents/2024-10/user-guide-oct-24-update_final_508-full.pdf#page=53).
 
 ```text
 DR = 0.417662 × area_mi2^(-0.134958) − 0.127097
 ```
 
-The resulting ratios range from 0.12455 to 0.16300. Each nonurban parcel inherits its assigned HUC's ratio. In this sensitivity the internal RUSLE step represents all assumed transport loss from eroded soil to the HUC outlet. It multiplies sheet and rill erosion once. The model calculates sediment-bound TN and TP from that delivered mass, soil percentages and enrichment. Further delivery factors stay at one. The balance uses the retained delivered rate directly. Dividing by the recorded positive delivery factor recovers gross erosion for comparison with the diagnostic RUSLE coefficients. This check excludes non-eroding sources. No additional downstream attenuation is assumed between HUC outlets and reporting outlet 1.
+Each nonurban parcel inherits its HUC's delivery ratio (0.12455–0.16300).
+Apply the ratio once to gross sheet and rill erosion, then calculate attached
+nitrogen and phosphorus from delivered sediment, soil composition and
+enrichment. Divide delivered sediment by the positive ratio to check
+gross erosion against RUSLE inputs on eroding land.
 
-This lumped calculation cannot distinguish hillslope retention from stream deposition. It leaves groundwater, runoff chemistry and [category-based urban inputs](plet_rusle/rebuild.md) unchanged. The statistical formulation lacks a separate RUSLE source. No HUC sediment adjustment is imposed on its aggregate rates. Both transport cases require local evidence before use in a watershed assessment.
+This single loss combines hillslope retention and channel deposition.
+All subsequent delivery factors remain one. Groundwater, runoff chemistry
+and [urban inputs](plet_rusle/rebuild.md) stay fixed. The statistical
+model has no separate erosion term to adjust. Both cases need local
+evidence before use in assessment.
 
 ## Deterministic checks
 
-Annual masses in kg/yr for the same cover crops and 38.03% modeled source
-area. Each column is rounded independently from the [source
-balance](empirical/loads/plet/ef4_loads.csv). A displayed difference can therefore vary by 0.1 kg/yr from the
-displayed removal. The decimal place is for checking calculations and
-implies no measurement precision.
+Annual kg at outlet 1 on the same plan. [Source values](empirical/loads/plet/ef4_loads.csv)
+round independently, so differences may vary by 0.1 kg/yr. The PLET
+TP and sediment credits assume [high tillage](#compare-two-huc-area-sources).
 
 | Formulation and delivery | Pollutant | Baseline export | BMP removal | Scenario export |
 |---|---|---:|---:|---:|
@@ -98,36 +120,29 @@ Regenerate physical inventories after [eligibility](eligibility.md) changes and 
 ## Compare two HUC area sources
 
 The [transport collector](transport/readme.md#run-the-comparison) writes
-`ef4_area.csv`. This calculation reuses the [EF-4 workbook
-crosswalk](empirical/loads/plet/workbook_crosswalk.csv) and the mapped
-[HUC areas](landscape/readme.md). It adds no model runs. The table
-describes the fixed 20-placement plan above, separate from the ten hosts
-used for the other transport comparisons. Keep one area source at a time
-and sum across HUCs. The two alternatives share every parcel and enrolled
-hectare. Only the acreage entering the delivery equation changes.
+`ef4_area.csv` from the [EF-4 crosswalk](empirical/loads/plet/workbook_crosswalk.csv)
+and [mapped areas](landscape/readme.md) without rerunning the model.
+Sum HUCs for one area source at a time. This check keeps all 20 placements
+and changes only the area in the delivery equation. Other transport
+comparisons use ten hosts.
 
 | Drainage area | Delivered sheet and rill sediment, million kg/yr | TN avoided | TP avoided | TSS avoided |
 |---|---:|---:|---:|---:|
 | Workbook | 50.647 | 401.54 | 32.19 | 39,305 |
 | Mapped area within domain | 50.088 | 399.78 | 31.95 | 38,758 |
 
-All reductions are positive kg/yr at accounting outlet 1. The [CPS 340
-table](plet_rusle/deterministic/bmp_efficiency.csv) explicitly conditions
-the TP and sediment coefficients on high tillage. These columns assume
-all enrolled fields qualify. Where tillage is unverified, the
-`unverified` columns withhold both credits, leaving only TN. These are
-bookkeeping bounds under those coefficients. Obtain pre-enrollment tillage
-histories before assigning credit at the field level.
+Reductions are kg/yr at outlet 1. [CPS 340](plet_rusle/deterministic/bmp_efficiency.csv)
+assumes high tillage for TP and sediment benefits. Without verified
+tillage histories, the `unverified` bound credits only TN.
 
-Ten of the 18 workbook areas differ by over 5% of mapped area. At Poplar
-Creek, for example, 11,340 versus 15,815 acres gives delivery fractions of
-0.1563 and 0.1438. Changing the area source reduces aggregate delivered
-erosion by about 1.1%, small compared with changing from unit to HUC
-delivery. For either area, multiply the delivered sediment by 0.0016
-for attached TN or 0.000616 for attached TP, add unchanged runoff
-chemistry, then multiply the covered surface amount by the practice
-coefficient. The collector checks workbook-based avoided amounts against
-[the retained EF-4 results](empirical/loads/plet/ef4_loads.csv).
-Independent PLET output under matching inputs would test reproduction.
-Independent sediment and nutrient observations would test predictive
-performance. Neither comparison is available in the workbook export.
+Ten of 18 workbook areas differ by over 5% of mapped area. At Poplar
+Creek, 11,340 versus 15,815 acres gives fractions of 0.1563 and 0.1438.
+Changing area sources reduces delivered erosion by about 1.1%, much
+less than switching from unit to HUC delivery.
+
+Multiply delivered sediment by 0.0016 for attached TN or 0.000616 for
+attached TP. Add unchanged runoff chemistry and apply the practice
+coefficient to covered surface mass. The collector checks workbook
+results against [EF-4](empirical/loads/plet/ef4_loads.csv). Independent
+PLET output would test reproduction. Observations would test predictive
+performance. The workbook supplies neither.

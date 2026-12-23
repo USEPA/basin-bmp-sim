@@ -1,3 +1,4 @@
+# Check one fixed outcome per strategy. Joint success requires TN, TP and TSS reductions.
 schema_version: 1
 factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
 evaluation_base_seed: 12701

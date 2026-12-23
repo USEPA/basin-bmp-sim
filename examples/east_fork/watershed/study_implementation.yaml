@@ -1,4 +1,5 @@
-# Hold field loads, pathways and efficiencies fixed. No animal sources or placement failures.
+# Compare placement counts, prior use and participation at fixed loads and responses.
+# The budget tests each completed plan. It does not stop placement.
 schema_version: 1
 evaluation: evaluation_implementation.yaml
 strategies:

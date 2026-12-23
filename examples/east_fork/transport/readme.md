@@ -1,86 +1,63 @@
 # How much of a BMP benefit reaches the reporting point?
 
-Start with the **change attributable to new treatment**. On the same ten
-East Fork parcels, the statistical cover crop control avoids 45.71 kg of
-total phosphorus (TP) per year. Restricting the credit to mapped cultivated
-land gives 36.86 kg/yr. A regional field-to-watershed transfer gives
-14.40 kg/yr for that same cultivated footprint. Each number answers a
-different question. None estimates a measured change at a river station.
+Cover crops on ten whole parcels avoid **45.71 kg of total phosphorus
+(TP) per year** in the statistical control. Restricting treatment to
+mapped crops gives 36.86 kg/yr at the field edge. Applying a regional
+transfer to that crop benefit gives 14.40 kg/yr at a hypothetical outlet.
+These are separate model estimates. None measures a river station change.
 
 ## Run the comparison
 
-From the repository root after [installation](../../../readme.md#install),
-choose a fresh directory. The experiment runs offline and takes several
-minutes. It reads the [four-study control inputs](../evidence/baseline_files.csv)
-without editing them. The usual warning flags 143 dominant HUC assignments
-below 75% in the full domain.
+Run offline from the repository root after [installation](../../../readme.md#install)
+using a fresh directory. The [control inputs](../evidence/baseline_files.csv)
+stay unchanged. Expect 143 parcels with under 75% of area in their
+assigned subwatershed (HUC).
 
 ```bash
 python -m examples.east_fork.tools.cases transport outputs/transport
 ```
 
-Preparation writes 10 whole-host and 24 statistical crop study definitions.
-Run each row of `outputs/transport/studies.csv` with `basin-bmp-run`.
-Use the [batch instructions](../research/workflows.md#sources-matched-inventories-and-delivery)
-with `root=outputs/transport`. The framework retains inventories, paired
-values, placement effects and diagnostics under `whole/` and
-`crop_studies/runs/`. Keep the input and output directories in place.
-After all studies finish, collect their verified results.
+Run the 10 whole-parcel and 24 crop studies in `outputs/transport/studies.csv`
+with `basin-bmp-run` using the [batch instructions](../research/workflows.md#sources-matched-inventories-and-delivery)
+and `root=outputs/transport`. Keep inputs fixed until collection. Retained
+records are under `whole/` and `crop_studies/runs/`.
 
 ```bash
 python -m examples.east_fork.tools.cases transport outputs/transport --collect
 ```
 
-To inspect one case in isolation, see the
-[standalone study guide](../science/transport/readme.md). To repeat the
-full comparison with regression checks, run
-`python -m pytest examples/east_fork/tests/test_delivery.py`.
-
-Start with `tile_comparison.csv` and `benefits.csv`. A
-positive change in these tables means **less mass exported**. Use kg/yr
-unless the column indicates a different unit. Numbers below are rounded
-for reproducibility. Keep HUC12 identifiers as text.
+Start with `tile_comparison.csv` and `benefits.csv`. Positive avoided
+kg/yr means less export. Keep HUC12 codes as text. See the
+[standalone guide](../science/transport/readme.md) for one case or run
+`python -m pytest examples/east_fork/tests/test_delivery.py` for regression checks.
 
 ## D01 and D15 · Which sources need to be represented?
 
-Compare the continuation of existing management with the same land after
-additional treatment. If other sources deliver U kg/yr in both members of
-a pair, the avoided mass is `(baseline + U) − (treated + U)`. It equals
-`baseline − treated`, even if U varies between pairs. With 100 kg/yr at
-baseline and 80 after treatment the reduction is 20 kg/yr. Adding 900
-unchanged kg/yr to both gives the same reduction, but changes the percentage
-from 20% to 2%.
+Adding an unchanged tributary to both scenarios leaves absolute benefits
+unchanged. Reducing 100 to 80 kg/yr saves 20 kg/yr. Add 900 kg/yr to both
+and the saving stays 20 kg/yr, while the percentage falls from 20% to 2%.
+The [paired test](../tests/test_delivery.py) checks both transfer stages,
+three pollutants and two seeds. Halving passage of the affected mass
+halves the benefit.
 
-The [paired evaluator test](../tests/test_delivery.py)
-adds an independent untreated tributary under two seeds. It checks both
-delivery stages for all three pollutants. An unchanged delivered load
-cancels. Halving the passage of the affected load halves the benefit.
-
-Use the 38.03% source coverage to describe the search area and omitted
-opportunities. No area expansion is needed for the absolute effect of a
-specified plan. This reasoning also applies to cost per kg and attainment
-of a fixed kg/yr target when costs and interventions stay the same. It
-requires additive transport and the same external contribution **at the
-endpoint**. Revisit the boundary for wetlands intercepting external loads,
-altered flows, shared treatment capacity or nonlinear retention. A basin-wide
-percentage requires a matching total baseline. Predictions of concentrations
-or compliance need additional flow, timing and source information.
+Coverage of 38.03% limits treatment opportunities. For a fixed plan with
+unchanged costs, no area scaling is needed for avoided mass, cost per kg
+or a fixed kg/yr target **if outside loads remain additive and unchanged
+at the endpoint**. Revisit that assumption for wetlands treating outside
+sources, altered flows, shared capacity or nonlinear retention. Basin
+percentages need the full baseline. Concentration and compliance also
+need flow, timing and source data.
 
 ## D08 and D11 · What land is exposed?
 
-The [transport reader](../tools/delivery.py) verifies the first
-[matched inventory draw](../tools/enrollment.py) for
-no-till (329), cover crops (340) and nutrient management (590). Each has
-the same ten distinct hosts in the same order. Ten is the existing
-reproducibility example, too small for inference about farmer choices.
-Use the saved `inventories.json` for identity. Prices are carried along
-without imposing a budget or drawing an economic conclusion.
+The [reader](../tools/delivery.py) checks the [first matched draw](../tools/enrollment.py)
+against `inventories.json`. No-till (329), cover crops (340) and nutrient
+management (590) use the same ten fields in order. These examples
+impose no budget and cannot establish farmer choices.
 
-Use deterministic science, base seed 1234, no failure and only parcel
-background loads. The statistical baseline rates describe annual field export
-under assumed starting management. Actual antecedent practices remain
-unknown. Use the [source comparison](../sources/readme.md) before transferring
-a managed baseline or crediting an additional BMP.
+Base seed 1234, deterministic inputs, no failures and parcel background
+loads isolate treatment. Existing practices are unknown. Check
+[source assumptions](../sources/readme.md) before crediting a new BMP.
 
 | Geographic denominator | Total area (ha) | Predicted tile overlap (ha) | Share |
 |---|---:|---:|---:|
@@ -88,20 +65,15 @@ a managed baseline or crediting an additional BMP.
 | Cultivated pixels on eligible hosts | 40,405.05 | 9,182.58 | 22.73% |
 | Cultivated pixels on the ten selected hosts | 162.00 | 25.42 | 15.69% |
 
-In the Fivemile pilot area, 437.50 of 4,164.83 eligible cultivated
-hectares overlap the tile map (10.50%). This is the broader crop screen,
-before selecting repeated corn and soybean pixels.
+The Fivemile tile overlap is 437.50 of 4,164.83 cultivated ha (10.50%)
+before requiring repeated corn or soybeans.
 
-The whole-host design treats 200.92 ha. The separate statistical crop
-studies treat only [Annual NLCD 2024 class 82](../landscape/readme.md)
-on eligible land. They use 21 disjoint units defined by host, HUC and tile
-overlap. Whole-host summaries by HUC and the PLET crop-area sensitivity
-allocate each host's recorded effect in proportion to intersected hectares.
-This assumes uniform response within a host. Keep the whole-host prices
-and crop-study estimates separate.
-Neither a dominant class nor a cultivated pixel establishes suitability
-or new adoption. A partially treated inventory would need consistent
-physical design and pricing.
+Whole fields cover 200.92 ha. Statistical crop studies split
+[Annual NLCD 2024 class 82](../landscape/readme.md) into 21 disjoint
+units by host, HUC and tile overlap. HUC summaries and the PLET crop
+sensitivity allocate whole-field benefits proportionally by area, assuming
+uniform response within each host. Neither screen verifies suitability
+or new adoption. Price only the footprint actually treated.
 
 ### How the tile screen works
 
@@ -112,22 +84,19 @@ The map does not verify installation, connectivity or flow on a parcel.
 A zero identifies an unflagged cell. Keep the existing split there as a
 control. The date mismatch with 2024 land cover adds uncertainty.
 
-The [native window](source.json) records the archive, checksums, CRS,
-pixel offsets and attribution. Read that window from band 1 of the named
-TIFF with Rasterio, retaining zeros and ones. The distributed subset is
-losslessly compressed. Trace flagged 30 m cells in the native grid, project
-their edges into EPSG:32617, then intersect the HUC polygons and eligible
-crop pieces independently. This avoids assuming that two 30 m grids align
-or marking a whole parcel tiled after one cell intersects.
+Use the [native window](source.json) for archive, checksums, projection,
+pixel offsets and attribution. Read TIFF band 1 with Rasterio, preserving
+zeros and ones. Trace flagged 30 m cells before projecting to EPSG:32617.
+Intersect HUCs and eligible crop pieces separately. This avoids assuming
+grid alignment or classifying entire fields from one intersected pixel.
 
 [Ohio EPA's final October 2026 TMDL, §2.4 and Figure 3](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/tmdl/2026/Final_East_Fork_Little_Miami_River_TMDL_Report.pdf#page=24)
-(S44) gives 8.7% of watershed land using the same underlying map and cautions
-about overestimation on Clermont soils. The 9.00% above uses our own boundary
-and overlay. This comparison cannot independently validate the map. The
-tile discussion uses suffixes 1004 and 1005 for Headwaters Dodson and Anthony
-Run. The report's assessment tables and the input polygons use 1003 and
-1004 respectively. Match names and geometry before joining any records.
-The calculation uses polygon intersections with no imported HUC percentages.
+(S44) reports 8.7% coverage from the same map and warns of possible
+overestimation on Clermont soils. Our 9.00% uses a different overlay,
+so agreement would provide no independent validation. The tile discussion
+uses suffixes 1004 and 1005 for Headwaters Dodson and Anthony Run.
+Assessment tables and polygons use 1003 and 1004 respectively. Check
+names and geometry before joining. Our overlay uses only polygons.
 
 **Attribution.** P. Valayamkunnath, M. Barlage, F. Chen, D. Gochis and
 K. Franz (2020), AgTile-US v1, [Figshare](https://figshare.com/articles/dataset/AgTile-US/11825742),
@@ -201,11 +170,9 @@ They cannot establish whether no-till would increase TP at an actual site.
 
 ## D16 · How far does the reduction travel?
 
-The [delivery studies](../tools/delivery.py)
-use **separate experiments**. Start each statistical transfer at the
-cultivated field edge. Do not multiply the rows together. A regional
-field-to-HUC8 comparison already includes some channel transport. None
-of these experiments identifies a unique local field-to-stream ratio.
+Each [transfer](../tools/delivery.py) starts at the cultivated field edge.
+**Do not multiply the rows.** Regional estimates already include some
+channel transport. No case identifies a local field-to-stream ratio.
 
 | Cover crop TP experiment | Annual avoided TP (kg) | Location and condition |
 |---|---:|---|
@@ -215,18 +182,16 @@ of these experiments identifies a unique local field-to-stream ratio.
 | Harsha Lake alone | 24.69 | Dam release from upstream portion only |
 | Harsha plus bypass | 34.53 | Hypothetical downstream sum with all other passage set to one |
 
-**Regional changes.** Use the reduction columns for region 0509 in
-S38 Tables 44–45 (N), 48–49 (P) and 40–41 (sediment). Divide the modeled
-benefit delivered to HUC8 outlets by that leaving fields. This gives
-3,129/5,000 for N, 594/1,520 for P and 449/1,170 for sediment. Like units
-cancel within each ratio. Ratios of baseline loads would answer a different
-question. These historical simulations compare a mix of 2003–06 practices
-against no conservation under 1960–2006 weather. Transferring the average
-change to a single practice assumes comparable transport of the affected
-mass. Soluble and attached forms can differ. See Chapter 7, Figure 79.
-The control row isolates delivery. Applying the same ratios to the
-other rows combines two assumptions. The Appendix B cropped acres and
-Chapter 7 reporting areas serve different purposes.
+**Regional changes.** For region 0509, divide the modeled reduction
+at HUC8 outlets by the reduction leaving fields. S38 Tables 44–45 give
+3,129/5,000 for N, Tables 48–49 give 594/1,520 for P and Tables 40–41
+give 449/1,170 for sediment. Use matching units and reductions.
+Appendix B cropped acres differ from Chapter 7 reporting areas.
+
+These ratios compare 2003–06 practices with no conservation under
+1960–2006 weather. A single practice may change the mix of soluble
+and attached mass (Chapter 7, Figure 79). Only the control split
+isolates delivery. Other rows also change pathways.
 
 **Stream transit.** [USGS Midwest SPARROW](https://pubs.usgs.gov/sir/2019/5114/sir20195114.pdf)
 (S40, Tables 5, 7 and 9) supplies regional loss rates for reaches with
@@ -273,23 +238,18 @@ explains why sample methods matter.
 
 ### What changes in PLET/RUSLE?
 
-The [HUC area comparison](../delivery.md) uses the workbook drainage
-areas and the EPA PLET guide (S17, Appendix C, Eq. 23). Reconstruct
-runoff chemistry, eroded soil, its attached nutrients and the infiltration
-proxy separately. Apply the internal ratio once to gross sheet and rill
-erosion and carry the same change to its attached mass. Leave other
-chemistry unchanged. Both external delivery steps stay at one. The HUC
-sensitivity already includes transport of sediment to that boundary.
-Applying the CEAP or reach factor here could count the same loss twice.
+The [HUC area comparison](../delivery.md) applies the PLET guide
+(S17, Appendix C, Eq. 23) once to gross sheet and rill erosion and its
+attached nutrients. Runoff chemistry and the infiltration proxy stay
+fixed. Both external factors stay at one. Further CEAP or stream
+adjustments could count the same loss twice.
 
-Allocating whole-host effects to mapped crop hectares gives a decline in the cover crop TP benefit from
-57.45 to 13.46 kg/yr when internal sediment delivery changes. The surface
-efficiency applies to both runoff and attached TP. Zero subsurface response
-in the [PLET table](../plet_rusle/deterministic/bmp_efficiency.csv) is a
-model restriction. Its cover crop TP and sediment entries assume high
-tillage. The demonstration cannot verify that condition. The statistical
-and PLET comparisons use different baseline definitions and efficiencies.
-Agreement of two numbers would not validate either model.
+Prorating whole-field effects to mapped crops gives a drop in cover
+crop TP benefit from 57.45 to 13.46 kg/yr. The [PLET coefficients](../plet_rusle/deterministic/bmp_efficiency.csv)
+apply to runoff and attached TP, exclude subsurface response and assume
+high tillage for cover crop TP and sediment. Verify tillage locally.
+The statistical comparison uses different baselines and coefficients.
+Agreement alone cannot validate either model.
 
 ## D17 · Monitoring and output checks
 
@@ -301,23 +261,17 @@ boundaries before resolving the discrepancy. CLC appears twice, and
 partial watersheds need particular care. Records used for tuning that
 model cannot independently validate it.
 
-The [Fivemile monitoring study](../monitoring/readme.md) pairs the
-2012 Blue Sky Park Road samples by date and shows how a provisional
-reporting boundary changes the estimated benefits of cover crops.
-The [boundary comparison](../empirical/boundaries/readme.md) distinguishes
-the 46.38% local parcel coverage from 56.26% across the contributing
-assessment units. The six concentration pairs have no matched flow here.
-They cannot verify annual delivered mass. A cumulative daily TMDL allocation
-also includes other sources. Multiplying it by 365 would give the wrong
-target for an incremental crop reduction.
+The [monitoring study](../monitoring/readme.md) pairs 2012 Blue Sky Park
+Road samples by date. The [boundary comparison](../empirical/boundaries/readme.md)
+separates 46.38% local coverage from 56.26% across contributing assessment
+units. Six concentration pairs without flow cannot verify annual mass.
+A cumulative daily TMDL allocation includes other sources. Multiplying
+by 365 cannot establish a target for new crop benefits.
 
-For a monitoring comparison match contributing area, reporting period,
-flow, constituent form, laboratory methods and high-flow coverage. Keep
-independent sites or years for evaluation. Use [source guide](../evidence/source_guide.csv)
-entries S05 and S07–S11 for leads and S26–S27 for load and sample methods.
-Outlet 1 remains an accounting location. The defensible numerical claims
-here are paired model changes under specified inputs. No fitted local
-river, lake or station response is claimed.
+Match drainage area, period, flow, constituent form, methods and high-flow
+coverage. Reserve independent sites or years. See [source guide](../evidence/source_guide.csv)
+S05 and S07–S11 for data leads and S26–S27 for methods. Outlet 1 remains
+an accounting point without a fitted river, lake or station response.
 
 | Output | How to read it |
 |---|---|

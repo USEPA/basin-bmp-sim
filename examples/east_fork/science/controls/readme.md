@@ -1,21 +1,19 @@
 # How do load rates, pathways and susceptibility affect crop exports?
 
-These nine reduced studies hold the nominal [signed effects](efficiency_fixed.csv)
-fixed and disable failures. The statistical model evaluates the same
-309 crop units as the [decision comparison](../readme.md). Use the
-first physical draw to keep the control small. Each case runs independently.
+Each study isolates one assumption on 309 Fivemile crop units. Hold
+[signed effects](efficiency_fixed.csv) fixed and failures off. Compare
+annual exports against the reference named in the table.
 
 ```bash
 basin-bmp-run examples/east_fork/science/controls/study_loads.yaml outputs/fivemile_loads
 basin-bmp-report outputs/fivemile_loads --diagnostics
 ```
 
-Use each linked study with a new output directory. The first seven
-include all three practices on the same 46 uniform-offer fields plus
-two cover crop programs under separate $87,990 caps, one targeting by
-area and the other by mapped drainage. The last two use only the
-matched nutrient management plan. All use inventory ID 1. The 46-field
-limit is valid only for that ID and seed 12701.
+Use a fresh directory per study. The first seven compare three
+practices on the same 46 fields and two cover crop offers targeting
+area or drainage, each capped at $87,990. The final two test only the
+matched nutrient management plan. The 46-field limit applies to inventory
+1 with seed 12701.
 
 | Study | Question | Reference |
 |---|---|---|
@@ -29,12 +27,15 @@ limit is valid only for that ID and seed 12701.
 | [half](study_half.yaml) | What if half the shallow TP is susceptible to CPS 590 everywhere? | loads |
 | [variable](study_variable.yaml) | What if susceptibility varies by field and can be zero? | loads |
 
-The eight variable cases use the same two landscape seeds as block 1
-of the decision comparison. The 69 annual evaluations include 5 fixed,
-60 across the next six cases and 4 susceptibility tests. They are
-controlled comparisons. They provide no independent precision estimate.
+The 69 evaluations comprise 5 fixed, 60 across the next six cases
+and 4 susceptibility tests. Variable cases share the two landscape
+seeds from [decision block 1](../readme.md), so they provide no
+independent estimate of precision.
 
 ## Inspect the mechanism
+
+A negative export change means a reduction. Here `all_targets` requires
+2,000 kg TN, 100 kg TP and 40,000 kg TSS avoided in the same annual outcome.
 
 The report index at `report/diagnostics/index.json` identifies the
 CSV for each strategy and table. In `background_pathways`, group by

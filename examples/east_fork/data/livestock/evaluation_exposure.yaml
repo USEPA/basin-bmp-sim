@@ -1,3 +1,4 @@
+# The total combines direct runoff and receiving-field losses. Both field targets test for no increase.
 schema_version: 1
 evaluation_base_seed: 1234
 factory: basin_bmp_sim.science.annual.evaluator:create_evaluator

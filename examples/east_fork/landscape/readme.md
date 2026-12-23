@@ -1,34 +1,29 @@
 # How much land could receive new cover crops in Fivemile Creek?
 
-The current evidence leaves both historical acreage requests **unresolved**.
-The control parcels include 4,164.83 ha of mapped cultivated crops in Fivemile
-that pass the control host rule. We still need the project's priority boundary,
-field suitability and prior management to identify any of that land as
-available for new cover crops. Zero hectares confirmed means evidence is
-missing. Actual capacity could be greater than zero.
+Of 4,164.83 ha of cultivated land passing the Fivemile cover crop rule,
+**none has verified availability** for new enrollment. Both historical
+area requests remain unresolved pending the project boundary, suitability
+and prior management records. Actual capacity may exceed zero.
 
-Run from the repository root after [installation](../../../readme.md#install).
-Choose a new output directory each time. The calculations use local files.
-For the narrower crop-unit and tile screens, see the [pilot design](../fivemile/pilot/land.md)
-and [workflows](../research/workflows.md).
+Run locally after [installation](../../../readme.md#install) from the
+repository root with a fresh directory. See the [pilot](../fivemile/pilot/land.md)
+and [workflows](../research/workflows.md) for crop and tile screens.
 
 ```bash
 python -m examples.east_fork.tools.land outputs/east_fork_landscape
 python -m pytest examples/east_fork/tests/test_land.py
 ```
 
-Start with `historical_targets.csv`. Open `landscape.gpkg`
-in a GIS to inspect the boundaries, parcel intersections, outlet, crop masks
-and review results. Import both HUC columns in the CSVs as **text** to keep
-the leading zero. This analysis reads the [control studies](../readme.md)
-without changing their placements, source areas or simulated loads.
+Read `historical_targets.csv` for feasibility and inspect boundaries,
+intersections, outlet and crop masks in `landscape.gpkg`. Import HUC
+identifiers as **text** to preserve leading zeros. The analysis leaves
+[control studies](../readme.md) unchanged.
 
 ## From a parcel to the area under consideration
 
-The following steps narrow the area in HUC12 `050902021102`. Each step uses
-the previous footprint. The last two are **alternative crop screens**.
-The primary review uses the broader cultivated area so that an assumption
-about crop choice cannot silently remove other potentially suitable crops.
+For HUC12 `050902021102`, each row narrows the preceding area. Use all
+cultivated pixels for the primary review. The last two screens test how
+restricting crop type and persistence affects potential enrollment.
 
 | Fivemile footprint | Hectares | What the area tells us |
 |---|---:|---|
@@ -39,21 +34,19 @@ about crop choice cannot silently remove other potentially suitable crops.
 | Also mapped as corn or soybeans in 2024 | 3,792.10 | A narrower annual row crop case |
 | Also mapped as either crop in 2022 and 2023 | 3,635.75 | A sensitivity to repeated row cropping |
 
-For example, parcel 2393 contributes 68.18 ha inside Fivemile. The mapped
-cultivated area is 62.74 ha. The three-year corn or soybean screen leaves
-57.55 ha. None of these numbers identifies a field edge or proves that
-the farmer could plant a new cover crop. Inspect `fivemile_fields.csv`
-by `pid` for the same calculation on every host, including zeros.
+Parcel 2393 contributes 68.18 ha inside Fivemile, 62.74 cultivated ha
+and 57.55 ha passing the three-year screen. Check `fivemile_fields.csv`
+by `pid`, including zeros. These areas cannot establish field edges or
+additional practice eligibility.
 
 ## D03 and D09 · What the project actually requested
 
 The [March 2021 Fivemile plan](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/nps/Approved%209-Element%20Plans/FivemileCreek-EastForkLittleMiami.pdf)
-(S01, §3.2.1 and Figure 3-5) includes about 15,360 agricultural acres in
-Critical Area 1 across the HUC. Project 1a (pp. 4-5 to 4-6) emphasizes
-land beside watercourses in upper Fivemile and Pleasant Run, with a focus
-on field edges. Using the entire HUC or drawing an arbitrary stream buffer
-would change the project. The `fivemile_crop` layer shows the broader search area.
-The historical project boundary remains to be verified.
+(S01, §3.2.1 and Figure 3-5) includes about 15,360 agricultural acres
+in Critical Area 1. Project 1a (pp. 4-5 to 4-6) prioritizes field edges
+along waterways in upper Fivemile and Pleasant Run. The `fivemile_crop`
+layer shows the broader search area. Neither the whole HUC nor an
+arbitrary stream buffer establishes the priority boundary.
 
 | Purpose | Acres | Hectares | Interpretation |
 |---|---:|---:|---|
@@ -67,11 +60,10 @@ their original acreage as in the [worked comparison](../evidence/readme.md).
 
 ### Supply verified priority and management polygons
 
-For an additional cover crop review (CPS 340), prepare a GeoPackage with
-two nonempty polygon layers and a defined CRS. Use a common reference period
-and retain the supporting records. Every row needs a nonblank text `source`
-giving a dated source and locator. The script can check the fields and geometry.
-The reviewer must check the evidence, dates and practice definition.
+For CPS 340 supply two nonempty polygon layers in a GeoPackage with a
+defined CRS. Each row needs a text `source` naming a dated record and
+locator. The reviewer verifies evidence, practice definition and matching
+dates. The script checks attributes and geometry.
 
 | Layer | Meaning and required attributes beyond geometry and source |
 |---|---|
@@ -87,62 +79,51 @@ field records outside the distributed example.
 python -m examples.east_fork.tools.land outputs/east_fork_review --review review.gpkg
 ```
 
-The [review code](../tools/land.py) clips to the cultivated
-candidate mask first. The `cover_review` layer separates land outside the
-priority area. Inside, exclusion overrides existing treatment, which overrides
-availability. Repeated polygons count once. Shared review edges use a
-10⁻⁸ m grid during clipping to prevent tiny numerical gaps at coincident
-boundaries. This grid describes computation only. Uncovered pieces remain unknown.
-Without a review file, the entire candidate mask stays unknown. The review
-file hash in `historical_targets.csv` identifies the evidence used.
+The [review](../tools/land.py) clips to the cultivated mask and separates
+out-of-priority land in `cover_review`. Inside, exclusion overrides prior
+treatment, which overrides availability. Overlaps count once. A 10⁻⁸ m
+clipping grid avoids numerical gaps. Uncovered pieces remain unknown,
+including the entire mask without a review file. `historical_targets.csv`
+records the file hash.
 
-- The lower bound counts verified available area. The upper bound adds
-  unknown area. Both omit existing, excluded and out-of-priority land.
-- For request R the minimum shortfall is the greater of zero and R minus
-  the upper bound. The maximum uses the lower bound instead.
-- `insufficient` means even the upper bound falls short. `sufficient_area_only`
-  means verified area meets the request. All other cases are `unresolved`.
-  These are bounds within the chosen map, before willingness, budget,
-  installation and realized performance enter the comparison.
+- Lower bound = verified available hectares. Upper bound adds unknown
+  hectares. Both omit existing, excluded and out-of-priority land.
+- Minimum shortfall = max(0, request − upper bound). Use the lower
+  bound for maximum shortfall.
+- `insufficient` means the upper bound falls short. `sufficient_area_only`
+  means the lower bound meets the request. Otherwise the result is
+  `unresolved`. These bounds precede willingness, funding and performance.
 
 ### How much could prior management matter?
 
 [Ohio EPA's preliminary modeling report](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/tmdl/EastForkLMR_PMR_Final.pdf)
-(S02, Table 21, Fivemile) lists 10,174 cover crop acres and 7,274.3 nutrient
-management acres under EQIP. The table labels FY 2018–2022 while nearby
-text refers to four fiscal years. Repeated contracts and locations are
-unresolved. Subtracting all of those acres from today's map could count a
-field several times. Annualizing them would also require resolving the period.
+(S02, Table 21) lists 10,174 EQIP cover crop acres and 7,274.3 nutrient
+management acres in Fivemile. The table says FY 2018–2022 but the text
+says four years. Verify dates, locations and repeat contracts before
+annualizing or subtracting acreage.
 
 The [2022 Census of Agriculture, Ohio Table 41](https://www.nass.usda.gov/sites/default/files/publications/agcensus/2022/Full_Report/Volume_1,_Chapter_2_County_Level/Ohio/st39_2_041_044.pdf)
-(S15) supports geographic sensitivity cases. [County inputs](county_practices.csv)
-give the printed pages and acres for the six counties listed by Ohio EPA
-(S03). For each county and for all six pooled, divide reported cover crop
-acres excluding CRP or no-till acres by the sum of no-till, reduced and
-conventional tillage acres. This denominator represents land reporting
-tillage practices and can differ from total cropland. The pooled case uses
-total acres, so small counties do not have the same weight as large ones.
+(S15) and [county inputs](county_practices.csv) give practice acres
+for six counties (S03). Divide cover crop acres excluding CRP, or no-till
+acres, by the sum of no-till, reduced and conventional tillage acres.
+This denominator covers land reporting tillage. Pool acres before division.
 
-The pooled cover crop ratio is 39,576 / 565,251, or 7.00%. Applied to the
-4,164.83 ha crop screen, it would put 291.60 ha in existing cover crops.
-Individual county ratios give 82.72 to 483.08 ha. These are hypothetical
-transfers across places and years. They supply neither a confidence interval
-nor field assignments. The separate no-till case uses 338,061 / 565,251.
-Cover cropping can coexist with no-till, so never add their shares.
-The Census categories cannot establish compliance with a conservation
-practice standard. There is no corresponding estimate here for nutrient
-management. `adoption_sensitivity.csv` stays separate from review bounds to
-avoid subtracting prior management twice.
+- **Cover crops.** 39,576 / 565,251 = 7.00%, equivalent to 291.60 ha
+  on the 4,164.83 ha screen. County ratios imply 82.72–483.08 ha.
+- **No-till.** 338,061 / 565,251. Shares can overlap with cover crops.
+  No corresponding nutrient management estimate is available.
+
+These transfers across places and years establish neither confidence
+intervals, field assignments nor compliance. Keep `adoption_sensitivity.csv`
+separate from the review to avoid subtracting prior use twice.
 
 ## D05–D07 · What the outlet and HUC totals cover
 
-The [landscape script](../tools/land.py) uses
-[deterministic PLET/RUSLE inputs](../plet_rusle/deterministic) as the
-spatial reference. The [baseline inventory](../evidence/baseline_files.csv)
-identifies the exact files. `domain.gpkg`, `huc_parameters.gpkg` and
-`parcels.gpkg` define the polygons. All overlays use WGS 84 / UTM zone 17N
-(EPSG:32617). Divide square metres by 10,000 for hectares. These map areas
-depend on the projection and precision of the source boundaries.
+The [landscape script](../tools/land.py) uses [deterministic PLET/RUSLE](../plet_rusle/deterministic)
+polygons from `domain.gpkg`, `huc_parameters.gpkg` and `parcels.gpkg`
+in the [baseline inventory](../evidence/baseline_files.csv). Overlay
+in WGS 84 / UTM zone 17N (EPSG:32617) and divide m² by 10,000 for hectares.
+Projection and source precision affect results.
 
 - `huc12.csv` accounts for the 129,457.25 ha domain in 18 subwatersheds.
   Source parcels cover 49,230.36 ha. The remaining 80,226.89 ha include
@@ -174,11 +155,9 @@ depend on the projection and precision of the source boundaries.
 
 ## D08 · Reproduce the land-cover screens
 
-Use the [source guide](../evidence/source_guide.csv) and [extract metadata](source.json)
-for editions and URLs. The [decision register](../evidence/decision_register.csv)
-keeps applicability under review. No random draws are used. Compare the
-alternative maps and county cases separately as evidence of sensitivity to
-incomplete knowledge. They have no assigned probabilities.
+See the [source guide](../evidence/source_guide.csv), [extract metadata](source.json)
+and [decision register](../evidence/decision_register.csv). Map and
+county alternatives are deterministic sensitivities without probabilities.
 
 1. The [control rule](../eligibility.md) leaves 2,433 hosts eligible for
    CPS 340. The script reads `field_eligibility_cover` and intersects each

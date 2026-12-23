@@ -19,13 +19,11 @@ python -m examples.east_fork.tools.structures outputs/structures --waterway outp
 python -m examples.east_fork.tools.structures outputs/structures --verify
 ```
 
-Open `design_costs.csv`. Four rows price the same single channel and
-three price the same connected wetland. Read each row as an alternative
-estimate. The model books scenario 2 for each practice by default.
-`booked_usd` is the amount in the saved inventory. Each row applies its
-own `gross_usd` and two possible EQIP payments to the identical footprint.
-The standard and historically underserved (HU) amounts are alternatives.
-Adding a payment to gross cost would double count a transfer.
+In `design_costs.csv`, four alternatives price one channel and three
+price one wetland. Each defaults to scenario 2. Compare the saved
+`booked_usd` with each design's `gross_usd`. The standard and historically
+underserved (HU) payments are alternatives. Adding either payment to
+gross cost double counts a transfer.
 
 The [Ohio scenarios](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf)
 (S45) set the gross rates. The [Ohio EQIP schedule](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf)
@@ -51,15 +49,12 @@ basis are available.
 
 ## Change prices on the same installations
 
-The [cost comparison](../tools/structures.py) reads the booked schedule
-and measured dimensions from the retained inventory of each completed study.
-The seven comparison rows require no new annual evaluations. For a new
-booking, see [workflows](../research/workflows.md). During waterway or wetland
-preparation and collection, use the same `--scenario` number for that
-practice.
-The comparison still prices all seven FY 2025 alternatives. To change
-capital assumptions or candidate pool areas, use a fresh destination and
-the same two study directories.
+The [comparison](../tools/structures.py) reads dimensions and booked
+rates from saved inventories. All seven alternatives reuse the original
+model outcomes. For new bookings, keep `--scenario` the same during
+preparation and collection as shown in [workflows](../research/workflows.md).
+To change only candidate pool area or capital costs, use the same studies
+and a fresh destination.
 
 ```bash
 python -m examples.east_fork.tools.structures outputs/alternate --waterway outputs/waterway --wetland outputs/wetland --pool-fraction 0.5
@@ -75,12 +70,10 @@ python -m examples.east_fork.tools.structures outputs/alternate --waterway outpu
   retains the seed-1 design draw and upstream routing. Its separate
   four-parcel benchmark includes a one-hectare pool for an arithmetic check.
 
-Read `installations.json` in the cost comparison for the two original
-inventories, booked rates and source hashes. Each gross amount and each
-payment is rounded to cents per installation. Count it once across maps,
-routes and pollutants. Use the separate 12-site and benchmark studies
-for contact checks. Verification checks the saved files and recalculates
-costs even if you move the completed comparison to another directory.
+Check inventories, rates and source hashes in `installations.json`.
+Round gross costs and payments to cents per installation. Count each
+once across maps, routes and pollutants. Verification recalculates
+costs and checks the saved files after relocation.
 
 ## Check the 12 local wetland candidates
 

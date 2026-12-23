@@ -1,20 +1,18 @@
 # EF-08 · How does uncertainty affect spread and ranking reversals?
 
-Compare no-till (329),
-cover crops (340) and nutrient management (590) on identical Fivemile
-fields. The eight studies cross three assumptions while holding their
-input means fixed. Each study uses the packaged statistical annual model
-and reports long-term crop-source changes in kg/yr with unit delivery.
+The practice avoiding the most phosphorus changed in **9 of 32 paired draws**
+when all three uncertainty sources varied. The eight studies compare
+no-till (329), cover crops (340) and nutrient management (590) on identical
+fields. They report annual crop exports in kg/yr at unit delivery.
 
 ## Why the mean is a control
 
-For one practice per unit with unit delivery the expected benefit is the
-product of area, mean loading, expected failure multiplier and mean
-pathway-weighted efficiency. The three switches vary independent factors
-without changing those expectations. Every population contrast on **mean
-avoided mass** in this design is zero. Differences in finite-run means
-measure sampling variation. A large effect on spread or the probability of
-crossing a threshold can coexist with this identity.
+With one practice per field and independent factors, expected benefit
+equals area × mean loading × mean failure multiplier × mean efficiency
+weighted by pathway. All eight cases preserve these inputs’ means.
+**The switches have zero expected effect on mean avoided mass.**
+They can change the spread and the chance of crossing a target.
+Finite samples can also change the apparent winner.
 
 The [input check](../../tests/test_crops.py) integrates the TP load curves
 and combines the coefficients by pathway. For both fixed and variable inputs,
@@ -57,14 +55,11 @@ done < examples/east_fork/studies.csv
 
 ## What changes?
 
-Read the digits in the order **L**, **P**, **E**. For example,
-[L1P0E1](study_L1P0E1.yaml) varies field loading and phosphorus
-susceptibility with fixed pathway fractions. [L0P0E0](study_L0P0E0.yaml)
-holds all three fixed. Each case uses the same sampled practice responses
-and conditional failure settings. The evaluation draws a shared failure
-probability between 5% and 25% for each response profile. That draw
-overrides the formulation's zero default. The fixed case holds L, P and E
-constant while retaining variation in field selection and practice outcomes.
+Read the digits as loading, pathways and exposure. [L1P0E1](study_L1P0E1.yaml)
+varies loading and susceptibility at fixed pathway shares. [L0P0E0](study_L0P0E0.yaml)
+fixes all three. Every case still samples field selection, shared practice
+effects and placement outcomes. A shared 5–25% failure probability per
+response profile overrides the formulation's zero default.
 
 | Factor | 0 · Fixed | 1 · Variable |
 |---|---|---|
@@ -72,35 +67,26 @@ constant while retaining variation in field selection and practice outcomes.
 | P · Nutrient pathways | TN and TP split into 30% surface, 40% shallow and 30% deep mass | Surface fraction and shallow share of the remainder have beta means 0.30 and 4/7, both with concentration 8. Field mass is conserved. |
 | E · Fraction of shallow TP susceptible to 590 | Half on each field | Zero with probability 0.20, otherwise a beta draw with mean 0.625 and concentration 12. The overall mean remains 0.50. |
 
-The [crop controls](../../science/controls/readme.md) describe the inputs. The
-[response table](../../equal_budget/bmp_efficiency.csv) applies the 590
-shallow TP coefficient to susceptible mass only. This illustrative
-interpretation of a fertilizer management change would double-count losses
-if applied to a whole-field estimate that already includes them. Hydraulic
-contact at [waterways](../../science/waterway/readme.md) and [wetlands](../../science/wetland/readme.md)
-is a separate mechanism. Spatial sharing of field rates stays off.
+In the [crop controls](../../science/controls/readme.md), rates do not
+share spatial draws. Apply the [590 shallow coefficient](../../equal_budget/bmp_efficiency.csv)
+only to susceptible phosphorus. Applying this adjustment to a net field
+effect could count the limitation twice. [Waterway](../../science/waterway/readme.md)
+and [wetland](../../science/wetland/readme.md) contact are separate processes.
 
 ## What stays paired?
 
-Each study has two [independent replications](../../../../docs/independent_replications.md).
-Within each replication three practices share two uniform field orders
-drawn from 309 crop units. Each inventory is evaluated on two maps with
-two shared response profiles per map and two conditional replicates. This
-gives 96 evaluations per study and 768 overall. Each returns all three
-pollutants. The same map seeds, response profiles, physical seeds and
-evaluation coordinates recur across cases. Only the two independent
-replications count toward precision.
+Only the two [independent blocks](../../../../docs/independent_replications.md)
+per study count toward precision. Within each block, three practices share
+two field orders from 309 units. Cross each inventory with two maps, two
+response profiles and two repeats. This gives 96 evaluations per study
+and 768 overall. All eight cases share physical and scientific seeds.
 
-The comparison holds enrolled land fixed across practices. At the
-[county rates](../../equal_budget/payments.csv), 1,400 acres correspond
-to caps of $25,410 for 329, $92,274 for 340 and $35,308 for 590. These
-different limits enforce the same acreage goal using the standard budget
-rule. A program stops at the first unaffordable whole field. Individual
-charges round to cents. The example test checks the ordered field IDs
-and the 1,400-acre stopping point across every published draw. Recheck
-both after changing any rate, seed, eligibility rule or sample size.
-Use the [equal-budget study](../../equal_budget/readme.md) for a common
-public spending limit.
+At [county rates](../../equal_budget/payments.csv), 1,400 acres cost
+$25,410 for 329, $92,274 for 340 and $35,308 for 590. Each plan stops
+at the first whole field exceeding its own cap, rounding charges to cents.
+The tests verify identical field IDs, order and acreage stops. Recheck
+after changing rates, eligibility, seeds or sample size. For one common
+spending cap use the [equal-budget study](../../equal_budget/readme.md).
 
 ## Read the paired contrasts
 
@@ -168,15 +154,12 @@ Cover crops have the highest sample mean in every case. In L1P1E1
 their lead over nutrient management is only 0.89 kg TP/yr with MCSE
 11.69 kg TP/yr. Report this as a check on finite-sample variation.
 
-Individual outcomes answer a different question. Use the framework's
-retained evaluation records to match block, inventory, parameter set,
-replicate, pollutant and location across cases. Check the seeds and the
-inventory hash within each practice. Compare the unique best practice
-in each draw against the same draw in L0P0E0. Treat differences within
-1e-9 kg/yr as ties. For each draw subtract the reduction of the reference
-mean winner from the largest realized reduction to measure foregone mass.
-Average the indicators and mass differences within blocks before applying
-the same contrast weights and precision calculation.
+For individual outcomes, match retained draws by block, inventory, parameter
+set, repeat, pollutant and location. Verify seeds and inventory hashes within
+practice. Compare the unique winner with its L0P0E0 counterpart. Treat gaps
+within 1e-9 kg/yr as ties. Foregone mass equals the best realized reduction
+minus that of the reference mean winner. Average within blocks before
+applying the same contrast weights and precision calculation.
 
 In L1P1E1 the top practice changes in 9 of 32 matched TP draws (28.1%,
 MCSE 15.6 percentage points). The 590 versus 329 order reverses in 8 of
@@ -185,7 +168,5 @@ foregone relative to picking the best practice after seeing each outcome
 (MCSE 11.82 kg TP/yr). These counts include conditional failures. They
 do not estimate the probability of a long-term ranking change.
 
-The two-block defaults allow a reproducibility check with one degree
-of freedom for Monte Carlo error. Small mean effects can coexist with
-substantial changes in spread. Increase the replication count consistently
-across all eight studies before drawing conclusions about close rankings.
+With two blocks the error estimate has one degree of freedom. Increase
+replications across all eight studies before interpreting close rankings.

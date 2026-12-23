@@ -1,3 +1,4 @@
+# A zero-placement inventory retains the assumed manure handling in the formulation.
 schema_version: 1
 base_seed: 42
 n_realizations: 1

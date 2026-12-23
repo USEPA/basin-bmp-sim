@@ -1,4 +1,4 @@
-# Same strategies as the full statistical study, with three inventories each.
+# Run the original statistical benchmark with three inventories per strategy for a short execution check.
 schema_version: 1
 evaluation: evaluation.yaml
 strategy_defaults:

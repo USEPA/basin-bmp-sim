@@ -1,27 +1,22 @@
 # What does a kilogram of avoided export cost?
 
-Use the [framework comparison](../../science/economics.md) with
-`--all-programs` to ask how much public
-funding each practice uses, how much the work would cost at FY 2025
-gross benchmark rates and how much annual mass it avoids at the crop
-source. Results cover no-till (329), cover crops (340) and nutrient
-management (590). Compare one pollutant at a time. The same spending
-can affect all three pollutants.
+Divide mean spending by mean annual mass avoided at the Fivemile crop
+source. Keep all outcomes, including those where exports rise.
+The same dollar can affect three pollutants. Report each separately.
 
-Follow the [price and ledger instructions](../../research/workflows.md) to create
-`report/cost_effectiveness.csv` and `report/practice_gaps.csv`.
-The companion files `fixed_treatment.csv` and `reenrollment.csv` keep
-the two accounts separate. Filter the tables by pollutant, scientific case,
-offer rule, constraint and nutrient payment. The
-[precision analysis](cost_precision.md) describes the direction check
-and how to choose a fresh simulation size.
+Run the [framework comparison](../../science/economics.md) with
+`--all-programs` using the [ledger instructions](../../research/workflows.md).
+In `report/cost_effectiveness.csv` filter by pollutant, scientific case,
+offer rule, constraint and price. Compare no-till (329), cover crops
+(340) and nutrient management (590) in `report/practice_gaps.csv`.
+Check [simulation precision](cost_precision.md) before ranking them.
 
 ## Read the two cost measures
 
 | Amount | Interpretation |
 |---|---|
-| Public payment | Actual simulated payment booked under the selected schedule. Only this account draws on the public cap. Each program has its own cap. |
-| Gross resource benchmark | Cost of the enrolled design at the statewide unit benchmark. Public assistance is a transfer and stays separate. |
+| Public payment | Simulated payment at the selected rate. Only this account draws on the public cap. Each program has its own cap. |
+| Gross resource benchmark | Cost of the enrolled design at FY 2025 statewide rates. Public assistance is a transfer and stays separate. |
 | Benchmark residual | Gross less public. A payment can exceed the benchmark in a payment sensitivity. A negative residual alone tells us nothing about realized farm profit. |
 | Net farm cost | Blank. We would need changes in operations, revenue, avoided expenses and assistance in comparable dollars. |
 
@@ -31,62 +26,45 @@ $32.07/ac resource rate. The [2026 service quotes](../../practices/field_costs.m
 have a different year and narrower scope. The [structural examples](../../practices/structural_costs.md)
 need separate project and lifetime accounts. Neither enters these ratios.
 
-The ledger keeps fixed treatment and re-enrollment separate. Fixed
-overrun is the extra money needed to keep the original fields after
-repricing. All cost-per-kg estimates use re-enrolled plans. A blank
-dollar balance indicates matched acreage. Prior-use exclusions apply
-only to 329 and 340.
+Only `reenrollment.csv` supplies plan costs for these ratios.
+`fixed_treatment.csv` instead shows the extra funding to retain the
+original fields. A blank budget balance means matched acreage.
+Prior-use exclusions apply only to 329 and 340.
 
 ## How the estimates work
 
-1. Within each block, average spending over inventories once per program.
-   Average the signed reductions over the full balanced grid of draws.
-   Keep adverse outcomes and count each plan once when averaging costs.
-2. For each cost basis divide the mean of the block costs by the mean
-   of the block reductions. This gives dollars per kg for one crop
-   year. An average of individual cost ratios would let tiny reductions
-   dominate and would discard failed treatments with zero reductions.
-3. Flag negative and near-zero reductions and report their shares of
-   draws. Suppress the ratio if the mean is adverse or within 1e-9 kg/yr
-   of zero. A positive mean within two Monte Carlo standard errors (MCSE)
-   of zero is flagged `uncertain`. Treat such ratios as unstable. A single
-   block can give a point estimate but cannot estimate MCSE.
-4. Let C and Y denote block cost and avoided mass, and R the ratio of
-   their sample means. For each block compute `(C - R * Y) / mean(Y)`.
-   The sample standard deviation of these terms divided by the square
-   root of the number of independent blocks is the first-order MCSE of
-   R. For a difference of ratios, first subtract the terms for the two
-   programs in the same block. This retains covariance within and across
-   programs. Approximation quality degrades near a zero denominator.
+1. Average spending once per inventory within each block. Average signed
+   reductions over all draws. Divide mean block cost by mean block
+   reduction for one crop year. Averaging individual ratios would
+   overweight tiny benefits and discard zero outcomes.
+2. Report adverse and near-zero shares. Suppress ratios at mean reductions
+   ≤ 10⁻⁹ kg/yr. A positive mean within two Monte Carlo standard errors
+   (MCSE) of zero is flagged `uncertain`. One block cannot estimate MCSE.
+3. For block cost C, avoided mass Y and ratio R of their sample means,
+   compute `(C − R × Y) / mean(Y)` per block. Divide the sample standard
+   deviation by the square root of the block count for the first-order
+   MCSE of R. For ratio differences, subtract the terms within each block
+   first to preserve covariance. The approximation weakens near zero.
 
-In **practice_gaps.csv** each comparison is left minus right. Positive
-mass favors the left practice. Negative dollars per kg means the left
-practice costs less per kg. The dollar differences compare two average
-ratios. They do not divide an incremental expense by an incremental mass.
-The direction field applies to mass alone. A small MCSE cannot validate
-a price, select a scientific case or establish a farm's willingness to
-participate.
+In `practice_gaps.csv`, positive avoided mass favors the left practice.
+Negative USD/kg means it costs less per kg. Subtract the two average
+ratios directly. The direction check applies only to mass.
 
-In **cost_effectiveness.csv**, `forgone_kg_yr` is the largest sample
-mean among the eligible practices less this practice's mean, within
-the same price, rule, constraint, scientific case and pollutant.
-`mean_regret_kg_yr` instead averages the gap to the leader in each draw.
-That second comparison assumes perfect hindsight. Both omit a no-action
-option. A relative leader can still increase export.
+In `cost_effectiveness.csv`, `forgone_kg_yr` measures the shortfall from
+the best mean within the selected alternatives. `mean_regret_kg_yr`
+averages the shortfall from each draw's leader, assuming perfect hindsight.
+Both omit inaction, so even the leader can increase export.
 
 ## Check the evidence
 
-The example ships without local holdout observations. The report marks
-validation as pending and writes a header-only **validation.csv**. A
-model run, a payment schedule or a multi-year aggregate obligation
-cannot serve as a held-out invoice. Start with deidentified 590 records.
-Separate designs, tiers, price years and costs covered. Record original
-quantities, units, sources and dollar conversions alongside the analysis.
+Local validation is pending. The supplied runs produce a header-only
+`validation.csv`. Start with deidentified 590 observations. Match the
+design, payment tier, price year and scope. Document unit and currency
+conversions. A pooled obligation cannot validate an individual invoice.
 
-To evaluate an external prediction, copy **holdout_template.csv**
-outside the report. Freeze predictions before examining the observed
-costs. Exclude every record of each held-out farm, year or project from
-calibration. Aggregate repeated lines for that group within each scope.
+Copy `holdout_template.csv` outside the report. Withhold entire farms,
+years or projects from calibration. Freeze predictions before reviewing
+observations and aggregate repeated charges within each group and scope.
 
 | Columns | What to provide |
 |---|---|

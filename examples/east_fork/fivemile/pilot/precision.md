@@ -1,8 +1,9 @@
 # How stable is the pilot comparison?
 
-The [pilot](readme.md) runs eight program studies on the same 24 strategies. The
-default design demonstrates pairing and interpretation. It is too small
-to resolve close rankings or estimate rare-event probabilities reliably.
+The [pilot](readme.md) compares 24 strategies across eight studies.
+Use it to measure how plan choices change the outcome. **128 stochastic
+evaluations per strategy share only eight plans, four load maps and two
+response settings.** Close rankings and rare outcomes remain uncertain.
 
 | Study | Inventories per strategy | Shared parameter sets | Replicates per combination | Evaluations per strategy |
 |---|---:|---:|---:|---:|
@@ -11,33 +12,27 @@ to resolve close rankings or estimate rare-event probabilities reliably.
 | Stochastic | 8 | 4 maps × 2 response settings | 2 | 128 |
 | Each of five pathway and spatial sensitivity studies | 8 | 4 maps | 1 | 32 |
 
-For pathway variation at uniform rates, pair each result with the single
-fixed outcome for that inventory. Reusing that outcome adds no independent
-information. For variable rates, use the same map identifier across the
-independent-rate and pathway cases. Spatial sharing changes the source
-draws. A seed pairs the experimental inputs but cannot ensure equal regional
-mass across sharing rules. Compare within-case paired differences first.
-Do not pool these cases or include the diagnostic replays as extra maps.
+Compare uniform rates with the fixed result for the same inventory.
+With variable rates, pair each pathway case to the same independent-rate
+map. Spatial sharing can change regional mass even at a common seed.
+Compare alternatives within cases first. Diagnostic replays and repeated
+fixed results add no independent maps.
 
-Each evaluation supplies three pollutants. In the stochastic study each
-plan appears 16 times, each map 32 times and each response setting 64
-times per strategy. The 128 results share these inputs.
+Each evaluation returns three pollutants. In the stochastic study, a plan
+appears 16 times, a map 32 times and a response setting 64 times per strategy.
 
 ## D25 and D31 · Variation in the simulated outcomes
 
-In `fixed`, only the enrolled fields vary within a strategy. Use `loads`
-to see how plan differences change across maps with the same practice
-effects and no failures. In `stochastic`, a cell combines one inventory,
-one map and one response setting. Replicates vary placement outcomes
-while keeping field rates, effects and failure probability fixed. Changing
-maps also changes the event seed. Use `loads` to isolate field differences
-from event noise.
+In `fixed`, only the plan varies. In `loads`, field rates also vary by
+map. In `stochastic`, each cell holds one plan, map and response profile
+(including failure probability) fixed while placement outcomes vary.
+Switching maps also changes event seeds. Use `loads` to isolate map effects.
 
-Use the framework's [finite-grid variance partition](../../../../docs/uncertainty_analysis.md#summaries-and-finite-grid-variance-partition)
-in `variance.csv` for a single strategy, case and pollutant. Let G denote
-the grand mean, I and P the inventory and parameter marginal means, C the
-cell mean, and Y the replicate result. Each component is the average
-squared deviation shown below.
+In `variance.csv`, the [framework](../../../../docs/uncertainty_analysis.md#summaries-and-finite-grid-variance-partition)
+provides four components. For each one, average the squared deviations
+below for one strategy, study and pollutant.
+G denotes the grand mean, I and P the inventory and parameter means,
+C the cell mean and Y the replicate result.
 
 | Component | Deviation | Question |
 |---|---|---|
@@ -46,72 +41,56 @@ squared deviation shown below.
 | Interaction | C − I − P + G | Does a shared assumption affect some plans more than others? |
 | Within combination | Y − C | How much do results vary when the plan and shared assumptions stay fixed? |
 
-The components add to the population variance of the complete, equally
-weighted grid. Reversing the sign of export change to report avoided mass
-preserves variance. Shares are undefined for a constant result. An axis
-represented by one level cannot reveal variability along that axis.
+The components sum to population variance on this equally weighted grid.
+Changing the sign preserves variance. A single level cannot reveal variation
+along an axis. Shares are undefined at zero variance.
 
-For runs with multiple maps, `crossed_variance.csv` gives the framework's
-[finer partition](../../../../docs/crossed_factor_analysis.md) of that same
-variance. Split shared parameters into map, response setting and their
-interaction. Split their interaction with inventory the same way. Together
-with inventory and within-cell variance, these give eight components.
-The response setting combines practice effects and the failure probability.
-With two replicates, sampling noise in cell means can inflate the observed
-interaction and marginal variation.
+For multiple maps, `crossed_variance.csv` [splits](../../../../docs/crossed_factor_analysis.md)
+shared parameters into map, response and their interaction. It splits
+inventory × parameters likewise. Inventory and within-cell variance bring
+the total to eight terms. With two repeats, noise in cell means can inflate
+the apparent effects and interactions.
 
-**How much does placement matter on a given map?** Average outcomes for
-each inventory on that map over response settings and replicates. Compute
-the population variance among inventory averages. The square root of
-the mean of these variances over maps is `rms_within_factor_inventory_sd`
-in kg/yr. Its square equals the sum of inventory and inventory × map
-variance. Adding it again would double count placement.
+To measure **placement spread at a given map**, average each inventory’s
+results over responses and repeats. Take the population variance across
+inventories, average over maps and take the square root. The result is
+`rms_within_factor_inventory_sd` (kg/yr). Its square already equals inventory
+plus inventory × map variance.
 
 ## D26 and D27 · Paired differences and precision
 
-Use `evaluations.csv` to inspect baseline and treated mass. Within a study
-and pollutant, pair alternatives at the same inventory, parameter-set and
-replicate IDs. The pilot checks that evaluation seeds and starting loads
-agree. The matched-land comparison also holds enrolled units fixed across
-practices. Under the public cap, different prices can change those units.
+In `evaluations.csv`, pair strategies by study, pollutant, inventory,
+parameter set and replicate. The pilot checks seeds and baseline masses.
+Matched plans use the same fields. Budget plans can differ by price.
 
-Across `loads` and `stochastic`, match plans by strategy and inventory,
-then align `landscape_id`. One load-only result has several stochastic
-counterparts. Their parameter-set IDs can differ. Map zero marks uniform
-rates, and response zero marks nominal effects. A run with one sampled
-map cannot estimate differences across maps and leaves
-`crossed_variance.csv` with its header only.
+Across `loads` and `stochastic`, match by strategy, inventory and
+`landscape_id`. One load-only result can match multiple stochastic
+outcomes with different parameter IDs. Zero denotes uniform rates for maps
+or nominal effects for responses. With one map, `crossed_variance.csv`
+contains only its header.
 
-In `paired.csv` the difference is the left alternative's avoided mass
-minus the right alternative's. A positive value favors the left alternative.
-Subtract before summarizing. An identical shift of 100 kg/yr in both
-alternatives cancels from the difference. The 5th and 95th percentiles in
-`paired.csv` and `summary.csv` describe the simulated outcomes. They do
-not bound the error in the estimated mean.
+In `paired.csv`, **positive favors the left alternative**. Subtract right
+avoided mass from left before averaging. The 5th and 95th percentiles in
+this file and `summary.csv` describe outcomes. They cannot bound error
+in the mean.
 
-Attainment counts individual evaluations at or above each illustrative
-threshold. All hits or all misses in this small grid leave the tails
-uncertain. For a long-term target, first average over transient events
-for a fixed plan and landscape. Estimating the frequency of successful
-weather years would require an additional experiment.
+Count each evaluation reaching the threshold for individual attainment.
+For a conditional mean, first average event repeats for a given plan, map
+and response profile. Neither measure estimates weather-year success.
 
 ### Plan a precision check
 
-The [four decision cases](../../science/decision_metrics.md) use independent
-replication blocks. In the [24-program comparison](../../research/workflows.md),
-pool the inventory-specific runs inside each block before estimating
-variance. The paired analysis checks the framework variance components
-against the observed population variance and checks the within-map plan
-spread against the retained draws.
+For Monte Carlo error, choose a tolerance in kg/yr or percentage points.
+Repeat the entire design with independent seeds and fresh directories,
+preserving within-run pairings. Use one signed contrast per run. Its mean
+has standard error equal to the sample standard deviation divided by √B
+for B independent runs. Identical estimates alone cannot establish precision.
 
-The default run reports descriptive results. To assess Monte Carlo error
-for a particular decision, choose a tolerance in kg/yr or percentage
-points in advance. Repeat the entire experiment in fresh directories with
-different independent seeds, keeping the same design and all within-run
-pairings. Use the same signed contrast in every run. For B independent
-repeats, the standard error of their mean is the sample standard deviation
-of the B contrast estimates divided by √B. Identical estimates alone
-cannot establish negligible uncertainty.
+The [decision studies](../../science/decision_metrics.md) supply independent
+blocks. In the [24-program comparison](../../research/workflows.md), pool
+inventory-specific runs **within** each block before estimating variance.
+Check components against population variance and placement spread against
+the retained draws.
 
 Increase `--inventories` for plan selection, `--landscapes` for field
 patterns or `--parameters` for shared effects and failure probabilities.
@@ -122,23 +101,19 @@ pairing across maps.
 
 ## Matched-land phosphorus check
 
-For this crop-only experiment, there is a useful check on the direction
-and size of a simulated difference. Condition on the **actual enrolled
-area** and average over new scientific and implementation draws. The
-paired practices cover the same fields, with a single treatment per
-field and unit delivery. The design does not use the simulated load
-map to admit fields. Under those assumptions the expected TP reduction
-per enrolled hectare is the product of three quantities.
+This calculation applies to the **[four decision cases](../costs/decisions.md#what-changes-across-the-four-cases)**,
+which all include failures. The pilot’s `fixed` and `loads` cases have no
+failures. Use a multiplier of 1 there.
 
-1. The [scaled input curve](../../tools/delivery.py)
-   has a mean of 1.3 kg TP/ha/yr.
-2. Failure probability averages 0.15. A failed placement retains one
-   quarter of its signed effect. The expected multiplier is
-   1 − 0.15 × (1 − 0.25) = 0.8875.
-3. Weight each signed mean in the saved `efficiency_stochastic.csv`
-   by its mean share of TP. The shares are 0.30 surface, 0.40 shallow
-   and 0.30 deep. In the last case, multiply only the 590 shallow
-   coefficient by the mean susceptible fraction, s.
+Condition on the same enrolled fields, one practice per field and unit
+delivery. Enrollment precedes drawing the map. With independent scientific
+factors, **expected** annual phosphorus avoided per hectare equals the product of
+
+1. [Mean loading](../../tools/delivery.py) of 1.3 kg TP/ha/yr.
+2. Expected performance of 1 − 0.15 × (1 − 0.25) = 0.8875. Average failure
+   probability is 15% and a failure retains one-quarter of the effect.
+3. Mean efficiency from `efficiency_stochastic.csv`, weighted by 30% surface,
+   40% shallow and 30% deep mass. Only shallow 590 uses susceptibility s.
 
 | Practice | Surface | Shallow | Deep | Weighted fraction before failures |
 |---|---:|---:|---:|---:|
@@ -146,29 +121,17 @@ per enrolled hectare is the product of three quantities.
 | Cover crops (340) | 0.40 | 0.10 | 0.05 | 0.175 |
 | Nutrient management (590) | 0.40 | 0.25 × s | 0.15 | 0.165 + 0.10 × s |
 
-The first three cases use s = 1. The final case has s = 0.50, giving
-590 a weighted fraction of 0.215. The assumed loss of benefit is
-1.3 × 0.8875 × (0.265 − 0.215) = **0.05769 kg TP/ha/yr**.
-The expected 590 advantage over 329 remains about **0.09115 kg TP/ha/yr**.
-Multiply by the mean enrolled hectares from the matched rows in
-`scores.csv` to compare with the absolute differences in `precision.csv`.
-The no-till minus nutrient management contrast has the opposite sign.
+Use s = 1 for `stochastic`, `combined` and `clustered`, then s = 0.5 for
+`susceptible`. The 590 coefficient falls from 0.265 to 0.215, costing
+1.3 × 0.8875 × 0.05 = **0.05769 kg TP/ha/yr**. Its expected advantage
+over 329 remains **0.09115 kg TP/ha/yr**. Multiply by mean matched hectares
+in `scores.csv` to compare magnitudes with `precision.csv`. Reverse the
+sign for 329 minus 590.
 
-With the reference deep response, even if no shallow TP responds,
-590's weighted fraction of 0.165
-exceeds 329's 0.136. Cover crops and nutrient management have the same
-expected effect at s = 0.10. These comparisons follow from the assumed
-coefficients and independent sampling of rates, pathway fractions,
-susceptibility, response and failure. Under this design, changing pathway
-variability or sharing rates among neighbors can change the spread and
-the winning practice on a given draw while preserving expected benefits.
-
-This arithmetic checks the [paired experiment](../../science/decision_metrics.md).
-All reported simulations come from the annual evaluator. Distinct
-prices under a common budget change enrolled hectares. Dependence
-between loading and treatment, multiple practices, varying delivery or
-site-specific effects would require a different check. The assumed
-susceptibility still needs [local evidence](../../practices/field_evidence.md).
-
-For the expected deep response under a common **budget**, see the
-[paired bound](../deep.md).
+At reference deep response, 590 still exceeds 329 at s = 0 and ties
+340 at s = 0.10. Changing pathway spread or sharing rates can alter
+individual winners while preserving these expectations. The arithmetic
+requires [credible susceptibility](../../practices/field_evidence.md)
+for local use. Multiple treatments, varying delivery or dependent factors
+require a different calculation. For differing areas under a common budget,
+see [deep response](../deep.md).

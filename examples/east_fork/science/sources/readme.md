@@ -1,8 +1,10 @@
 # East Fork source studies
 
-Run one case from the repository root after installation. Each study uses
-relative paths to the existing deterministic controls. Use a fresh output
-directory for each run.
+Compare annual **baseline** exports across these studies to see how the
+source model or existing management changes the starting load. All 2,563
+parcels deliver their full modeled exports to accounting outlet 1.
+
+Run from the repository root with a fresh output directory.
 
 ```bash
 basin-bmp-run examples/east_fork/science/sources/study_managed.yaml outputs/east_fork/science_sources_study_managed
@@ -15,26 +17,18 @@ basin-bmp-report --diagnostics outputs/east_fork/science_sources_study_managed
 | [study_plet.yaml](study_plet.yaml) | PLET/RUSLE | Background |
 | [study_managed.yaml](study_managed.yaml) | Statistical | Pooled surface nutrient rates on the Fivemile crop footprint |
 
-Each strategy uses the full 2,563-parcel domain and sets `max_placements`
-to zero. CPS 340 provides the required practice definition. The generator
-produces one empty inventory at zero cost. Baseline and scenario exports
-therefore agree within each study. Compare baseline masses between studies
-to isolate source differences. Outlet 1 uses unit delivery for this check.
+Each strategy requires a practice code (340) but allows zero placements.
+An empty inventory costs nothing and leaves exports unchanged.
 
-The managed case shares the statistical strategy's geometry. Its
-[parcel input](../../data/sources/managed_parcels.gpkg) uses the same geometry with explicit
-pathway rates. The existing [transfer preparation](../../tools/delivery.py)
-generated this file from the control parcels, the repeated crop intersections
-and the pooled Coshocton rotation. The nine default pathway rates apply
-everywhere except for the 618 surface TN and TP overrides on 309 hosts.
+The [managed input](../../data/sources/managed_parcels.gpkg) retains the
+statistical geometry and nine default pathway rates. The [transfer](../../tools/delivery.py)
+adjusts only surface nitrogen and phosphorus on 309 hosts (618 overrides)
+using the pooled Coshocton rotation on their repeatedly cropped area.
 
 The [source tests](../../tests/test_sources.py) independently check water,
 rainfall, nutrient and sediment calculations. Run them from the repository
 root with `python -m pytest examples/east_fork/tests/test_sources.py`.
-For the six cover-crop cases that apply HUC delivery once to the erosion
-source, use the [balance workflow](../../research/workflows.md).
-
-See [source accounting](../../sources/readme.md) for the three-study
-comparison and independent reconstruction. The [livestock studies](../../livestock/readme.md)
-use a separate accounting boundary. Adding their results to a background
-that already includes manure losses could count the same nutrients twice.
+See the [balance workflow](../../research/workflows.md) for six cover crop
+cases, including the PLET erosion adjustment, and [source accounting](../../sources/readme.md)
+for the independent reconstruction. Combining [livestock](../../livestock/readme.md)
+with these backgrounds could double count manure losses.

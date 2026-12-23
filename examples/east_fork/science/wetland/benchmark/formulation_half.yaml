@@ -1,3 +1,4 @@
+# Apply removal only to the half of eligible mass that reaches treatment.
 domain: domain.gpkg
 parcels: parcels.gpkg
 outlets: outlets.gpkg

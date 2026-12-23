@@ -1,3 +1,4 @@
+# A contact fraction of one still leaves the removal efficiency to apply.
 domain: ../../equal_budget/domain.gpkg
 parcels: parcels.gpkg
 outlets: ../../equal_budget/outlets.gpkg

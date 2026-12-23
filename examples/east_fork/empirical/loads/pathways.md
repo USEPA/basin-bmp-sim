@@ -1,12 +1,9 @@
 # Which Ohio outlet records support a pathway change?
 
-A daily join recovers part of the observed nutrient transport. Across the
-40 Ohio outlet-years with full discharge records, the median share of
-annual flow on days with a reported total phosphorus (TP) concentration
-was 65.4% for surface outlets and 62.9% for tiles. A date can mark a
-composite sample. Missing a calendar match can reflect sampling design,
-a true gap or both. We use the join to diagnose coverage and keep its
-partial masses out of the baseline load distributions.
+Across 40 Ohio outlet-years, dates with total phosphorus (TP) samples
+covered a median **65.4% of annual surface flow and 62.9% of tile flow**.
+Unmatched dates may reflect sampling gaps or composites spanning several
+days. Keep these partial masses out of annual baseline rates.
 
 ## Match discharge, chemistry and management
 
@@ -50,24 +47,19 @@ The [file manifest](../sources.csv) records the source hashes.
 
 ## What changes with the timing rule?
 
-The [outlet data](ecb_mass.csv) contain 80 rows, one each for TN and TP
-at 40 outlet-years. The [coverage summary](ecb_coverage.csv) gives the
-following results separately for each total. The coverage counts agree for
-the two analytes, although some TN samples have missing results.
+The [outlet table](ecb_mass.csv) covers TN and TP for 40 outlet-years.
+[Coverage counts](ecb_coverage.csv) agree for both despite missing TN values.
 
 | Route | Outlet-years | Peak matched | Median coverage, same day | Median coverage, adjacent days allowed | Peak and ≥80% same day | Peak and ≥95% same day |
 |---|---:|---:|---:|---:|---:|---:|
 | Surface | 20 | 13 | 65.4% | 77.2% | 3 | 0 |
 | Tile | 20 | 11 | 62.9% | 92.3% | 0 | 0 |
 
-The 95% screen and peak-day requirement are conservative review choices
-for this direct calendar join. They are not published quality criteria.
-With adjacent dates allowed, four surface and two tile outlet-years reach
-95% and also have same-day peak coverage. An annual estimator would still
-need to account for the sample integration windows and flow weighting.
-Before fitting annual distributions, verify sample periods and use event
-or subdaily records to reconstruct missing high flows. See also the
-[USGS load-estimation evaluation](https://pubs.usgs.gov/publication/sir20195084).
+No outlet-year meets our same-day screen of 95% coverage plus the peak.
+Allowing adjacent dates brings four surface and two tile years above
+the threshold with a same-day peak. For annual loads, verify sample
+windows and reconstruct missing high flows using event timing and flow
+weights. See the [USGS evaluation](https://pubs.usgs.gov/publication/sir20195084).
 
 ## A wider range for surface TP fractions
 
@@ -88,12 +80,10 @@ failure and response distributions are unchanged. The study continues
 to sample two maps. The 0.70 shared-load probability is a scenario
 choice and has no fitted correlation interpretation.
 
-Run the [Fivemile reference](../../fivemile/study.yaml) and the optional
-case with the [same commands and fresh output paths](../readme.md).
-Compare estimates by inventory, parameter set and replicate. Annual
-TP export with unit delivery sums the three initial paths. A change
-in avoided TP can therefore be attributed to the allocation across
-paths and the pathway-specific treatment it encounters.
+Run the [reference](../../fivemile/study.yaml) and alternative in
+[fresh directories](../readme.md). Match inventory, parameter set
+and repeat. Total TP is unchanged. The amount reaching each pathway's
+treatment changes.
 
 ## Results for the two sampled maps
 

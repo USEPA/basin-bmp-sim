@@ -1,3 +1,4 @@
+# Use PLET/RUSLE for the seven selected pasture parcels. Grazing and fencing act on pasture losses.
 domain: ../../../plet_rusle/deterministic/domain.gpkg
 parcels: fields.gpkg
 huc_parameters: ../../../plet_rusle/deterministic/huc_parameters.gpkg

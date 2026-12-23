@@ -1,10 +1,10 @@
 # Which practice changed on the field?
 
-The comparison starts with a management change on the **same land**. A field
-already in no-till earns no new conversion credit. A winter cover already in
-the rotation belongs in the baseline. Where the history is unknown, show the
-consequences of assuming a change and of giving no additional credit. The
-[source guide](../evidence/source_guide.csv) identifies each study below.
+Only a **change in management** earns new credit. Include existing
+no-till or winter cover in the baseline. For unknown field histories
+compare the proposed change with zero extra benefit. Match each
+[source study](../evidence/source_guide.csv) to the pollutant, flow path
+and operation it measured.
 
 ## No-till and phosphorus in surface runoff
 
@@ -21,20 +21,17 @@ a management comparison across sites, with limited replication.
 | Remaining P by subtraction | 0.63 | 0.47 | +0.16 |
 | Total P | 0.84 | 0.79 | +0.05 |
 
-The increase in dissolved P offsets much of the decrease in other P.
-Only the total belongs in a TP balance. These numbers use the paper's
-reported means. Averaging the [rounded crop records](../sources/coshocton_surface.csv)
-(S33) gives 0.85 and 0.80 kg TP/ha/yr. Keep each calculation internally
-consistent. The paper's nitrate-N and soil losses also differ by tillage,
-but neither supplies a measured total nitrogen (TN) or suspended solids response.
+Here a 0.11 kg/ha/yr increase in dissolved P offsets most of the 0.16
+decline in other P. Use the total once in the balance. The paper's
+means above differ slightly from averages of the [rounded crop records](../sources/coshocton_surface.csv)
+(S33), which give 0.85 and 0.80 kg TP/ha/yr. Its nitrate-N and soil
+losses cannot establish total nitrogen or suspended solids response.
 
-How sensitive is the sign to the initial P mix? Assume just for this check
-that each component retains its observed no-till to chisel ratio. If
-`d` is the dissolved fraction of **surface TP before treatment**, the
-avoided fraction is `d × (1 − 0.32/0.21) + (1 − d) × (1 − 0.47/0.63)`.
-It is 5.95% at the study's 25% dissolved share and crosses zero at 32.65%.
-The threshold depends on the transferred ratios. It says nothing about
-the fraction of land drained by tile or the fraction of TP in tile flow.
+If the observed ratios transfer, the avoided fraction for an initial
+dissolved share `d` of surface TP is
+`d × (1 − 0.32/0.21) + (1 − d) × (1 − 0.47/0.63)`.
+The 5.95% benefit at 25% dissolved disappears at 32.65%.
+This threshold applies only to surface runoff.
 
 [Daryanto et al. (2017)](https://doi.org/10.2134/jeq2017.03.0121)
 (S20) also found opposing responses by P form, with effects varying by

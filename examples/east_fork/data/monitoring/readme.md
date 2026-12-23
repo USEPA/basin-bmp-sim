@@ -1,20 +1,19 @@
 # Fivemile monitoring inputs
 
-The [primary Fivemile comparison](../../monitoring/readme.md) uses 309 fixed
-crop units and provisional groups. The two CSV files document observations.
-The annual evaluator reads neither CSV. It uses the [crop formulation](formulation_monitoring.yaml)
-and [reporting package](reporting.gpkg). The [two instructional thresholds](../../monitoring/evaluation.yaml)
-require 2,000 kg TN and 100 kg TP avoided per year across `all_crops`.
-They apply to annual field exports at unit delivery. Neither threshold
-comes from monitoring data or applies at a station. Suspended solids
-remain a separate outcome.
+The [Fivemile comparison](../../monitoring/readme.md) uses the
+[crop formulation](formulation_monitoring.yaml) and [reporting package](reporting.gpkg)
+to total annual field exports across provisional groups. The two CSVs below
+provide context only. The [targets](../../monitoring/evaluation.yaml)
+apply to all 309 crop units together at unit delivery. They require annual
+reductions of 2,000 kg total nitrogen (TN) and 100 kg total phosphorus (TP).
+Station measurements play no role in setting or testing these targets.
 
 ## Public records
 
 - [Station crosswalk](stations.csv) — Ohio EPA's [2021 Loading Analysis Plan, Appendix A](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/tmdl/LAPs/Little%20Miami/EFLMR_LAP.pdf#page=35),
   printed pages 35–37, gives the ORD identifiers, survey matches, drainage
-  areas, row crop percentages and 25th percentiles and medians for total
-  phosphorus (TP) and total nitrogen (TN) in µg/L. `LAP-` gives the page.
+  areas, row crop percentages and 25th percentiles and medians for TP
+  and TN in µg/L. `LAP-` gives the page.
   The additional upper crossing comes from the 2012 survey (`A1-49`).
   Blanks mean a value or match was unavailable in the cited table.
 - [Paired samples](chemistry_2012.csv) — Ohio EPA's [2012 inorganic water chemistry results, Appendix Table A-1](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/documents/East_Fork_LMR_2014_app.pdf#page=51),
@@ -66,12 +65,11 @@ the contributing area at FVC would overstate the land available.
 | `middle` | 301895 | 2361 | 473.1 | 61 | 754.23 | 8.30 |
 | `lower` | FVC / M04S49 | 1500 | 313.8 | 75 | 840.35 | 10.60 |
 
-In the GeoPackage, `public_sites` holds the reference points. The
-`outlets` points label field groups on the map. `parcel_outlets` assigns
-each crop unit to one or more groups with unit delivery. The crop package
-retains the original empty `parcel_down` table. The parent network serves
-only to select groups. The 75 rows in `lower_340` restrict eligibility for
-the fourth program. The original programs use their original eligibility.
+In `reporting.gpkg`, `public_sites` holds station points, `outlets` labels
+groups and `parcel_outlets` assigns units to overlapping groups at unit
+delivery. Only the fourth program limits enrollment to the 75 units in
+`lower_340`. The parent network defines groups. The crop model has no
+downstream links.
 
 Before estimating station loads, confirm station identities and datums,
 delineate the contributing areas, account for other sources and transport,

@@ -1,15 +1,13 @@
 # Where does a cover crop budget reduce phosphorus?
 
-Suppose the priority is to reduce phosphorus from one part of Fivemile
-Creek. Would limiting offers to that area also improve the total across
-all 309 crop units? The [study](study.yaml) compares three unrestricted
-[Fivemile programs](../fivemile/readme.md) with one restricted program. Only crop
-units in the 75-unit `lower` group can enroll in `lower_only_340`.
+Restricting cover crop offers to the 75 units in `lower` increased their
+mean annual phosphorus reduction by **72.22 kg** but reduced the benefit
+across all 309 crop units by **26.12 kg** in this [study](study.yaml).
+The other [Fivemile programs](../fivemile/readme.md) allow enrollment anywhere.
 
-The map shows one way to group crop sources near public monitoring sites.
-The chart shows stream samples. **The groups have provisional boundaries.**
-The model estimates changes in annual export from fields. It cannot
-predict concentrations at these crossings from the available inputs.
+The map groups crop sources near monitoring sites. Boundaries are provisional.
+The chart shows observed stream concentrations. The model estimates annual
+field exports and assumes all exported mass reaches the reporting group.
 
 ![Four disjoint crop groups in Fivemile and six same-day pairs of total phosphorus samples at the Blue Sky Park Road crossings](fivemile.png)
 
@@ -22,7 +20,7 @@ basin-bmp-run examples/east_fork/monitoring/study.yaml outputs/east_fork/monitor
 basin-bmp-report outputs/east_fork/monitoring
 ```
 
-Each program has a $87,990 payment cap. Enrollment stops before the first
+Each program has an $87,990 payment cap. Enrollment stops before the first
 unaffordable whole field. The [evaluation](evaluation.yaml) combines two
 enrollment draws, two load maps, two response profiles and two conditional
 replicates per program. The 64 evaluations share draws across programs.
@@ -42,21 +40,16 @@ inputs and seeds.
 | Nutrient management · `uniform_budget_590` | 28.72 | 79.42 | 83.59 | 384.21 |
 | Cover crops restricted to lower · `lower_only_340` | 41.65 | 82.44 | 96.92 | 96.92 |
 
-Restricting cover crop offers increased the mean benefit inside `lower`
-by 72.22 kg/year. It also removed the 98.34 kg/year mean benefit on
-`other_crops`, leaving a **26.12 kg/year decrease** across all crop units.
-Mean spending was $87,473 for unrestricted cover crops and $86,150 for
-restricted offers. Check `evaluated_implementation` for field counts and
-payments. Two enrollment draws are enough to illustrate the tradeoff.
-They give little information about how often it will recur.
+The restriction eliminates 98.34 kg/yr of avoided phosphorus outside
+`lower`. Mean payments fall from $87,473 to $86,150. See
+`evaluated_implementation` for fields and payments.
 
-In the reference, all fields have the same expected TP loss and response
-per hectare. The two cover crop programs differ by 8.124 ha on average.
-Over fresh scientific draws on the funded land the expected difference is
-only 8.124 × 1.3 × 0.8875 × 0.175 = **1.64 kg TP/yr**. The larger sampled
-difference also reflects the particular maps and responses. Check
-[spatial risk](../fivemile/decisions.md) and the
-[deep loss sensitivity](../fivemile/deep.md) before ranking programs.
+Only two plans per program contributed to these means. At identical
+expected loss and response per hectare, the 8.124 ha difference in treated
+area implies just 8.124 × 1.3 × 0.8875 × 0.175 = **1.64 kg TP/yr** less
+benefit on average over fresh draws. The simulated gap also reflects the
+sampled maps and responses. Check [spatial risk](../fivemile/decisions.md)
+and [deep loss](../fivemile/deep.md) before ranking programs.
 
 The columns overlap. To see where the change comes from, add only the
 four disjoint groups on the map. For each draw and each constituent
@@ -83,13 +76,18 @@ to regulatory attainment.
 | Nutrient management | 1,396.52 | 16/16 | 8/8 | 0/16 |
 | Restricted cover crops | 528.96 | 7/16 | 3/8 | 7/16 |
 
-For conditional means, average the two repeat changes for each pollutant
-within each inventory and parameter set **before** applying both thresholds.
-A parameter set here identifies a load map and response profile. Averaging
-across plans would answer a different question. Neither denominator
-measures independent weather years. The [targeting and reporting test](../tests/test_delivery.py)
-reconstructs these columns from retained records. For repeated blocks with
-one plan per strategy use [joint attainment](../fivemile/attainment/readme.md).
+For the eight conditional means, average each pollutant’s two repeats per
+plan, map and response profile **before** testing both targets. Neither
+count measures weather years. To reproduce the nutrient management row
+from the retained results, run
+
+```bash
+python -m examples.east_fork.tools.comparisons attainment outputs/east_fork/monitoring/runs/uniform_budget_590 --tss 40000
+```
+
+Here nutrient management meets both nutrient targets in **16/16** evaluations
+and all three targets in **0/16**. See the [reporting test](../tests/test_delivery.py)
+and [independent blocks](../fivemile/attainment/readme.md).
 
 ## Read the monitoring evidence separately
 
@@ -105,7 +103,7 @@ Differences can reflect flow, tributaries, timing and other sources.
 They cannot establish the effect of an intervention or the annual load
 between the crossings.
 
-See [station records, sample data and group selection](../data/monitoring/readme.md)
-for the source tables and what to verify before comparing model output to observations.
-
-Check the [station records](../empirical/boundaries/monitoring.md) and [crop unit drainage screen](../empirical/fivemile/readme.md) before interpreting group totals.
+Check the [group definitions and samples](../data/monitoring/readme.md),
+[station records](../empirical/boundaries/monitoring.md) and
+[crop drainage screen](../empirical/fivemile/readme.md) before comparing
+group totals to observations.

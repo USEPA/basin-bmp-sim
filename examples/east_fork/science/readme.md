@@ -1,29 +1,18 @@
 # What changes the Fivemile comparison?
 
-Start with the [monitoring comparison](../monitoring/readme.md) for the
-three uniform programs and one geographically restricted offer. Return to
-the four studies below to isolate scientific assumptions. All use the same
-309 crop units, prices and placement rules as the [equal-budget example](../equal_budget/readme.md).
-The installed framework generates the inventories, evaluates them with
-the packaged statistical annual model and reports the results. Each
-study has one evaluation definition. A case can be run on its own.
+Compare the same nine $87,990 programs on 309 crop units as the
+[equal-budget example](../equal_budget/readme.md). Change one assumption
+at a time to see whether differences come from field loads, flow paths,
+spatial clustering or the share of phosphorus a practice can affect.
+Read the [monitoring comparison](../monitoring/readme.md) first for a
+smaller example.
 
-The [reproduction guide](../research/reproduction.md) connects the experiment
-matrix to the study commands, enrollment inputs and retained results.
-
-Use the [funding and decision comparison](economics.md) for the complete
-price experiment, [price preparation](price_inputs.md) to run selected
-studies directly, or [decision metrics](decision_metrics.md) to summarize
-completed studies without rerunning the model.
-
-For shorter experiments, the [crop controls](controls/readme.md)
-separate loading rates, pathways and susceptible phosphorus. The
-[grassed waterway](waterway/readme.md), [twelve-site comparison](load_contact/readme.md)
-and [connected wetland](wetland/readme.md) track contact, bypass and
-removal. Each uses its own scientific assumptions and reporting domain.
-
-For a matched comparison of all eight combinations of field loads, nutrient
-pathways and shallow TP susceptibility, run the [EF-08 factorial studies](../fivemile/factorial/readme.md).
+| Question | Guide |
+|---|---|
+| Which studies, inputs and outputs go together? | [Reproduction](../research/reproduction.md), [decision metrics](decision_metrics.md) |
+| What if funding changes? | [Price experiment](economics.md), [input preparation](price_inputs.md) |
+| Which assumptions alter field response? | [Crop controls](controls/readme.md), [eight matched combinations](../fivemile/factorial/readme.md) |
+| How much mass reaches treatment? | [One waterway](waterway/readme.md), [12 waterways](load_contact/readme.md), [connected wetland](wetland/readme.md) |
 
 ## Four paired decision cases
 
@@ -48,69 +37,59 @@ produce plots and variance estimates for each individual block.
 | [clustered](decisions/study_clustered.yaml) | Each field and pollutant has probability 0.7 of using the shared load rate for its 1 km cell. |
 | [susceptible](decisions/study_susceptible.yaml) | Only the susceptible part of shallow TP receives the effect of nutrient management. |
 
-The first two cases set `load_group_probability: 0` to draw independently
-from the grouped parcel file. Uncertain pathway shares conserve each
-field's total. Clustering can change realized totals. The last case reuses
-the [equal-budget formulation](../equal_budget/formulation.yaml). Its
-first block reproduces that study. Susceptibility has a 20% chance of
-zero, otherwise a beta draw with mean 0.625 and concentration 12. Only
-CPS 590 TP should change from the clustered case. See the
-[scientific rationale](../fivemile/costs/decisions.md#what-changes-across-the-four-cases).
-The four cases have no assigned probabilities. The first three change
-variability and dependence. Under independent, linear load and response
-draws, mean-preserving changes can alter dispersion and the frequency of
-a threshold crossing while leaving expected avoided mass unchanged. The
-susceptible case also halves mean shallow TP response for 590. Separate
-that change in mean from its field-to-field variability by comparing the
-[half and variable controls](controls/readme.md). Count each shared first
-block only once when estimating precision.
+The first two cases set `load_group_probability: 0` for independent
+field rates. Pathway changes preserve field totals. Clustering changes
+dependence and can change sampled totals. With independent linear
+responses, these changes can affect spread and target crossings while
+preserving expected avoided mass.
 
-Each program has its own $87,990 public cap. The nine [strategy files](strategies)
-combine three targeting rules with no-till (329), cover crops (340) and
-nutrient management (590). Each case has two independent blocks. In a
-block, each program has two generated inventories, two persistent load maps,
-two response profiles crossed with the maps and two conditional replicates.
-That gives 16 evaluations per program per block, 288 per case and 1,152
-over all four. Each evaluation returns TN, TP and TSS at the crop source.
-These are long-term annual loads with unit delivery.
+The last case uses the [equal-budget formulation](../equal_budget/formulation.yaml).
+Only shallow TP for 590 changes from `clustered`. Susceptibility is zero
+20% of the time, otherwise beta with mean 0.625 and concentration 12.
+This halves the expected shallow response. Use [half and variable](controls/readme.md)
+to separate that shift from field variation. See the [rationale](../fivemile/costs/decisions.md#what-changes-across-the-four-cases).
+No case probabilities are assigned. Count the shared first block of
+`susceptible` and the equal-budget study only once.
+
+The [programs](strategies) cross three offer rules with no-till (329),
+cover crops (340) and nutrient management (590). Each block crosses two
+inventories, two load maps, two response profiles and two conditional
+repeats (16 annual source evaluations per program, unit delivery).
+Nine programs × two independent blocks give 288 evaluations per case,
+1,152 overall.
 
 ## Read the paired estimates
 
-Open `report/replication_estimates.csv` in the parent directory. Filter
-on `TP_export`, location `1` and quantity `change`. With no right-hand
-strategy, a negative mean is a reduction in kg/yr. With
-`uniform_budget_329` on the left and `uniform_budget_590` on the right,
-a **positive** value favors nutrient management. The framework subtracts
-the changes, each defined as scenario minus baseline. Positive therefore
-means more TP avoided by the right-hand strategy.
+Here `all_targets` requires annual reductions of 2,000 kg TN, 100 kg TP
+and 40,000 kg TSS together. The monitoring study tests only TN and TP.
 
-The parent uses the paired difference within each block. Its Monte Carlo
-standard error (MCSE) is the sample standard deviation of the block
-differences divided by the square root of the number of blocks. In
-`report/replication_summary.json`, inspect `replication_means`. The two
-blocks give just one degree of freedom for precision. A ranking can
-change between them. Increase `independent_replications.count` consistently
-across the four studies for more independent draws. Select the count
-using a prespecified precision goal. See [independent replications](../../../docs/independent_replications.md).
+Filter `report/replication_estimates.csv` for `TP_export`, location
+`1` and quantity `change`. Each change equals scenario minus baseline.
 
-For an individual block, open its `report/decision_report.json`. In a
-strategy's `uncertainty_metrics`, find `TP_export`, `1`, `change` and
-`crossed_factor_variance`. The eight components sum to the population
-variance on that block's grid. The within-map inventory statistic
-summarizes two of those components. See [crossed factors](../../../docs/crossed_factor_analysis.md).
-The paired reports measure numerical uncertainty under the supplied assumptions.
-Field validation is a separate question.
+- **One strategy.** A negative mean means less TP exported (kg/yr).
+- **Two strategies.** The contrast equals left change minus right change.
+  A positive value with `uniform_budget_329` left and `uniform_budget_590`
+  right favors nutrient management.
+
+See `replication_means` in `report/replication_summary.json`. Monte Carlo
+standard error is the sample standard deviation of paired block differences
+divided by the square root of block count. Two blocks give just one degree
+of freedom. Choose [independent replications](../../../docs/independent_replications.md)
+for a stated precision goal and change `independent_replications.count`
+consistently across cases.
+
+Within each block's `report/decision_report.json`, locate `TP_export`,
+`1`, `change` and `crossed_factor_variance` in `uncertainty_metrics`.
+The eight [components](../../../docs/crossed_factor_analysis.md) sum to
+the grid's population variance. The within-map inventory statistic
+summarizes two of them. These describe simulation variability only.
 
 ## Extend the four cases to all 24 alternatives
 
-Each new physical root needs its own whole-field count under 1,400 acres.
-Prior-use lists can also vary by block and inventory. The optional
-[input preparation command](../tools/enrollment.py)
-reads the native replication schedules, checks the nine physical definitions,
-and uses the [enrollment procedure](../equal_budget/enrollment.md)
-to produce separate ordinary studies for the other 15 alternatives.
-The command only writes inputs. It uses no modeled outcomes and selects
-no funded fields itself.
+Each new draw needs a fresh count of whole fields fitting 1,400 acres.
+Prior use can vary by block and inventory. The [preparation tool](../tools/enrollment.py)
+checks the nine programs and follows the [enrollment procedure](../equal_budget/enrollment.md)
+to write inputs for 15 additional alternatives. It uses no model outcomes.
 
 ```bash
 python -m examples.east_fork.tools.enrollment outputs/fivemile_inputs --blocks
@@ -118,10 +97,8 @@ basin-bmp-run outputs/fivemile_inputs/block_1/study_combined_1.yaml outputs/comb
 basin-bmp-report outputs/combined_b1_i1
 ```
 
-The example above runs one combination. Each of `block_1` and `block_2`
-contains `study_<case>_<id>.yaml` for the four cases and IDs 1 and 2.
-Use a fresh output directory for each of the 16 studies. This PowerShell
-loop runs the complete extension from the prepared folder.
+The commands above run one example. This PowerShell loop covers all
+16 studies (two blocks × four cases × two inventory IDs).
 
 ```powershell
 $root = "outputs/fivemile_inputs"
@@ -142,12 +119,10 @@ the extension to the budget studies with the [decision reader](decision_metrics.
 python -m examples.east_fork.tools.decisions outputs/paired --budget outputs/budget --enrollment outputs/fivemile_inputs/runs
 ```
 
-The extension adds 1,920 evaluations, giving **3,072 decision evaluations**
-including the nine replicated budget programs. Each extension report
-covers one inventory. Compare both IDs within a block before aggregating
-across blocks. The parent replication reports cover only the nine budget
-programs. Giving the prepared enrollment files an additional replication
-count would reuse obsolete acreage limits and eligibility lists.
+The extension adds 1,920 evaluations for **3,072 overall**. Combine both
+inventory IDs within each block before comparing blocks. Parent reports
+cover only the nine budget programs. Adding replications to prepared
+enrollment files would reuse stale acreage limits and eligibility lists.
 
 | Block and ID | Uniform fields | Area fields | Drainage fields | Eligible 329 | Eligible 340 |
 |---|---:|---:|---:|---:|---:|
@@ -156,19 +131,13 @@ count would reuse obsolete acreage limits and eligibility lists.
 | 2, 1 | 37 | 30 | 33 | 113 | 285 |
 | 2, 2 | 52 | 29 | 29 | 130 | 281 |
 
-The [block 1 flags](../equal_budget/prior_use.csv) and the
-[block 2 flags](decisions/prior_use_block_2.csv) represent hypothetical
-prior use. See [the enrollment guide](../equal_budget/enrollment.md#prior-use)
-for how the flags determine which fields remain eligible.
-The generator redraws from eligible fields, so the prior-use contrast
-includes the change in offer order. For a different block count, supply
-one flag CSV per block, in order, after `--masks`, or use `--redraw-masks`
-to generate fresh hypothetical flags from each physical seed. Repeating a CSV holds
-the assumed history fixed. Interpret precision conditional on that design.
+[Block 1](../equal_budget/prior_use.csv) and [block 2](decisions/prior_use_block_2.csv)
+use [hypothetical prior use](../equal_budget/enrollment.md#prior-use).
+Redrawing eligible fields also changes offer order. Supply one ordered CSV
+per block after `--masks` or use `--redraw-masks` for new hypothetical
+flags from each physical seed. Repeating a CSV fixes that history.
 
-For comparisons across cases use the block number, inventory ID,
-landscape seed, response seed and replicate ID. Check `sampled_parameters`
-in the run manifest, the inventory hash and public payment in retained
-records. Each named program should keep its own field order and cost
-across cases. The same budget can fund different fields for different
-practices.
+Match block, inventory ID, landscape seed, response seed and replicate ID
+across cases. Check `sampled_parameters` in the manifest plus retained
+inventory hashes and payments. Each program should retain field order
+and cost across cases. Different practices may fund different fields.

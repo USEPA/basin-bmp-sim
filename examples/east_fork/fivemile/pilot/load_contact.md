@@ -8,26 +8,20 @@ alone removes 4 kg/yr. Switching full contact to the larger route removes
 
 ## Controlled Fivemile comparison
 
-Run the [published three-case comparison](../../science/load_contact/readme.md)
-for its original map. For new maps, follow the [two-stage workflow](../../research/workflows.md).
-Run the independent studies first, prepare the ranked inputs from their
-retained masses, run all studies in `ranked.csv`, then collect both sets.
-The [experiment](../../tools/contact.py) selects 12 crop
-units around the median area before sampling sediment loads. Sorting by
-area and then parent ID gives positions 149–160 among 309 candidates. Using
-a compact span of area ranks limits the influence of field size. These are
-hypothetical installations. Field suitability and flow paths are unknown.
+The [published map](../../science/load_contact/readme.md) gives **16.61%
+to 83.39% mass-weighted contact** at 50% mean site contact. For new maps,
+run the [two-stage workflow](../../research/workflows.md). Complete the
+independent studies, prepare ranked inputs from their retained masses,
+run `ranked.csv`, then collect both sets.
 
-Each unit receives one local grassed waterway (CPS 412). The study reuses
-the [single-waterway design and conditional efficiency](readme.md#surface-sediment-and-a-grassed-waterway).
-One quarter of the unit's surface TSS enters the design. The assumed
-efficiency is 40% of contacting sediment, with no placement failures. Load
-rates follow the pilot's stochastic curve with an expected 250 kg/ha/yr.
-All cases use the same saved installations and prices. The collector
-records one row per site in `load_contact/installation.csv` using the
-[installed area prices](../../practices/structural_costs.md).
-Sum these 12 rows once for the inventory cost. The same host can also appear in the single-site
-experiment, so keep the two experiments separate.
+The [experiment](../../tools/contact.py) selects positions 149–160 of 309
+units ranked by area then parent ID before drawing loads. This limits
+size variation. Each hypothetical [waterway](readme.md#surface-sediment-and-a-grassed-waterway)
+receives one quarter of local surface sediment and removes 40% of
+contacting mass without failures. Expected loading is 250 kg/ha/yr.
+Sum the 12 rows of `load_contact/installation.csv` once for the
+[installed cost](../../practices/structural_costs.md). All cases reuse the
+same installations. Keep the overlapping single-site exercise separate.
 
 On each map, assign 12 equally spaced contact fractions from zero to one
 once each. This gives a mean of 0.50 across sites in every case.
@@ -38,13 +32,11 @@ once each. This gives a mean of 0.50 across sites in every case.
 | `high_bypass` | Give the largest design masses the least contact. |
 | `low_bypass` | Give the largest design masses the most contact. |
 
-The first study supplies the annual evaluator's pretreatment masses.
-The next two studies sort those masses with parent ID breaking ties,
-then rerun the same map with site-specific contact rules. The orderings
-bound removal over permutations of these fractions when conditional
-efficiency is constant and positive. They are sensitivity limits.
-The experiment assigns no probability to either limit. One shuffle per
-map can differ substantially from the expectation over all shuffles.
+Sort pretreatment design masses from the independent study by mass then
+parent ID. Rerun the same map with each ranked assignment. With equal,
+positive conditional efficiency these orders bound removal. Neither has
+an assigned probability. One shuffle can differ substantially from the
+mean across all permutations.
 
 ## Reading and replaying the results
 

@@ -1,3 +1,4 @@
+# Apply each removal coefficient only to the mass entering the wetland cell.
 domain: ../../science/wetland/fivemile/domain.gpkg
 parcels: ../../science/wetland/fivemile/parcels.gpkg
 outlets: ../../science/wetland/fivemile/outlets.gpkg

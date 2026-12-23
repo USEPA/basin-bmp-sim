@@ -1,10 +1,10 @@
 # Which results can be compared with the East Fork TMDL?
 
-The [watershed and crop studies](../../studies.md) can compare scenarios
-within each study. Their outputs cannot establish the annual reduction
-required at Ohio EPA's Fivemile Creek–East Fork assessment unit. The
-[livestock studies](../../livestock/readme.md) also lack a verified link
-between nutrient exports and delivery to a monitoring station.
+**None of the 18 study–location pairs establishes TMDL attainment.**
+The [watershed and crop studies](../../studies.md) and [livestock runs](../../livestock/readme.md)
+measure annual exports from selected sources. A comparison with Ohio
+EPA's total maximum daily load (TMDL) also requires matching source
+coverage, time period and delivery to the assessment unit.
 
 - [Trace the contributing area](geography.md). The mapped parcel share
   is 56.26% across the eight contributing units, 46.38% in the local
@@ -15,38 +15,21 @@ between nutrient exports and delivery to a monitoring station.
 
 ## Match a result to its source
 
-Join [endpoints.csv](endpoints.csv) on the output directory name and
-report location, both read as text. The 18 pairs cover seven studies, including the
-three lead comparisons. Location 1 has a different meaning across studies.
-The [decision IDs](../../evidence/decision_register.csv) point to the
-[questions under review](../../evidence/interpretation.md). They do not
-indicate approval of any input.
+Join [endpoints.csv](endpoints.csv) by output directory name and location
+as text. Location `1` varies across the seven studies. [Decision IDs](../../evidence/decision_register.csv)
+identify [review questions](../../evidence/interpretation.md).
 
-Target values are illustrative annual kilograms avoided. A zero means
-no increase relative to the paired baseline. In livestock L2 this
-applies to TN and TP from receiving fields only. Report direct runoff
-and total export separately. Sum the three regional groups or sum
-`direct` and `receivers` to check `total`. The two sums cover the same
-sources. Neither is a delivered load at a stream station.
-For each total nitrogen (TN), total phosphorus (TP) or total suspended
-solids (TSS) target the corresponding report checks whether
-scenario minus baseline is at most the negative of that value. Blank
-cells mean no configured threshold or budget. Read the targets and
-budget in the evaluation and study inputs. In Fivemile, the monitoring
-study tests TN and TP at `all_crops`. The original three-program
-control also requires at least 40,000 kg/yr less TSS. Nutrient management
-meets the nutrient pair in 16/16 evaluations and all three targets in
-0/16. Both use the same full-area loads. The Fivemile cap limits
-enrollment across the program. Reporting seven groups does
-not create seven budgets. In the watershed studies the budget checks
-cost after placement. Neither cost nor an avoided-mass target represents
-a TMDL allocation.
+A target of *x* kg/yr requires `scenario − baseline ≤ −x`. Zero allows
+no increase. Blanks mean no target or budget.
 
-The three nested groups are provisional. For any one monitoring
-evaluation, sum `upper`, `added_middle`, `added_lower` and `other_crops`
-to check `all_crops`. Compare these disjoint terms separately for each
-constituent and quantity. Adding the nested totals would count some
-fields repeatedly. A nearby station key points to a drainage hypothesis.
+| Study | Interpret the result | Avoid double counting |
+|---|---|---|
+| Watershed | Test total cost after placement. | Compare each plan with its own baseline. |
+| Fivemile | One enrollment cap covers seven groups. Nutrient management met TN and TP at `all_crops` in 16/16 evaluations. The original control also requires 40,000 kg/yr less TSS, giving 0/16 on the same loads. | Sum `upper`, `added_middle`, `added_lower` and `other_crops` to check `all_crops`. The cumulative groups overlap. |
+| Livestock L2 | The zero TN and TP targets apply only to receiving fields. | Verify `total` by summing either the three regions or `direct` and `receivers`. |
+
+Station assignments remain provisional. No illustrative threshold or
+budget represents an allocation.
 
 ## Read the final allocation
 
@@ -106,10 +89,8 @@ document prior model use at the three USGS gages. See [sample comparisons
 and period checks](monitoring.md) for source tables and handling of
 potential overlap.
 
-No independent stream site-period has been established. Before fitting, record
-station, datum, drainage, start and end dates, method, quality flags,
-storm coverage, paired discharge, and use in prior model development.
-Reserve whole independent sites or periods in advance. Keep reused
-observations for consistency checks. Retain the six paired dates and
-censoring flags in the [2012 survey](../../data/monitoring/chemistry_2012.csv).
-Those concentrations alone cannot establish an annual mass.
+No independent station period is confirmed. Before fitting, reserve sites
+or periods and document the station, datum, drainage, dates, methods,
+quality flags, storm coverage, paired discharge and prior use. Preserve
+the six [2012 pairs](../../data/monitoring/chemistry_2012.csv) and censoring
+flags for consistency checks only.

@@ -1,3 +1,4 @@
+# These locations sum annual crop exports. Lower is part of all_crops. Never add the two totals.
 schema_version: 1
 factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
 evaluation_base_seed: 12701

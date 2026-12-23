@@ -1,3 +1,5 @@
+# L3 raises collection from 50% to 75%. Compare each strategy with its L2 counterpart
+# to separate the added manure reaching fields from the effect of storage alone.
 schema_version: 1
 evaluation: ../data/livestock/evaluation_recovery.yaml
 strategies:

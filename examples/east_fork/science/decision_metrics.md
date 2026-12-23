@@ -1,10 +1,11 @@
 # How often does a program meet its target?
 
-Use the [four decision studies](readme.md) to measure target attainment
-and compare reductions between practices. Keep each budget study in a
-directory named for its scientific case, for example
-`outputs/budget/stochastic`. Run this short version from the repository
-root after installation.
+In these [four studies](readme.md), **joint** in `block_metrics.csv` means meeting one
+pollutant target and the public cap in the same annual evaluation.
+The illustrative crop-source targets are 2,000 kg total nitrogen (TN),
+100 kg total phosphorus (TP) or 40,000 kg suspended solids avoided per year.
+
+From the repository root, save each budget study under its case name.
 
 ```bash
 basin-bmp-run examples/east_fork/science/decisions/study_stochastic.yaml outputs/budget/stochastic
@@ -27,11 +28,10 @@ cannot re-enroll fields. Use a fresh output directory each time.
 
 ## Check both nutrient targets
 
-The [EF-10 studies](../fivemile/attainment/readme.md) use the installed commands to
-compare three payment rates for nutrient management under each offer rule.
-Keep the existing per-evaluation target and cost summaries here. EF-10
-also tests TN and TP together after averaging transient outcomes for
-each fixed plan, map and response profile.
+To test TN **and** TP together, use [EF-10](../fivemile/attainment/readme.md).
+It compares three nutrient management payments per offer rule. It checks
+both individual outcomes and means over repeats of each plan, map and
+response profile.
 
 ## Read the decision tables
 
@@ -51,40 +51,24 @@ total leaves the shares undefined. The 24-program analysis includes
 each observation through `evaluations.csv` using the block, inventory,
 parameter set, replicate, pollutant and run manifest hash.
 
-In the CSVs, avoided mass equals baseline minus scenario. For paired rows,
-**positive favors the left practice**. The native JSON and parent study
-report define change as scenario minus baseline. Their change contrasts
-therefore have the opposite sign. The MCSE is identical in either direction.
-
-For example, compare `uniform_budget_329` with `uniform_budget_590` for
-TP. An estimate of −5 kg/yr in the paired CSV would mean 590 avoided
-5 kg/yr more than 329 on average. Inspect both block differences in the
-JSON before interpreting the sign. The two default blocks give one degree
-of freedom for precision. The example cannot settle a close ranking.
+For `estimates.csv`, avoided mass equals baseline minus scenario.
+**Positive favors the left practice.** A TP difference of −5 kg/yr
+for 329 minus 590 means nutrient management (590) avoided 5 kg/yr
+more than no-till (329). Native JSON and parent reports use change
+(scenario minus baseline), reversing this sign while preserving MCSE.
+Inspect both block differences. Two blocks give only one degree of freedom.
 
 ## What enters each statistic
 
-- The retained study manifests, annual records and physical inventories
-  supply the inputs. The reader verifies the original IDs, common
-  scientific draws and unchanged treatment within a program across cases.
-- Target fractions use each study's inclusive annual thresholds. The
-  joint fraction counts outcomes meeting both that pollutant's target
-  and the public cap. Matched acreage has no public cap, so affordability
-  and joint fractions are blank.
-- The mean payment counts each inventory once. It appears on each
-  pollutant row. Funding three pollutants does not triple that cost.
-- Each block contains both original inventory IDs. For the enrollment
-  extension, the framework's streaming summary consumes each inventory
-  with all its observations. This retains between-inventory variation.
-  Averaging two single-inventory variance reports would lose that term.
-  The eight crossed components sum to population variance on that block's
-  grid, in squared kg/yr.
+- The reader verifies original IDs, shared draws and fixed treatment across
+  cases using saved records, manifests and inventories. No model rerun occurs.
+- Thresholds include equality. Matched acreage has no public cap, so
+  affordability and joint fractions are blank. Count each inventory's
+  payment once even though it appears for each pollutant.
+- Pool both inventories before partitioning variance. Averaging separate
+  reports would lose between-inventory variation. The eight components
+  sum to each block's population variance in squared kg/yr.
 - The [replication analysis](../../../docs/independent_replications.md)
-  takes one whole-block mean per strategy. For paired programs it first
-  subtracts within each block, then computes the MCSE across independent
-  blocks. A single block leaves MCSE blank. Repeated maps, responses,
-  prices and pollutants do not increase the independent count.
-
-The summaries are read-only. They use the packaged statistical reports and
-aggregators without rerunning the annual model. They do not infer costs
-per kilogram or assign probabilities to the four scientific cases.
+  estimates MCSE across independent block means or paired block differences.
+  One block leaves MCSE blank. Additional maps, responses, prices and
+  pollutants add no independent blocks.

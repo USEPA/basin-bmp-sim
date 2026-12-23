@@ -1,8 +1,8 @@
 # Reproduce and verify the East Fork experiments
 
-Start from the repository root. Use a fresh environment and a new output
-directory for each run. Keep the checkout for the data and optional preparation and analysis tools.
-To check the installed package, clear any existing `PYTHONPATH` setting.
+To verify the installed package, start from the repository root, clear
+any existing `PYTHONPATH` and create a clean environment. Keep the
+checkout for data and analysis tools.
 
 ```bash
 python -m venv .venv
@@ -18,12 +18,10 @@ python -c "import basin_bmp_sim as b; print(b.__file__)"
 python -m pytest -o pythonpath= -q examples/east_fork/tests scripts/test_documentation.py scripts/test_water_quality_integration.py
 ```
 
-The printed path should be under the environment's `site-packages`.
-Clearing pytest's project path override keeps the tests on that installation.
-The tests include real studies with reduced designs and small fixtures.
-Run the four [original controls](../readme.md#four-original-controls) separately.
-For each study, pass its YAML to `basin-bmp-run` and its output directory to
-`basin-bmp-report`. For example, the first control has six annual evaluations.
+Check that the printed path is under the environment's `site-packages`.
+The pytest override keeps the tests on that installation. The tests use
+small fixtures and reduced studies. To check one of the [original controls](../readme.md#four-original-controls)
+directly, run its six evaluations in a fresh output folder.
 
 ```bash
 basin-bmp-run examples/east_fork/statistical/deterministic/study.yaml outputs/control
@@ -31,20 +29,16 @@ basin-bmp-report outputs/control
 python -m examples.east_fork.tools.verify outputs/control > outputs/control_runs.csv
 ```
 
-The other three controls have 3,000, 3 and 12 evaluations, respectively.
-The [36-evaluation preview](../watershed/readme.md)
-checks execution on a smaller grid. Keep all four controls separate from
-the crop-only pilot. The original controls cover 38.03% of the watershed.
+The [36-evaluation preview](../watershed/readme.md) checks the larger
+statistical design on a short grid. Both cover the same 38.03% of East Fork.
 
 ## What each step does
 
-The [experiment matrix](../evidence/experiment_matrix.csv) links each
-question to its inputs, outputs and [assumptions](../evidence/decision_register.csv).
-The annual model supplies baseline and scenario exports and their signed
-change. The [optional tools](workflows.md) prepare ordinary study files
-and summarize verified records. Use the installed commands for every
-annual run and standard report. See the [catalog](../studies.csv) for evaluation counts, retention levels
-and report flags. Use the [batch example](readme.md#run-a-group) when running controls.
+The [experiment matrix](../evidence/experiment_matrix.csv) links questions
+to [assumptions](../evidence/decision_register.csv). Use the [catalog](../studies.csv)
+for report flags and the [batch example](readme.md#run-a-group) to run a group.
+The installed model computes annual exports. The [optional tools](workflows.md)
+prepare inputs or check results.
 
 | Experiment and commands | Preparation and checks outside the annual model |
 |---|---|
@@ -60,10 +54,10 @@ and report flags. Use the [batch example](readme.md#run-a-group) when running co
 
 ## Trace an annual result
 
-For fresh generation, run the [budget study](../equal_budget/readme.md)
-directly. For a saved-inventory check, run this smaller pilot. It preserves
-all 309 units and 24 programs, with two inventories per program and two load
-maps. One response profile and one replicate suffice for a replay check.
+To verify saved inventories, run the reduced pilot below. It retains 309
+crop units and 24 programs with two inventories each, two maps, one
+response profile and one repeat. For new enrollment, run the
+[budget study](../equal_budget/readme.md).
 
 ```bash
 set -e
@@ -78,27 +72,11 @@ basin-bmp-report outputs/fixed_again
 python -m examples.east_fork.tools.verify outputs/fixed_again > outputs/repeated_runs.csv
 ```
 
-For the equivalent PowerShell loop, see the [pilot workflow](workflows.md).
-The eight main cases in this reduced replay yield 2,160 pollutant rows,
-including 144 fixed-case values. Diagnostic replays supply no new independent
-draws.
+See the [pilot workflow](workflows.md#prepare-and-audit-the-fivemile-pilot)
+for PowerShell. The eight main cases give 2,160 pollutant rows, including
+144 fixed-case values. Diagnostic replays add no independent draws.
 
-1. The read-only review checks study and run manifests, configuration
-   snapshots, databases and summaries through the installed readers. It
-   lists one row per strategy run and counts replication children once.
-   Write its CSV outside the completed study.
-2. For a pilot, `--replay-plans` also checks the saved sources against the
-   fixed study. It regenerates all 48 plans for this design from the exact
-   `generation/<id>.yaml` settings and compares each complete inventory.
-   The shared strategy describes the domain. The count or eligibility can
-   differ by draw.
-3. Select a row of `outputs/pilot/evaluations.csv`. Match the case and
-   `run_manifest_sha256` to the index. The strategy name combines rule,
-   limit and practice code. In that run, select the inventory, parameter
-   set, replicate, pollutant and outlet 1. The inventory hash identifies
-   the physical record. Avoided kg/yr equals baseline minus scenario.
-4. Compare the fixed case and the direct rerun on these same keys, field
-   IDs, payments and model values. Output paths and execution metadata
-   can change on a rerun. Summary-only controls retain aggregates.
-   Choose [detailed retention](../docs/watershed_reference.md#choose-saved-detail-before-a-larger-run)
-   before running if individual records are needed.
+1. Check `pilot_runs.csv`. The verifier checks manifests, snapshots, databases and summaries, then indexes each strategy run once. Keep the CSV outside the study directory.
+2. With `--replay-plans`, the verifier rebuilds all 48 plans from `generation/<id>.yaml` and checks each full inventory. Field counts and eligibility can vary by draw.
+3. Pick a fixed-case row in `outputs/pilot/evaluations.csv`. Match `run_manifest_sha256` to the index. Within that run match inventory, parameter set, repeat, pollutant and outlet 1. Avoided kg/yr equals baseline minus scenario.
+4. Use `repeated_runs.csv` to find the rerun. Compare field IDs, payments and model values on those same keys. Output paths and metadata may differ. Choose [detailed retention](../docs/watershed_reference.md#choose-saved-detail-before-a-larger-run) before running if individual records are needed.

@@ -1,4 +1,4 @@
-# Compare TP reductions under uniform offers. See deep.md for paired interpretation.
+# Include the assumed deep phosphorus response. Pair with study_deep_bound.yaml to see whether the ranking changes.
 schema_version: 1
 evaluation: evaluation_decisions.yaml
 strategies:

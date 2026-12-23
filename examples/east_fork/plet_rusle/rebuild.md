@@ -1,19 +1,33 @@
 # East Fork PLET inputs
 
+Use this check to trace watershed parameters back to workbook tables.
+It verifies input reconstruction. Local observations would be needed to
+assess prediction accuracy.
+
 ## Rebuild and check the distributed packages
 
-After [installation](../../../readme.md#install), run these commands from the repository root with a new output directory.
+Run after [installation](../../../readme.md#install) from the repository
+root with a fresh output directory.
 
 ```bash
 python -m utils.rebuild_east_fork_plet outputs/rebuilt_plet
 python -m pytest scripts/test_water_quality_integration.py -k effective_inputs
 ```
 
-The first command writes `deterministic/huc_parameters.gpkg`, `stochastic/huc_parameters.gpkg` and `rainfall_reconstruction.csv` under the chosen directory. The second rebuilds in temporary storage and compares the actual distributed parameter tables and effective parcel chemistry. Compare scientific rows because GeoPackage creation timestamps can vary.
+The [offline rebuild](../../../utils/rebuild_east_fork_plet.py) reads HUC
+polygons and the [workbook](reference/EastFork_plet_inputs.xlsx) (SHA-256
+`8ae5ebb0069f3eff95f332215f96c51eb5d4b7149a162b3674ba888097b69fba`).
+It writes `rainfall_reconstruction.csv` plus `huc_parameters.gpkg` under
+`deterministic/` and `stochastic/`. Pytest rebuilds in temporary storage and
+compares parameter rows and effective parcel chemistry. File timestamps
+can vary.
 
-The [offline rebuild](../../../utils/rebuild_east_fork_plet.py) reads the retained HUC polygons and [East Fork workbook](reference/EastFork_plet_inputs.xlsx) (SHA-256 `8ae5ebb0069f3eff95f332215f96c51eb5d4b7149a162b3674ba888097b69fba`). It extracts the climate, soil group, erosion, soil nutrient and water chemistry tables afresh. The deterministic tables supply the centers for the stochastic sensitivity ranges. The HUC-specific urban category inputs remain fixed.
-
-The original parcel and domain packages supply the landscape, assignments, class lookups, eligibility and local overrides. The rebuild leaves those files intact. HUC values take priority over generic parcel defaults. A conflicting parcel-specific concentration row triggers review. Of 2,563 parcels, 143 have less than 75% of their area inside their assigned HUC. Each inherits one HUC's forcing without spatial blending. This overlap statistic measures HUC membership only.
+The stochastic ranges use deterministic climate, soil, erosion and
+chemistry values as their centers. Urban categories stay fixed. The original parcel and domain
+files keep their assignments, eligibility and overrides. HUC values
+override generic defaults. Conflicting parcel-specific concentrations
+require review. Each parcel inherits one HUC's inputs, even the 143 of
+2,563 parcels with less than 75% inside their assigned HUC.
 
 ## Effective chemistry
 
@@ -26,9 +40,17 @@ Entries are TN / TP in mg/L. The new pairs give both deterministic inputs and st
 | Forest | 28 | 0.11 / 0.009 | 2.42 / 0.21 | 0.11 / 0.009 |
 | Urban | 24 | 1.50 / 0.063 | Nine category calculations | 1.50 / 0.063 |
 
-Table 7 supplies the nonurban runoff concentrations and Table 7a supplies groundwater. All 18 HUCs report zero manure months on cropland and pasture. The watershed controls add no explicit animal sources. The [livestock studies](../livestock/readme.md) use a separate accounting boundary. The 2,539 nonurban parcels use RUSLE for sediment production. Their zero surface TSS concentration placeholders do not suppress RUSLE. No parcel uses the workbook's undefined `user_defined` curve numbers.
-
-All 24 urban parcels use soil group B. Their nine categories per HUC combine the workbook land-use shares, curve numbers, impervious fractions and event mean concentrations. Runoff is calculated separately in each category. Groundwater uses the pervious fraction of 0.4565. The urban calculation excludes the generic RUSLE fallback. This changes deterministic urban background TSS from 9,273,677.49 to 86,126.73 kg/yr at unit delivery. The [integration checks](../../../scripts/test_water_quality_integration.py) independently compute the category loads.
+- **Nonurban.** Table 7 supplies runoff and 7a groundwater concentrations.
+  All 18 HUCs report zero manure months on crops and pasture. [Livestock](../livestock/readme.md)
+  is separate. RUSLE supplies sediment on 2,539 parcels despite zero
+  surface TSS placeholders. No parcel uses undefined `user_defined` curve numbers.
+- **Urban.** All 24 parcels use soil group B. Calculate runoff separately
+  for nine categories per HUC using workbook shares, curve numbers,
+  impervious fractions and event mean concentrations. Groundwater uses
+  a pervious area fraction of 0.4565. Replacing generic RUSLE reduces urban
+  TSS at unit delivery from 9,273,677.49 to 86,126.73 kg/yr. The
+  [integration checks](../../../scripts/test_water_quality_integration.py)
+  reconstruct these loads.
 
 ## Rainfall review
 

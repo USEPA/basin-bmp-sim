@@ -1,16 +1,16 @@
 # How much pollution can $87,990 prevent in Fivemile Creek?
 
-Start with the [four programs and the map](../monitoring/readme.md). The
-first three compare no-till (329), cover crops (340) and nutrient management
-(590) across 309 modeled crop units. The fourth restricts cover crop offers
-to the provisional lower monitoring group. Each program has its own
-$87,990 public payment cap. The modeled outcome is annual export from
-cropland, with unit delivery.
+Start with the [monitoring comparison](../monitoring/readme.md). No-till
+(329), cover crops (340) and nutrient management (590) share a random
+offer order across 309 crop units. A fourth program limits cover crops
+to 75 units. Each has its own $87,990 public payment cap and stops before
+the first unaffordable whole field. [Payments per acre](../equal_budget/payments.csv)
+therefore affect both area and annual pollution avoided.
 
-The first three programs share uniform offer orders within each draw.
-Enrollment stops before the first unaffordable whole field.
-[Per-acre payments](../equal_budget/payments.csv) determine the land treated.
-A lower payment can reach more land even when its benefit per hectare is lower.
+At the reference rates, nutrient management avoided 384 kg of phosphorus
+per year on average, compared with 352 kg for no-till. These are modeled
+crop exports with no transport losses. The ranking depends on how much
+deep phosphorus each practice can affect.
 
 ## Choose a follow-up
 
@@ -25,15 +25,15 @@ A lower payment can reach more land even when its benefit per hectare is lower.
 
 ## Reproduce the single-outlet control
 
-Use [study.yaml](study.yaml) only for a regression or a saved empirical
-comparison at location `1`. For the three unrestricted programs its
-48 evaluations already appear at `all_crops` in the monitoring run.
-The [equivalence test](../tests/test_delivery.py) matches inventory hashes,
-seeds, all three baseline masses, scenarios and changes. The two reports
-have **different target definitions**. The [control](../equal_budget/evaluation.yaml)
-requires 2,000 kg TN, 100 kg TP **and** 40,000 kg suspended solids avoided
-annually. Monitoring requires the two nutrients and reports solids separately.
-Use fresh output directories from the repository root.
+The three unrestricted programs already supply all 48 control evaluations
+at `all_crops`. Run [study.yaml](study.yaml) from the repository root
+only to reproduce location `1` or verify the [match](../tests/test_delivery.py)
+in inventories, seeds, baselines and outcomes.
+
+**The reports count success differently.** Monitoring requires annual
+reductions of 2,000 kg nitrogen and 100 kg phosphorus. The
+[control](../equal_budget/evaluation.yaml) also requires 40,000 kg less
+suspended solids. Use a fresh destination.
 
 ```bash
 basin-bmp-run examples/east_fork/fivemile/study.yaml outputs/east_fork/fivemile

@@ -1,30 +1,20 @@
 # What can the East Fork results support?
 
-**Use the Fivemile pilot to ask what would change a BMP ranking.** It
-estimates the difference in long-term annual mass leaving the selected
-crop area under specified assumptions. Reproducing the calculation can
-explain a ranking. Recommending a practice for a particular farm or
-predicting a change at a monitoring station requires further evidence.
+The [Fivemile pilot](../fivemile/pilot/readme.md) tests whether changing
+loads, treatment or enrollment could reverse a practice ranking. With unit
+delivery, the result measures annual mass leaving 309 crop units. A farm
+recommendation or station prediction needs independent evidence.
 
-The [decision register](decision_register.csv) records each
-decision, its alternatives and a review test. The [source guide](source_guide.csv)
-gives editions, page numbers and limits of transfer. D29, D30 and D31
-are study design choices. D01 through D28 remain under review.
-No independent review is recorded for any of the 31 entries.
-The checks below include supporting experiments from the linked guides.
-Some cover the full East Fork controls or a smaller selection of hosts.
-Keep their areas and results separate from the 309 Fivemile units.
+Use the [decision register](decision_register.csv) to find alternatives
+and checks, and the [source guide](source_guide.csv) for citations. D01–D28
+remain under review. D29–D31 are design choices. No independent review
+is recorded.
 
-The [Fivemile pilot](../fivemile/pilot/readme.md) uses the packaged
-statistical annual model with unit delivery. Three reference studies
-compare the same plans under uniform rates, persistent field rates and
-those same field rates with uncertain practice effects and failures.
-Five additional studies isolate pathway and spatial uncertainty.
-The [susceptibility study](../fivemile/pilot/readme.md#nutrient-management-and-shallow-phosphorus)
-and [waterway studies](../science/waterway/readme.md) distinguish the mass
-that can respond to a practice from the mass that reaches it.
-The [whole-host comparison](../science/transport/readme.md) uses separate
-land and inputs to compare the statistical and PLET/RUSLE models.
+Three pilot references vary field loads and treatment. Five more isolate
+pathways and spatial uncertainty. [Susceptibility](../fivemile/pilot/readme.md#nutrient-management-and-shallow-phosphorus)
+limits the mass that can respond. [Waterway contact](../science/waterway/readme.md)
+limits what reaches treatment. The [PLET/RUSLE comparison](../science/transport/readme.md)
+uses different land and inputs.
 
 ## What is being compared?
 
@@ -42,17 +32,11 @@ land and inputs to compare the statistical and PLET/RUSLE models.
 
 ## What determines the mass that can change?
 
-An outside contribution cancels in a paired difference if its **delivered**
-mass is unchanged and the contributions add. If a wetland intercepts that
-load or altered flow changes retention, recalculate both sides. Within a
-treated field, the starting load sets the mass available for removal.
-
-The [connected wetland example](../science/wetland/readme.md) checks D11, D15 and D16
-together. It holds one design and six modeled links fixed while
-changing contact. The wetland's effect is zero above the host. Only
-the assumed delivered portion of removal reaches the lower point.
-The example separates the general evidence for bypass and nested
-measurements from the illustrative coefficients used for testing.
+Unchanged, additive outside loads cancel from paired mass differences.
+If treatment intercepts outside loads or changes retention, recalculate
+both sides. The [wetland example](../science/wetland/readme.md) varies
+contact while holding design and six links fixed. Removal is zero upstream.
+Only the assumed delivered fraction of removal reaches the lower point.
 
 | Decision | Study assumptions | What still needs evidence |
 |---|---|---|
@@ -85,15 +69,13 @@ measurements from the illustrative coefficients used for testing.
 
 ## D28 · Reproducibility and release review
 
-1. **Check the calculation.** Preserve the [control file hashes](baseline_files.csv),
-   [supplementary input hashes](supplementary_inputs.csv), seeds and run
-   settings. Rebuild offline and compare inventories, prices, baseline and
-   treated masses, and paired results. Use the
-   [revision checks](../research/verification.md) when a control changes.
-2. **Check the evidence.** Reconcile the exported results with the saved
-   framework evaluations. An independent PLET run with matching inputs and
-   a separate comparison against observations remain open. Keep the
-   distinction between these two checks in any summary.
+1. **Reproduce the calculation.** Save [control](baseline_files.csv) and
+   [supplementary hashes](supplementary_inputs.csv), seeds and settings.
+   [Rerun offline](../research/verification.md). Match fields, costs,
+   baseline and treated masses, and paired differences.
+2. **Check the evidence.** Reconcile reports with saved evaluations.
+   A matched independent PLET run would check implementation.
+   Observations would test predictive performance. Both remain open.
 3. **Check attribution and permissions.** The [land metadata](../landscape/source.json)
    identifies the USGS Annual NLCD service and the USDA NASS Cropland Data
    Layer extracts from [Colin Hill's mirror](https://source.coop/chill/usda-cropland-data-layer/README.md)

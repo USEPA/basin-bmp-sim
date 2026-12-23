@@ -1,11 +1,10 @@
 # What changes between the two Fivemile crossings?
 
-The six summer 2012 samples show **higher total phosphorus at the lower
-crossing on all six dates**. The median paired increase was 0.0945 mg/L.
-The sum of reported nitrogen components fell on four dates and rose on one.
-The sixth direction is uncertain because of a reporting limit. Neither
-pattern measures BMP performance. These sites integrate several sources,
-and the samples lack paired discharge and a travel-time adjustment.
+In summer 2012, total phosphorus was **higher at the lower Fivemile
+crossing on all six dates** (median increase 0.0945 mg/L). The nitrogen
+sum fell on four dates and rose on one. A reporting limit obscures
+the direction on the sixth. Multiple sources, unpaired flows and unknown travel
+times prevent attributing these differences to BMPs.
 
 ## Check the site before comparing concentrations
 
@@ -64,16 +63,12 @@ between the crossings.
 
 ## Do similar headwaters have the same concentrations?
 
-[Three headwaters](headwaters.csv) meet a separate selection rule.
-Include FVM and the two locations that Appendix A marks as having similar
-soils, slopes and management. The three have the same rounded land-cover
-shares, including 85% row crops. Median TP ranges from 410 to 603 µg/L,
-and median TN from 1,375 to 1,465 µg/L. FVM has the highest median of
-each. Appendix A reports concentrations without a harmonized site-period
-or per-site sample count in the table. SRE and SRW are both on Sterling
-Run. They cannot be assumed independent. Keep the 25th percentiles and
-medians as context, separate from the six-date survey and from annual
-mass per hectare. They do not identify the correlation of parcel loads.
+Appendix A identifies [three headwaters](headwaters.csv) with similar
+soils, slopes and management. All report 85% row crops.
+Median TP spans 410–603 µg/L and TN 1,375–1,465 µg/L. FVM leads both.
+The table omits matching periods and sample counts. SRE and SRW share
+Sterling Run. Keep these concentration summaries separate from the
+six-date survey. They cannot establish annual loads or parcel correlations.
 
 ## Check for prior use
 

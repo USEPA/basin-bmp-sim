@@ -1,18 +1,15 @@
 # Optional East Fork workflows
 
-The [three applications](../studies.md), [optional studies](../studies.csv)
-and [empirical checks](../empirical/readme.md) use the installed framework.
-Use these tools only for new designs, independent checks or
-comparisons that span multiple studies. Work at the repository root after
-installation. The commands write inputs or inspect verified results.
-Use `basin-bmp-run` for each simulation and `basin-bmp-report` for standard
-study analysis.
+The [three applications](../studies.md) and [other published studies](../studies.csv)
+run directly. Use this page to build new inputs or compare studies.
+For alternative parameter values, see the [empirical checks](../empirical/readme.md).
 
 ## Run a prepared list
 
-For a case builder, set the folder below to the directory containing its
-`studies.csv`. The second waterway stage uses `ranked.csv` instead.
-For payment experiments use the separate tab-delimited workflow below.
+From the repository root, prepare a fresh folder with the relevant
+command below. Set `$root` to that folder. Each row in its `studies.csv`
+gives paths relative to the folder. For ranked waterways, substitute
+`ranked.csv` at the second stage. Prices use a [different list](#reprice-treatments-and-enroll-new-plans).
 
 ```powershell
 $root = "outputs/balance"
@@ -22,21 +19,15 @@ Import-Csv "$root/studies.csv" | ForEach-Object {
 }
 ```
 
-Do not move or edit inputs between stages. Prepare in a fresh directory,
-keep the original study and run manifests and use the same checkout for
-collection. Add `--collect` to the case command after execution.
-For [detailed watershed controls](verification.md), request the same
-subset for preparation and collection. The [evidence guide](../evidence/readme.md)
-records assumptions and local data gaps.
+After all rows finish, repeat the preparation command with `--collect`.
+Keep the checkout, inputs and manifests in place. For the [watershed controls](verification.md)
+select the same subset both times. See the [evidence guide](../evidence/readme.md)
+for local data gaps.
 
 ## Sources, matched inventories and delivery
 
-All paths below assume the repository root. Use a fresh directory for each comparison.
-Prepare only the groups needed, then run each row in that group's `studies.csv` with
-`basin-bmp-run`. Both columns are relative to the directory containing the list.
-Once every study is complete, repeat the preparation command with `--collect`.
-Keep the prepared inputs in their run locations until collection. The reader checks
-the completed manifest and the framework's current plan before using those inputs.
+Choose one group. The collector checks completed runs against the
+prepared study plan.
 
 ```bash
 python -m examples.east_fork.tools.cases balance outputs/balance
@@ -60,31 +51,31 @@ python -m examples.east_fork.tools.cases balance outputs/balance --collect
 | `matched` | Six studies share three saved ensembles with identical host order. The default 24 draws give 432 annual evaluations. Choose `--pairs 1` for the one-draw design or `--replay PATH/TO/inventories.json` for the original plans and booked prices. Run and collect on the same checkout. The prepared evaluations reference that checkout. |
 | `transport` | Ten whole-host and 24 single-pollutant crop studies. The 480 entries in `host_impacts.csv` must reconcile to 48 outlet reductions in `evaluator.csv`. See `tile_comparison.csv` and `harsha.csv` for mixed drainage and bypass. PLET crop values are area allocations of whole-host results. See the [delivery guide](../delivery.md) for the area and tillage checks in `ef4_area.csv`. |
 
-For the three watershed source cases, follow the [source study list](../science/sources/readme.md).
-Independent water, nutrient, rainfall and HUC calculations are tested with
-`python -m pytest examples/east_fork/tests/test_sources.py`. To retain those temporary
-tables for inspection, provide pytest with a **new, unused** `--basetemp` directory
-and inspect its `annual*/sources/` subdirectory. The control still represents 2,563
-parcels over 38.03% of the watershed. Run the [livestock studies](../livestock/readme.md)
-separately to examine manure handling, treatment coverage and grazing.
+For background loads, run the [source studies](../science/sources/readme.md).
+Check rainfall, water, nutrients and subwatershed inputs with
+`python -m pytest examples/east_fork/tests/test_sources.py`. To inspect
+`annual*/sources/`, supply a **new, unused** `--basetemp` folder.
 
-For the four original model substitutions run each `examples/east_fork/science/transport/study_CASE.yaml`
-under a common output directory with subdirectory `CASE`. Pass that directory as a
-`pathlib.Path` to `examples.east_fork.tools.delivery.read_model_comparison` for ranked
-signed differences. Positive avoided mass equals the negative of framework change.
-
-The [wetland screen](../science/wetland/readme.md) explains the signed removal and pool area checks in `cell_screen.csv`.
+Use the [four model substitutions](../science/transport/readme.md) for
+practice rankings on fixed fields. See the [wetland screen](../science/wetland/readme.md)
+for signed removal and pool area in `cell_screen.csv`. [Livestock](../livestock/readme.md)
+has separate sources and receiving land.
 
 ## Prepare and audit the Fivemile pilot
 
-The nine published load controls use a subset of programs and 69 annual evaluations. To reproduce the complete pilot, start in the repository root. Each command below prepares a separate set of plans and ordinary studies.
+Choose the first command for the full pilot or the second for a shorter
+replay. The [nine controls](../science/controls/readme.md) provide a
+69-evaluation alternative.
 
 ```bash
 python -m examples.east_fork.tools.cases pilot outputs/pilot901
 python -m examples.east_fork.tools.cases pilot outputs/pilot12701 --seed 12701 --inventories 2 --landscapes 2 --parameters 1 --replicates 1
 ```
 
-The first command uses eight inventories, four load maps, two response profiles and two implementation replicates. The second preserves all 309 units and 24 programs on a shorter grid. Run every row of the chosen `studies.csv` with both paths relative to its parent directory. For example, in PowerShell, use the shorter grid.
+The full pilot uses eight inventories per program, four maps, two response
+profiles and two implementation repeats. The shorter grid retains all 309
+units and 24 programs. To run and check the shorter version in PowerShell,
+use the following commands.
 
 ```powershell
 $root = "outputs/pilot12701"
@@ -96,7 +87,12 @@ python -m examples.east_fork.tools.cases pilot $root --collect
 python -m examples.east_fork.tools.verify $root --replay-plans > outputs/pilot_runs.csv
 ```
 
-The eight main cases share saved physical plans. Two susceptibility studies and five diagnostic replays check the same plans and maps. Run waterway and ranked-contact experiments separately. The shorter pilot produces 48 plans, 144 fixed-case pollutant rows and 2,160 rows across all eight main cases in `evaluations.csv`. The additional replays supply no extra independent draws. Match `run_manifest_sha256`, `inventory_sha256`, inventory ID, parameter set, replicate, pollutant and outlet 1 to the detailed records. Avoided kg/yr equals baseline minus scenario. Use `paired.csv` for signed differences, ties and reversals. Inspect `tn_threshold.csv` for zero-mass flags and `susceptibility.csv` for unaffected shallow phosphorus.
+The eight main cases reuse the same plans. Two susceptibility studies
+and five diagnostic replays check those plans without adding independent
+draws. The shorter pilot has 48 plans and 2,160 main pollutant rows in
+`evaluations.csv`, including 144 fixed-case rows. [Trace a row](reproduction.md#trace-an-annual-result)
+back to its run. Check `paired.csv` for ties and reversals, `tn_threshold.csv`
+for zero mass and `susceptibility.csv` for unaffected shallow phosphorus.
 
 ## Change enrollment without editing the published studies
 
@@ -105,29 +101,26 @@ python -m examples.east_fork.tools.enrollment outputs/custom --area-acres 1000
 python -m examples.east_fork.tools.enrollment outputs/blocks --blocks
 ```
 
-The first command creates the budget study and two studies with
-inventory-specific counts and masks. Supply `--source` with an edited copy
-of `equal_budget` to change the base seed or weights. The second command
-uses the [four decision studies](../science/readme.md#four-paired-decision-cases)
-and their common replication schedule to prepare 16 enrollment studies.
-Run each row of `outputs/blocks/studies.csv` using the [batch instructions](#run-a-prepared-list)
+The first command prepares one budget study and two matched-area and
+prior-use studies. Use `--source` with a copy of `equal_budget` to change
+seeds or weights. The second prepares 16 studies aligned with the
+[four decision cases](../science/readme.md#four-paired-decision-cases).
+[Run the list](#run-a-prepared-list) in `outputs/blocks/studies.csv`
 before comparing all 24 programs.
 
-For an exact replay, retain the published masks. For new physical roots,
-add `--redraw-masks` to sample fresh prior-use flags from the six-county
-proxies for each block and inventory. With `--blocks` you can also pass
-`--masks` followed by one CSV per block, in order. The generator determines
-whole-field order before applying a matched count. Prior-use programs
-redraw from eligible fields under the payment cap.
+Keep published prior-use flags for exact replay. For new seeds, use
+`--redraw-masks` to draw flags from six-county proxies for each block and
+inventory, or supply `--blocks --masks` with one CSV per block in order.
+The matched count depends on field order. Prior-use programs draw
+eligible fields under the payment cap.
 
 ## Compare paired programs
 
-Use separate completed studies for each payment schedule. The four budget
-outputs go in `outputs/budget/{stochastic,combined,clustered,susceptible}`.
-The 24-program comparison also needs the 16 enrollment runs.
-For example, `outputs/blocks/runs/block_1/stochastic_1` contains the first
-inventory in block 1 for the stochastic case. Keep the same directory
-structure for each block, case and inventory ID.
+For each payment schedule, put the [four budget runs](../science/readme.md)
+under `outputs/budget` in folders named `stochastic`, `combined`, `clustered`
+and `susceptible`. The first command reads the last case alone. The second
+also needs the 16 enrollment runs in their prepared folders, such as
+`outputs/blocks/runs/block_1/stochastic_1`.
 
 ```bash
 python -m examples.east_fork.tools.decisions outputs/one --budget outputs/budget --cases susceptible
@@ -149,7 +142,11 @@ independent blocks. Omitting one response profile is a sensitivity check.
 
 ## Crop treatments and flow paths
 
-The reference [waterway](../science/waterway/readme.md), [load and contact](../science/load_contact/readme.md) and [wetland](../science/wetland/readme.md) studies run directly. For new maps or for the [ten cropped fields](../practices/readme.md), use the commands below from the repository root. In each output directory, run every study in the indicated CSV with `basin-bmp-run` before the next step. Paths in each list are relative to its directory.
+For the published cases, go directly to [waterways](../science/waterway/readme.md),
+[load and contact](../science/load_contact/readme.md) or [wetlands](../science/wetland/readme.md).
+For new maps or [ten cropped fields](../practices/readme.md), choose one
+sequence below. At each comment, [run the named list](#run-a-prepared-list)
+before continuing.
 
 ```bash
 python -m examples.east_fork.tools.cases practices outputs/crop
@@ -167,16 +164,17 @@ python -m examples.east_fork.tools.cases wetland outputs/pools --landscapes 4 --
 python -m examples.east_fork.tools.cases wetland outputs/pools --collect
 ```
 
-- The crop grid has three ten-field studies, eight signed phosphorus contrasts and ten studies of conditional performance. Check `phosphorus.csv` for tile exposure and adverse effects. `stack_states.csv` records the actual increments in both orders on the first field. `stacks.csv` weights the resulting 96 state rows into 204 comparisons. Positive avoided mass equals baseline minus scenario.
-- Rank only after the independent map results are available. Each ranked study reassigns the same fractions by incoming design mass. The extremes bound removal on their own map. Compare `load_contact/load_contact.csv` with its route ledger.
-- The wetland preparation rebuilds both the four-hectare benchmark and the seven-parcel Fivemile network. `paired_contact.csv` divides total exposed mass by total design mass and reports mean annual mass avoided at the lower outlet. The upper, host and lower points overlap. Do not add their exports. Use `routes.csv` to check the indirect source and the disconnected branch.
+| Group | How to read the results |
+|---|---|
+| Crops | Three ten-field studies, eight phosphorus contrasts and ten performance studies. Check `phosphorus.csv` for adverse effects and tile exposure. `stack_states.csv` records practice increments in both orders. `stacks.csv` weights 96 states into 204 comparisons. |
+| Waterways | Rank after the independent runs. Reassign the same fractions by incoming mass to bound removal on each map. Compare `load_contact/load_contact.csv` with the route ledger. |
+| Wetlands | Compare the four-hectare benchmark with the seven-parcel network. `paired_contact.csv` gives exposed mass divided by design mass and mean annual avoidance downstream. Check bypass in `routes.csv`. The three reporting points overlap. |
 
 ## Reprice treatments and enroll new plans
 
-Use a fresh experiment folder. Run these commands from the repository root
-after installing the package. The first command prepares native studies
-and an optional preview of both ledgers. It makes no annual evaluations.
-For prices alone, stop after that command.
+To inspect enrollment and costs alone, stop after the preparation command
+with `--plans-only`. For modeled benefits run **either** full sequence
+in a fresh directory.
 
 ```bash
 set -e
@@ -216,14 +214,15 @@ python -m examples.east_fork.tools.ledgers "$root" --verify
 | `--all-programs` | 3 | 24 | 28 | 3,840 |
 | `--all-programs --independent-prices` for verification | 3 | 24 | 60 | 9,216 |
 
-Remove `--plans-only` to skip generating the preview. Add `--reduced` for
-one quarter of the annual evaluations. Use `--cases susceptible` to prepare
-an individual case. Ledger reconciliation requires all four cases.
-The [expanded comparison](../fivemile/costs/programs.md#shared-annual-results)
-evaluates the 24 county programs and three budget-limited 590 offers at
-each higher payment. It verifies enrollment at every price and reuses
-the county annual results for unchanged treatments. The other modes run
-four replicated budget and 16 enrollment studies per payment schedule.
+Omit `--plans-only` to skip the preview. Use `--reduced` for one quarter
+of the evaluations. A single case (`--cases susceptible`) supports
+inspection only. The ledger requires all four cases.
+
+The [24-program comparison](../fivemile/costs/programs.md#shared-annual-results)
+checks enrollment at each price. After running the county schedule,
+only three budget-limited nutrient management programs need new
+evaluations at each higher price. Unchanged plans retain their annual
+effects and receive the appropriate payment for each schedule.
 
 - `inputs/plans/accounting.csv` previews the actual selections and payments.
   With either nutrient option, `price_screen.csv.gz` checks all 793 whole-cent
@@ -244,10 +243,9 @@ four replicated budget and 16 enrollment studies per payment schedule.
   `--plan TP 10` on a verified experiment to project the number of fresh
   blocks for an illustrative 10 kg/year target Monte Carlo standard error.
 
-For a completed county-standard budget study, the following command
-reprices the retained fields under all six funding schedules. It preserves
-their original order, spending and inventory hashes, records overruns and
-performs no selection or annual evaluation.
+To reprice a completed county budget study, supply its folder below.
+The command preserves field order and inventory hashes, reports overruns
+and skips enrollment and simulation.
 
 ```bash
 python -m examples.east_fork.tools.prices outputs/repriced --fixed-study outputs/fivemile_budget
@@ -255,7 +253,9 @@ python -m examples.east_fork.tools.prices outputs/repriced --fixed-study outputs
 
 ## Additional spatial and cost analyses
 
-Use fresh output directories. The land command rebuilds six GIS layers and area tables from the bundled evidence. Add `--review review.gpkg` for independent priority and management polygons. Missing management evidence leaves available land unknown. Open the GeoPackage in a GIS to inspect the footprint.
+Rebuild six map layers and area tables from bundled data. Open the
+GeoPackage in a GIS. Use `--review review.gpkg` for independent priority
+and management polygons. Missing management data leave eligibility unknown.
 
 ```bash
 python -m examples.east_fork.tools.land outputs/east_fork_landscape
@@ -270,7 +270,9 @@ comparison. Keep annual farm subtotals in 2026 dollars separate from
 FY 2025 enrollment. Use `--jobs` for observed contractor groupings and
 `--farm` for known local costs.
 
-For capital decisions, supply completed single-site study directories. If both studies exist, start at the third command. No additional annual evaluations are needed for the seven design alternatives or 12 wetland candidates.
+For capital costs, reuse completed single-site studies or generate them
+with the first two commands. The seven design alternatives and 12
+wetland candidates require no further annual evaluations.
 
 ```bash
 basin-bmp-run examples/east_fork/science/waterway/study_full.yaml outputs/waterway
@@ -279,4 +281,7 @@ python -m examples.east_fork.tools.structures outputs/structures --waterway outp
 python -m examples.east_fork.tools.structures outputs/structures --verify
 ```
 
-The channel top width and length and the wetland treatment pool determine billable area. Unknown pool areas, engineering expenses and farm margins remain unpriced. Supply `--pools` for measured candidate pools or `--pool-fraction` for an explicit sensitivity. Use `--capital` with a completed copy of the 2025 template for life-cycle costs.
+Channel width and length or wetland pool area determine billable area.
+Use `--pools` for measured areas, `--pool-fraction` for an assumed share
+or `--capital` with the completed 2025 template for life-cycle costs.
+Unknown areas, engineering costs and farm margins remain unpriced.

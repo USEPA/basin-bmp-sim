@@ -1,16 +1,12 @@
 # Fivemile enrollment and drainage checks
 
-These tables test the geography and price
-assumptions behind the three unrestricted [monitoring programs](../../monitoring/study.yaml). The [optional price run](../cases/price.yaml)
-uses the original annual evaluator and budget with a separate payment table.
-The reference fields and booked prices are unchanged.
-
-**Mean TP avoided reverses order when the program reopens enrollment.**
-Under the county schedule, nutrient management exceeds no-till by 32.22 kg/yr.
-At the historical obligation ratios it trails by 66.00 kg/yr. Each program
-leads in exactly eight of the 16 matched cases under **each** rate schedule.
-The difference in mean benefit is sensitive to how much land can enroll.
-The runs do not establish a statistically reliable winner.
+Changing the offer changes who can enroll. Across the three unrestricted
+[monitoring programs](../../monitoring/study.yaml), nutrient management
+averaged **32.22 kg/yr more total phosphorus (TP) avoided than no-till**
+under county payments. With [historical obligations per acre](../cases/price.yaml)
+and new enrollment it averaged **66.00 kg/yr less**. Each practice
+led in 8 of 16 paired outcomes under either schedule. These runs cannot
+establish a reliable winner.
 
 ## Rerun the payment sensitivity
 
@@ -21,12 +17,10 @@ basin-bmp-run examples/east_fork/empirical/cases/price.yaml outputs/east_fork/em
 basin-bmp-report outputs/east_fork/empirical/price
 ```
 
-Compare with the three unrestricted programs at `all_crops`.
-The same two inventory seeds, four parameter sets and two replicates per
-inventory yield 16 paired cases per practice. Enrollment uses the same
-$87,990 cap and rounds placement charges to cents. This run changes only
-the 340 and 590 payment amounts. The 329 inventories and annual results
-match the control exactly.
+Compare with `all_crops` at the same $87,990 cap. Only cover crop (340)
+and nutrient management (590) payments change. No-till (329) inventories
+and results match exactly. Two inventories × four parameter sets × two
+replicates give 16 matched outcomes per practice. Charges round to cents.
 
 | Practice | Mean county acres | Mean revised acres | Mean revised spend | Mean revised TN avoided, kg/yr | Mean revised TP avoided, kg/yr |
 |---|---:|---:|---:|---:|---:|
@@ -34,30 +28,22 @@ match the control exactly.
 | Cover crop | 1,327 | 1,496 | $87,019 | 6,046 | 136.41 |
 | Nutrient management | 3,451 | 2,734 | $87,460 | 9,610 | 285.99 |
 
-[Reenrollment](reenrollment.csv) matches the two inventories for each
-practice by seed and reconciles retained, added and removed IDs. Cover
-crop adds three and seven units. Nutrient management loses 31 and 30.
-The new sites selected for cover crop and the lost sites for nutrient
-management explain the changes in modeled benefits. Each mass difference
-is revised avoided mass minus reference avoided mass.
+[Reenrollment](reenrollment.csv) by seed adds three and seven cover crop
+units and removes 31 and 30 nutrient management units. Positive mass
+differences mean more avoided under revised prices.
 
-[Paired evaluations](paired_evaluations.csv) gives the 48 comparisons
-by practice, inventory, parameter set and replicate. The two prices
-use the same evaluation seeds and identical untreated baselines. For TP,
-subtract no-till avoided mass from nutrient management at each matching
-key. The 16 differences span −233.51 to +328.30 kg/yr at county prices
-and −314.44 to +197.52 kg/yr at the historical ratios. These ranges
-describe the cases sampled. Reused fields and response profiles preclude
-treating them as 16 independent replications.
+In the [48 paired evaluations](paired_evaluations.csv), match practice,
+inventory, parameter set and replicate. Seeds and untreated baselines agree.
+The TP advantage of nutrient management over no-till spans −233.51 to
++328.30 kg/yr at county prices and −314.44 to +197.52 at historical ratios.
+Shared fields and response profiles make these 16 contrasts dependent.
 
 ## Which land could contribute?
 
-The 309 crop units total 3,635.75 ha, **890.36 ha more than the entire
-drainage area** reported for FVC / M04S49. Even a group that fits inside
-the reported area needs a drainage check. The provisional lower group
-covers 840.35 ha. The published 65% row-crop share implies about 1,785 ha.
-Land cover, dates and boundaries can differ. The gap alone gives no basis
-for assigning additional parcels.
+The 309 units span 3,635.75 ha, **890.36 ha more than the entire FVC /
+M04S49 drainage**. The provisional lower group occupies 840.35 ha.
+The reported 65% row-crop share implies about 1,785 ha. Check land cover,
+dates and drainage boundaries before assigning additional fields.
 
 - Join [membership.csv](membership.csv) to the `parcels` layer of
   [reporting.gpkg](../../data/monitoring/reporting.gpkg) on `pid`.
@@ -80,12 +66,10 @@ for assigning additional parcels.
 
 ### How strongly does the network constrain membership?
 
-[Drainage candidates](drainage_candidates.csv) enumerates 39
-station–polygon pairs within 1 km using the projected `public_sites`
-points. We reproduced the station drainage areas from the [February
-2021 plan, Appendix A](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/tmdl/LAPs/Little%20Miami/EFLMR_LAP.pdf#page=35)
+[Drainage candidates](drainage_candidates.csv) lists 39 station–polygon
+pairs within 1 km of projected `public_sites` points, twice the original
+radius. Compare station areas in the [2021 plan, Appendix A](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/tmdl/LAPs/Little%20Miami/EFLMR_LAP.pdf#page=35)
 and [2012 survey, Table A-1](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/documents/East_Fork_LMR_2014_app.pdf#page=51).
-The 1 km radius doubles the original 500 m search as a robustness check.
 
 1. Project the 2,563 [parent polygons](../../statistical/deterministic/parcels.gpkg)
    to EPSG 32617. Measure point-to-polygon distance, trace `parcel_down`
@@ -111,15 +95,11 @@ The 1 km radius doubles the original 500 m search as a robustness check.
    1 km alternatives. No unit appears at the headwater in every triple.
    Counts describe alternatives, with no probabilities assigned.
 
-Before updating the groups, verify station identity, datum and contributing
-polygons, including ditch, culvert and tile connections. Check the
+Verify station identity, datum, ditches, culverts and tiles. The
 [Five Mile pilot memo](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/nps/Approved%209-Element%20Plans/GladyRun-EFLMR.pdf#page=78)
-against local drainage records. Local review found little support for
-the automated tile classification, so the pilot excluded it from siting.
-Flag split or ambiguous crop units. Keep a
-record of each inclusion decision. Recheck the three full-area totals on
-the same fields after changing only reporting groups. Rerun the restricted
-program separately when eligibility changes.
+excluded automated tile classification after local review. Document
+ambiguous or split units. Remapping alone should preserve unrestricted
+totals. Rerun the restricted program if eligibility changes.
 
 ## How sensitive is a fixed inventory to price?
 
@@ -138,12 +118,10 @@ reported acres for a historical reference in nominal dollars. Repeated
 contracts and acres may be present. These ratios cannot establish paid
 rates, implementation costs, annual adoption or unique acres.
 
-The [source windows](obligation_windows.csv) preserve the overlapping
-estimates for HUC 050902021102. The [November 2025 draft, Table 29](https://dam.assets.ohio.gov/image/upload/v1763752472/epa.ohio.gov/Portals/35/tmdl/EFLMR-TMDL-Draft.pdf#page=126)
-and the October 2026 final Table 30 (printed page 101) report identical
-entries for these practices. Treat the two editions as one observation.
-The preliminary estimates are a cross-check only. Do not subtract the
-tables to estimate enrollment in a single year.
+For HUC 050902021102 the [source windows](obligation_windows.csv)
+overlap. The [November 2025 draft, Table 29](https://dam.assets.ohio.gov/image/upload/v1763752472/epa.ohio.gov/Portals/35/tmdl/EFLMR-TMDL-Draft.pdf#page=126)
+and final Table 30 (printed p. 101) agree. Count them once. Subtracting
+the preliminary figures cannot isolate a year's enrollment.
 
 [obligation_rates.csv](obligation_rates.csv) retains the county rate for
 329 because Fivemile has no no-till amount in the table. For 340 and 590,
@@ -152,14 +130,11 @@ to eight decimal places. The `county_standard` component name is retained
 for input compatibility. Only 329 still uses the county schedule. There
 is no inflation adjustment or inference about willingness to enroll.
 
-[fixed_inventories.csv](fixed_inventories.csv) holds each enrolled set
-fixed under the $87,990 cap. At the historical obligation ratios, both
-cover crop inventories would leave about $10,700 to $10,900 unspent.
-Both nutrient management inventories would **exceed the cap** by about
-$21,500 to $23,200. A negative balance marks an infeasible purchase.
-The recorded reductions describe the original fields. The optional payment
-run above reopens enrollment to stay within budget. Verify contract terms
-before using these assumptions for an actual offer.
+Repricing [fixed fields](fixed_inventories.csv) preserves reductions.
+Cover crops leave $10,700–$10,900 of $87,990 unspent. Both nutrient
+management plans **exceed the cap** by $21,500–$23,200 (negative balance).
+The optional payment run instead reopens enrollment. Verify contract terms
+before making an offer.
 
 1. Sum `design.cost_quantity_ha` for placements in each inventory. Divide
    by 0.40468564224 for acres. Check each quantity against its crop polygon.
@@ -173,52 +148,38 @@ before using these assumptions for an actual offer.
    changes these benchmark totals by up to $0.06. Subtract public spending
    from $87,990 for each balance. A payment offsets some gross cost.
    Net farm costs also require yield changes, savings and other expenses.
-3. For each inventory average the negative of each pollutant's annual
-   `change` at outlet `1` over four parameter sets and two replicates.
-   These repeated evaluations share one enrolled set. Across all three
-   programs, the six inventory records and all 48 paired annual outputs
-   agree with the monitoring study at `all_crops`. The maximum absolute
-   difference for each evaluation covers all three pollutants and all
-   three quantities (baseline, scenario and change). For each quantity
-   the largest residual across middle = upper + added middle, lower =
-   middle + added lower and full = lower + other crops was below
-   0.000000002 kg/yr. These accounting checks do not validate drainage.
+3. Average each pollutant's negative `change` at outlet `1` over four
+   parameter sets and two repeats per inventory. The six reference
+   inventories and 48 outcomes agree with `all_crops`. Check baseline,
+   scenario and change for all pollutants. Residuals for middle = upper +
+   added middle, lower = middle + added lower and full = lower + other
+   crops stayed below 2 × 10⁻⁹ kg/yr. Agreement checks arithmetic only.
 
 ## Compare with Project 1a
 
-The two cover crop inventories average 1,327 acres and avoid 5,351 kg TN
-and 123 kg TP per year in the example. [Project 1a](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/nps/Approved%209-Element%20Plans/FivemileCreek-EastForkLittleMiami.pdf#page=56)
-identifies about 1,363 priority acres. Its SWAT estimate for 1,400 acres
-uses a median of 100 runs, 4,293 lb TN and 2,767 lb TP annually, or about
-1,947 and 1,255 kg using 0.45359237 kg/lb. The example gives higher TN
-and lower TP reductions. Both estimates are modeled. Request the ORD
-Appendix A, treated polygons, baseline, practice definition, nutrient forms
-and routing before attributing the difference. For enrollment, request
-deidentified field-year records of eligible, offered, previously treated,
-new and renewed acres, implementation dates, obligations, payments and
-actual costs. Preserve any prior management already in baseline loads.
+| Cover crops | Acres | TN avoided, kg/yr | TP avoided, kg/yr | TN and TP avoided, kg/ha/yr |
+|---|---:|---:|---:|---:|
+| Uniform example, two-inventory mean | 1,327 | 5,351 | 123 | 9.96 and 0.23 |
+| [Project 1a](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/nps/Approved%209-Element%20Plans/FivemileCreek-EastForkLittleMiami.pdf#page=56), median of 100 SWAT runs | 1,400 | 1,947 | 1,255 | 3.44 and 2.22 |
 
-[Per-hectare comparison](project_1a.csv) divides the two pooled masses
-by their respective land areas. In the example use the ratio of means
-across the two equally weighted inventories. In the plan divide the
-reported median by 1,400 × 0.40468564224 hectares. The example gives
-9.96 versus 3.44 kg TN/ha/yr and 0.23 versus 2.22 kg TP/ha/yr. Matching
-the acreage denominator leaves a large discrepancy. Indeed 2.22 kg of
-TP avoided per hectare exceeds the statistical reference mean of 1.3 kg
-TP generated per hectare before treatment. A uniform reference field
-cannot reproduce that removal by increasing efficiency alone.
+Both rows are modeled. The project identifies 1,363 priority acres but
+uses 1,400 for its load estimates. [Per-hectare values](project_1a.csv)
+divide the example's mean loads by mean area, and SWAT's median loads
+(4,293 and 2,767 lb × 0.45359237) by 1,400 × 0.40468564224 ha.
+The project's 2.22 kg TP/ha/yr reduction exceeds the reference source
+mean of 1.3. Increasing efficiency alone cannot explain the gap.
 
-The project narrative emphasizes erodible field edges in two tributary
-areas over a five-year cycle. The uniform program enrolls whole crop
-units. Different source intensities, contributing area, loads transported
-into field margins, delivery, legacy management and treatment boundaries
-could all affect this comparison. The March 2021 file ends at references
-page R-2. Its contents name Appendix A but the SWAT tables are absent.
-Project 1b also uses a combined no-till and fertilizer-rate change as a
-proxy for rotation. Neither project provides an isolated coefficient
-for the model's annual practice. The $373,000 project estimate includes
-a different scope and possible equipment support. Keep it separate from
-an annual per-acre program payment.
+Project 1a targets erodible field edges in two tributaries over five
+years. The example enrolls whole units. Check contributing areas, imported
+loads, nutrient forms, baseline management, routing and practice definitions.
+The March 2021 file ends at R-2. Obtain the missing ORD Appendix A and
+treated polygons. Project 1b bundles no-till and fertilizer-rate changes
+as a rotation proxy. Neither project isolates an annual practice effect.
+The $373,000 project estimate may include equipment.
+
+For enrollment, seek deidentified field-year records of eligible, offered,
+previously treated, new and renewed acres, dates, obligations, payments
+and actual costs. Keep prior practices in the baseline.
 
 ## Reproduce the checks
 

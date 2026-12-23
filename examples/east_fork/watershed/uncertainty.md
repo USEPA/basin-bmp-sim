@@ -1,5 +1,10 @@
 # What makes an East Fork BMP plan meet its targets?
 
+The same three 300-placement mixed plans met both nutrient targets in **0 of 24**
+evaluations with the reference rates and **13 of 24** with historical
+rates. Seven of those 13 also fit the $600,000 budget. This comparison
+shows how much the assumed loading curves matter for the decision.
+
 ## EF-3 · Apply field practices on mapped cultivated ground
 
 Run [the cultivated study](study_cultivated.yaml) from the repository
@@ -11,81 +16,67 @@ basin-bmp-report outputs/east_fork/watershed_cultivated
 python -m examples.east_fork.tools.comparisons attainment outputs/east_fork/watershed_cultivated/runs/mixed_300
 ```
 
-**Question.** How much annual mass does each placement program avoid,
-and does the complete plan fit $600,000 of gross resource cost for one crop
-cycle? Compare 100 with 300 mixed placements and compare 300 mixed with 300
-cover crops. The mixed plans offer no-till (329), cover crops (340) and
-nutrient management (590). They draw a host uniformly and then an eligible
-practice uniformly. Multiple practices on one unit incur separate charges.
-Report unique treated hectares separately from the sum across placements.
+**What counts as success?** Reduce annual total nitrogen (TN) by at
+least 42,000 kg and total phosphorus (TP) by at least 2,500 kg in the
+same outcome. For the budget test, also require the complete plan to
+cost at most $600,000 in gross resources for one crop cycle. These
+illustrative thresholds exclude suspended solids. The budget check
+follows placement.
 
-**Boundary.** [Mapped source units](../data/watershed/readme.md) include
-the entire 49,230.36 ha represented by the original parcels. On 2,428
-eligible units, practice area and priced area now refer to the same
-cultivated footprint. The rest of the represented land still supplies
-background loads. Annual exports at outlet 1 assume unit delivery.
-Unrepresented loads can cancel from a paired mass difference if they
-are unchanged and additive. A percentage calculated here has only the
-represented baseline in its denominator. Do not add the separate
-[livestock budgets](../livestock/readme.md) without resolving overlap.
+Compare [three programs](../studies.md) with 100 or 300 mixed placements
+or 300 cover crops. Mixed plans randomly select a unit with equal weights,
+then an eligible practice with equal weights among no-till (329),
+cover crops (340) and nutrient management (590). Each practice incurs
+a separate charge. The three `mixed_300` plans average 5,280.31
+practice-hectares on 4,850.10 unique hectares. They cost $571,212.46,
+$604,514.14 and $591,815.68. The mean hides the second plan’s overrun.
 
-**Decision rule.** Count reductions of at least 42,000 kg total nitrogen
-(TN) **and** 2,500 kg total phosphorus (TP) per year in the same outcome.
-These are illustrative planning thresholds. Suspended solids are reported
-separately. For the stricter count also require the completed plan to cost
-at most $600,000. The budget does not stop enrollment.
+**Where does the mass come from?** Outlet 1 receives all exports from
+[49,230.36 modeled hectares](../data/watershed/readme.md) (38.03% of
+East Fork). The same 2,428 cultivated units qualify for treatment and
+pricing. Other land continues to supply background loads. Unchanged,
+additive sources outside the model cancel in paired mass differences.
+Percentages use only the represented baseline. Check overlap before
+adding [livestock loads](../livestock/readme.md).
 
-The three `mixed_300` plans average 5,280.31 practice-hectares but only
-4,850.10 unique hectares. Their costs are $571,212.46, $604,514.14 and
-$591,815.68. Two fit the cap, although the mean alone would hide the
-overrun on the second plan. See the [three-program comparison](../studies.md)
-for the paired target counts.
-
-**Sample.** Each strategy has three inventories. Each inventory is crossed
-with two maps and two response profiles. Two conditional failure repeats
-give 24 annual evaluations per strategy and 72 overall. Rates, pathways and
-susceptibility persist on a map. Each profile sets common practice
-efficiencies and a failure probability. The repeated failures share those
-inputs. Neither the 24 outcomes nor the 12 means over repeats are
-independent weather years. Use the command above to see both counts.
+**What varies?** Three plans × two maps × two response profiles × two
+failure repeats give 24 evaluations per program (72 total). Each map fixes
+rates, pathways and susceptibility. Each profile fixes efficiencies and
+failure probability. The `attainment` command counts both individual
+outcomes and the 12 means over failure repeats. Neither count describes
+independent weather years.
 
 ### Read the report
 
 Open `report/decision_report.json` under the run directory.
 
-- Under `metrics` → `TN_export` → `1` → `change`, negate the mean of
-  scenario minus baseline to get TN avoided. Reverse and negate interval
+- Under `metrics → TN_export → 1 → change`, a negative value means less
+  export. Negate the mean to get avoided TN. Reverse and negate interval
   endpoints. Read TP and suspended solids the same way.
-- Under `decisions`, compare `all_targets` with
-  `joint_budget_all_targets`. Check nonpositive benefits before reading
-  `cost_effectiveness`. The budget plot uses ordered prefixes. A partial
-  plan can fit when the full plan exceeds the cap.
-- Under `uncertainty_metrics` → `TN_export` → `1` → `change` →
-  `crossed_factor_variance`, inspect the [eight components](../../../docs/crossed_factor_analysis.md).
-  A map effect includes several processes. Response effects combine
-  efficiency and failure probability. Shares depend on these ranges and draws.
-- Use `report/figures/plot_index.json` for plots. To increase precision,
-  use [paired independent blocks](../../../docs/independent_replications.md)
-  with fresh crossed landscape seeds. Estimate Monte Carlo standard error
-  from independent block differences before increasing replicates. Prioritize
-  maps when spatial variation dominates, responses when uncertain effects
-  dominate, and repeats when conditional failure dominates.
+- Under `decisions`, compare `all_targets` with `joint_budget_all_targets`.
+  Check for zero or adverse effects before reading `cost_effectiveness`.
+  In `report/figures/plot_index.json`, the budget plot uses ordered
+  placements. A partial plan can fit even if the full plan exceeds the cap.
+- Under `uncertainty_metrics → TN_export → 1 → change → crossed_factor_variance`,
+  inspect the [eight components](../../../docs/crossed_factor_analysis.md).
+  Each share depends on the selected inputs and ranges. Add maps to
+  explore spatial variation, profiles for response and repeats for failures.
+  Estimate Monte Carlo error from differences between paired strategies
+  across [independent blocks](../../../docs/independent_replications.md)
+  with fresh landscape seeds.
 
 ### Matched checks on physical and scientific assumptions
 
-The field curves now have means of 25 TN, 1.3 TP and 250 suspended
-solids in kg/ha/yr, matching the fixed controls and Fivemile. This is an
-explicit comparison convention. The three rates still need local evidence.
-The main case retains the example’s illustrative practice response ranges. In particular,
-shallow TP susceptibility for 590 and deep response are separate assumptions.
-A change in fertilizer placement may affect recently applied P but leave
-legacy deep losses largely unchanged. See the [response evidence](../empirical/response/readme.md). A long-term soil management change
-could affect more of the profile. Test the horizon and mechanism before
-crediting the deep component.
+Reference means match Fivemile and the fixed controls at 25 kg TN,
+1.3 kg TP and 250 kg suspended solids per hectare per year. These values
+and practice effects need local verification. In particular, 590 may change
+shallow loss of recent fertilizer while leaving older, deeper phosphorus
+unaffected. Long-term soil management could affect both. Match the
+[response evidence](../empirical/response/readme.md) to the practice,
+pathway and time horizon.
 
-Prepare three optional scientific checks from the same inputs. Each adds
-72 evaluations. The generator uses the bundled mask and standard model
-configuration. Only the framework evaluates the plans.
+Prepare three optional checks from the bundled crop mask. Each adds
+72 evaluations using the same model.
 
 ```bash
 python -m examples.east_fork.tools.land --watershed outputs/ef3_inputs
@@ -97,51 +88,44 @@ basin-bmp-run outputs/ef3_inputs/study_no_deep.yaml outputs/ef3_no_deep
 basin-bmp-report outputs/ef3_no_deep
 ```
 
-- **Fixed rates** hold marginal means constant while removing field-rate
-  variability. Pathway shares, susceptibility, efficiency and failure still vary.
-- **Historical rates** use the old stochastic curves on the same crop
-  units. The medians match the fixed values, while the means rise to
-  34.5, 2.8325 and 508.75. This changes both mean and spread.
-- **No deep nutrient credit** sets the susceptibility of deep TN and
-  TP to zero for all three practices. It leaves the deep mass at baseline
-  and preserves the response draws. This is a sensitivity bound.
-- **Pairing check.** The generated `study_cultivated.yaml` rebuilds the lead
-  case. Avoid rerunning it if the shipped and rebuilt inventory hashes
-  already match. Otherwise run the regenerated lead case for a consistent
-  comparison. Match by strategy, original inventory ID, parameter set and
-  repeat. Check evaluation seed, inventory hash and price before comparing.
-  The no-deep case must also preserve baseline exports and sediment response.
+- **Fixed rates** remove field-rate variability at the same means.
+  Pathway shares, susceptibility, efficiency and failure still vary.
+- **Historical rates** use those reference values as medians. Means rise
+  to 34.5 TN, 2.8325 TP and 508.75 suspended solids in kg/ha/yr. Both
+  the means and the spread change.
+- **No deep nutrient credit** sets deep TN and TP susceptibility to zero
+  for all practices, preserving baseline mass and response draws.
+
+The generated `study_cultivated.yaml` rebuilds the reference case.
+Rerun it if the rebuilt and shipped plan hashes differ. Pair records by
+strategy, inventory ID, parameter set and repeat. Check evaluation seeds,
+inventory hashes and costs. Removing deep credit should also preserve
+baseline exports and sediment response.
 
 ### How the same three mixed plans respond
 
-For `mixed_300` the plan hashes, prices and evaluation seeds match across
-the four cases. TN and TP columns give annual mass avoided in kg/yr.
-A hit requires **both** nutrients. The final column applies the two
-thresholds after averaging the two failure repeats in each cell.
+For `mixed_300`, the four cases share plan hashes, prices and evaluation
+seeds. Each target count requires both nutrients. The last column tests
+the average of two failure repeats for each plan, map and response profile.
 
-| Case | Mean TN | Mean TP | Hits | Hits within $600,000 | Mean hits |
+| Case | Mean TN avoided, kg/yr | Mean TP avoided, kg/yr | Both targets | Both within $600,000 | Both after averaging repeats |
 |---|---:|---:|---:|---:|---:|
-| Cultivated lead case | 30,747 | 1,410 | 0/24 | 0/24 | 0/12 |
+| Cultivated reference case | 30,747 | 1,410 | 0/24 | 0/24 | 0/12 |
 | Fixed rates with the same means | 28,837 | 1,094 | 0/24 | 0/24 | 0/12 |
 | Historical curves on these units | 42,431 | 3,071 | 13/24 | 7/24 | 6/12 |
 | No deep TN or TP credit | 22,253 | 1,277 | 0/24 | 0/24 | 0/12 |
 
-Holding the physical plans constant, restoring the historical curves
-changes the affordability-and-benefit count from zero to seven. In the
-cultivated lead case the two sampled maps average 1.82 and 1.57 kg TP/ha/yr
-over the represented source area. Both exceed the input mean of 1.3.
-This small sample can therefore differ from the fixed case even when
-the marginal means agree. Repeating failure draws cannot provide new maps.
-Removing deep credit reduces the estimated benefit even where the binary
-target count is already zero.
+The two sampled maps average 1.82 and 1.57 kg TP/ha/yr over the modeled
+area, both above the assumed mean of 1.3. This helps explain why the
+reference and fixed cases differ. More failure draws cannot substitute
+for more maps. Removing deep credit lowers avoided mass even though
+the target count stays at zero.
 
 ### Existing practice and enrollment
 
-The same preparation command also creates an optional 48-evaluation
-[eligibility comparison](../data/watershed/readme.md#existing-use-on-the-cultivated-footprint).
-Reuse the primary `mixed_300` outcomes for the first row.
-Each of the other two rows has three newly drawn plans under the same
-scientific design. Each mean reduction averages 24 annual outcomes.
+The land command also prepares an optional [eligibility comparison](../data/watershed/readme.md#existing-use-on-the-cultivated-footprint).
+Reuse `mixed_300` for the first row. Each remaining row uses three new
+plans and 24 annual outcomes (48 additional evaluations).
 
 ```bash
 basin-bmp-run outputs/ef3_inputs/study_access.yaml outputs/ef3_access
@@ -154,20 +138,17 @@ basin-bmp-report outputs/ef3_access
 | `after_prior` with county proxies for 329 and 340 | 953 / 2,267 / 2,428 | 5,129.05 | $658,782 | 37,553 | 1,423 |
 | `prior_590` with another hypothetical exclusion for 590 | 953 / 2,267 / 1,215 | 4,754.56 | $691,539 | 31,740 | 1,412 |
 
-Neither restricted program met both nutrient targets in any evaluation.
-All six restricted plans exceeded $600,000. Holding the number of
-placements fixed allows changes in both practice
-mix and land selected. The gross cost can increase as treated area falls.
-These scenarios restrict new offers. They assume no change to baseline
-rates due to the hypothesized prior practices. A local application would
-need current management records and rates consistent with that management.
+All six restricted plans exceeded $600,000 and none met both nutrient
+targets. At 300 placements, restricting offers changes the land and
+practice mix. Cost can rise even as treated area falls. These screens
+leave baseline rates unchanged. A local comparison would need records
+of prior practices and loading rates that reflect them.
 
 ## Historical whole-host EF-3 and the EF-2 subset
 
-For reproducibility the [whole-host study](study_combined.yaml) retains
-the original curves, full-parcel billing, and fixed exclusions of IDs 1 and 3.
-Both the physical and statistical assumptions change relative to the lead
-case. Their difference cannot quantify the effect of the footprint alone.
+The [historical comparison](study_combined.yaml) restores whole-parcel
+billing, the original curves and exclusions of IDs 1 and 3. Comparing
+it with cultivated EF-3 changes more than treatment area alone.
 
 ```bash
 basin-bmp-run examples/east_fork/watershed/study_combined.yaml outputs/east_fork/watershed_combined
@@ -175,14 +156,14 @@ basin-bmp-report outputs/east_fork/watershed_combined
 python -m examples.east_fork.tools.comparisons attainment outputs/east_fork/watershed_combined/runs/mixed_300 --inventory 1
 ```
 
-EF-2 consists of those eight `mixed_300` records with `realization_id = 1`.
-The plan costs $662,959.62. Six of eight outcomes and three of four
-conditional means clear both nutrient thresholds. None clears the budget.
-Use the combined study's trajectory plots for the full strategy. Restrict
-its retained placement impacts to inventory 1 for the original plan.
-Omit `--inventory 1` to see all 24 outcomes and 12 conditional means.
-Nine of the 12 means clear both thresholds. The full historical comparison
-gives the following checks.
+EF-2 is `mixed_300` inventory 1 (`realization_id = 1`). The $662,959.62
+plan exceeded the cap. Six of eight outcomes and three of four
+conditional means met both nutrient targets. Use inventory 1’s retained
+placement effects to reconstruct its individual path. The plots cover
+the full strategy.
+
+Omit `--inventory 1` for all 24 outcomes. Nine of the 12 conditional means
+met both targets. The following counts use individual outcomes.
 
 | Strategy | Mean gross cost | Mean TN avoided (kg/yr) | Mean TP avoided (kg/yr) | Both targets | Both within budget |
 |---|---:|---:|---:|---:|---:|
@@ -211,13 +192,13 @@ basin-bmp-run examples/east_fork/watershed/study_implementation.yaml outputs/eas
 basin-bmp-report outputs/east_fork/watershed_implementation
 ```
 
-This optional study uses 15 evaluations. The first three strategies use
-the same nine inventories as the historical EF-3. For the
-additional cases, compare `mixed_300` → `after_prior` → `participants` to
-exclude prior users and then restrict the willing hosts. Each restriction
-changes the drawing pool. A change in gross rates alone leaves all these
-fixed-count plans intact. Use the retained `mixed_300` placements for
-the 10% increase. From Python at the repository root, run
+EF-1 fixes scientific inputs for 15 evaluations. The first three programs
+reuse the historical EF-3 selection rules and nine plans. Compare
+`mixed_300`, `after_prior` and `participants` to see how excluding prior
+users and then limiting participation changes placement.
+
+A 10% rate increase leaves fixed-count plans intact. After running EF-1
+and cultivated EF-3, reprice their saved plans from the repository root.
 
 ```python
 from pathlib import Path
@@ -230,20 +211,18 @@ for case in ("watershed_implementation", "watershed_cultivated"):
     print(case, watershed_gross_costs(plans))
 ```
 
-Each pair gives the original and repriced gross USD totals. Multiply
-unit rates before rounding each placement to cents. On the three
-whole-host plans the mean rises from $689,074 to $757,981. On the
-cultivated plans the mean rises from $589,181 to $648,099. Two plans
-fit $600,000 at the original rates and none fits at the higher rates.
-Pollutant outcomes are unchanged. If price determines enrollment, regenerate
-the plans instead, as in the [Fivemile payment study](../fivemile/costs/programs.md).
+Each pair gives original and repriced gross costs in USD. The calculation
+raises rates before rounding each placement to cents. Mean whole-parcel
+cost rises from $689,074 to $757,981. Mean cultivated cost rises from
+$589,181 to $648,099, reducing affordable plans from two to zero.
+Pollutant outcomes stay fixed. If price affects enrollment, regenerate
+plans as in the [Fivemile payment study](../fivemile/costs/programs.md).
 
-The [fixed scientific inputs](../statistical/deterministic/formulation.yaml)
-use median field rates and fixed efficiencies. The historical stochastic curves have
-different means. Subtracting EF-1 means or variances from EF-3 cannot
-isolate scientific uncertainty. Use the matched checks above. The
-[summary preview](readme.md) is a separate test of retention with
-different assumptions about how often rates and responses change.
+EF-1 [fixes efficiencies and field rates](../statistical/deterministic/formulation.yaml)
+at reference values. Historical EF-3 uses higher mean rates, so a direct
+comparison cannot isolate variability. Use the matched checks above.
+The [summary preview](readme.md) varies rates and responses between
+repeats.
 
 ## EF-4 · Hold the cover crop plan fixed
 

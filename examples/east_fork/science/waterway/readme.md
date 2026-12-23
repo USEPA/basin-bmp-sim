@@ -1,10 +1,9 @@
 # How much sediment reaches a grassed waterway?
 
-Flow can bypass a waterway along its edges. These five studies vary the
-fraction of the sediment in the contributing area that reaches the channel.
-The packaged statistical model removes 40% of the contacting mass. This is
-an illustrative assumption for checking the mass balance. Field conditions
-and flow paths at the site are unknown.
+The design covers one quarter of the field's sediment load. At 40%
+removal of sediment that reaches the channel, **full contact removes
+10% of field sediment**. Bypass reduces that benefit. These five cases
+test the arithmetic under unverified site conditions.
 
 ## Run one case
 
@@ -15,11 +14,9 @@ basin-bmp-run examples/east_fork/science/waterway/study_mixture.yaml outputs/wat
 basin-bmp-report outputs/waterway_mixture --diagnostics
 ```
 
-Substitute another study file and choose a new output directory to compare
-cases. Each study independently generates the same single CPS 412 inventory
-from [strategy.yaml](strategy.yaml) and evaluates three aligned landscape
-seeds. The inputs share the domain and outlet files in
-[equal_budget](../../equal_budget/readme.md). No prior run is required.
+Each study uses the same [CPS 412
+installation](strategy.yaml), [domain and outlets](../../equal_budget/readme.md)
+and three landscape seeds.
 
 | Study | Fraction of design mass contacting the channel | Mean avoided TSS over three draws, kg/yr |
 |---|---|---:|
@@ -29,11 +26,10 @@ seeds. The inputs share the domain and outlet files in
 | [Beta](study_beta.yaml) | Beta with mean 0.5 and concentration 12 | 109.75 |
 | [Mixture](study_mixture.yaml) | 20% chance of zero, otherwise beta with mean 0.625 and concentration 12 | 136.90 |
 
-The last three cases have the same expected contact fraction of 0.5.
-None of these three mixture draws had zero contact. The different sample
-means illustrate sampling variability and say little about long-run
-performance. The fixed cases intentionally repeat across all three seeds.
-The report skips distribution plots for constant observations.
+Half, Beta and Mixture all average 50% contact in expectation. None
+of the three mixture draws had zero contact. This small sample cannot
+establish a ranking. The first three cases repeat fixed values, so the
+report skips their distribution plots.
 
 ## Check the mass and cost
 

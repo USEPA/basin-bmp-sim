@@ -1,16 +1,13 @@
 # What reaches the edge of the modeled land?
 
-The two deterministic formulations disagree substantially about the amount
-and form of phosphorus. With every delivery factor set to one, sediment
-carries **86.1% of the PLET/RUSLE background TP**. The statistical formulation
-assigns **70% of background TP to subsurface pathways**. This difference
-affects which treatment mechanisms can reach the modeled load. It merits
-investigation before comparing practice performance.
+At full delivery, sediment carries **86.1% of PLET/RUSLE total
+phosphorus (TP)**. The statistical control assigns **70% of TP to
+subsurface flow**. This changes how much mass a surface practice can
+reach before its efficiency even enters the calculation.
 
-The accounting covers **49,230.36 ha, or 38.03% of the mapped domain**.
-The reported boundary is the sum of these parcel sources under unit delivery.
-An outlet ID provides an accounting location. Inferring river loads requires
-additional evidence on contributing sources and transport.
+Outlet 1 sums the represented parcel loads (49,230.36 ha, 38.03% of
+the domain). Estimating river loads also requires missing sources and
+downstream transport.
 
 ## Run the comparison
 
@@ -30,24 +27,16 @@ For an independent reconstruction of all three source budgets, run the
 python -m pytest examples/east_fork/tests/test_sources.py
 ```
 
-The tests run each published study through the framework and reconstruct
-the water, rainfall, sediment and nutrient balances from the detailed
-records. The tables discussed below are test artifacts. See the
-[workflow guide](../research/workflows.md#sources-matched-inventories-and-delivery)
-for how to keep them. Start with `source_balance.csv` for all three cases.
-Use `land_classes.csv` for differences between land classes and
-`managed_comparison.csv` for the managed surface sensitivities.
+Tests reconstruct water, rainfall, sediment and nutrients from retained
+records. Use the [workflow guide](../research/workflows.md#sources-matched-inventories-and-delivery)
+to save `source_balance.csv` (all cases), `land_classes.csv` (class
+totals) and `managed_comparison.csv` (alternative managed rates).
+The [manifest](../evidence/baseline_files.csv) identifies control inputs.
+Review subwatershed assignments below 75% in the [landscape check](../landscape/readme.md).
 
-The [input manifest](../evidence/baseline_files.csv) identifies the four watershed controls.
-The warning about assignments below 75% flags parcels crossing divides.
-Review them with the [landscape check](../landscape/readme.md).
-
-Each source study uses an empty intervention
-inventory, evaluation base seed 1234 and fixed deterministic inputs.
-The framework assigns the evaluation seed for each retained record.
-The two background runs use the full area of every parcel. The managed
-run changes only the statistical surface nutrient rates in the mapped
-Fivemile crop area.
+All three studies use empty inventories, fixed inputs and evaluation
+base seed 1234. Only the managed case changes statistical surface
+nutrient rates within mapped Fivemile crops.
 
 | Formulation and case | TN, kg/yr | TP, kg/yr | TSS, kg/yr |
 |---|---:|---:|---:|
@@ -55,14 +44,10 @@ Fivemile crop area.
 | Statistical with managed surface transfer | 1,244,757 | 65,581 | 12,307,590 |
 | PLET/RUSLE background | 960,372 | 259,125 | 362,312,313 |
 
-Use these rounded values for reproducibility checks. The full
-`source_balance.csv` compares the reconstructed and evaluated masses.
-For each pollutant, start with the background load and add the signed
+Reconcile unrounded masses in `source_balance.csv`. Add the signed
 management difference only for the transfer case. New treatment,
-new releases from treatment and downstream losses are all zero by design.
-Each initial and final parcel mass and the endpoint must agree within
-`1e-7 + 1e-10 × |expected|` in the recorded units. This tolerance concerns
-floating-point arithmetic. It says nothing about prediction error.
+releases and downstream losses are zero. For each parcel and endpoint
+the tolerance `1e-7 + 1e-10 × |expected|` checks arithmetic only.
 
 ## D10 and D11 · What if existing management changes the baseline?
 
@@ -77,17 +62,14 @@ starts from **7.50 kg TN and 0.39 kg TP per hectare per year**.
 [USDA MANAGE v6](https://doi.org/10.15482/USDA.ADC/1372907) (S33) contains
 records from four small watersheds near Coshocton, Ohio. [Shipitalo et al.
 (2013), Table 3](https://doi.org/10.2136/sssaj2013.01.0045) (S34) describes
-the 16-year experiment. Each watershed grew corn and soybeans in rotation.
-All used contour farming and cereal rye after soybeans. Two used chisel
-tillage and two used no-till. These measurements already include management.
-Adding a full cover crop or no-till credit to them could count a practice
-twice. This run awards **no new practice credit**.
+the 16-year corn–soybean rotation. All sites used contour farming and
+cereal rye after soybeans, two with chisel tillage and two with no-till.
+These measurements already include management. The transfer awards **no
+new practice credit** to avoid double counting.
 
-Use [the eight crop-phase records](coshocton_surface.csv) for surface
-**total** N and P. The nitrate concentration or loss alone would miss
-other forms of nitrogen. Each crop phase represents eight years. Average
-the two phases per watershed and then average the four watershed means.
-This gives each site equal influence and keeps paired crops together.
+Use [eight crop-phase records](coshocton_surface.csv) for surface total
+N and P. Nitrate alone omits other forms. Average the two eight-year
+phases per watershed, then weight all four watershed means equally.
 
 | Watershed | Hydrologic soil group | Annual surface runoff, mm | TN, kg/ha/yr | TP, kg/ha/yr |
 |---|---|---:|---:|---:|
@@ -97,33 +79,23 @@ This gives each site equal influence and keeps paired crops together.
 | 123 | C | 166.5 | 18.90 | 0.850 |
 | Equal-weight sensitivity | Mixed | 100.625 | 11.35 | 0.825 |
 
-The [crop intersection](../landscape/readme.md) restricts the transfer to
-3,635.75 ha on 309 hosts inside Fivemile Creek. The area is cultivated
-in Annual NLCD 2024 and mapped as corn or soybeans in each of 2022–2024.
-This screen allows repeated crops. It cannot verify rotation, site slope,
-drainage, tillage or prior rye use. The Fivemile hosts in this screen
-all inherit soil group B. Only one reference watershed is in group B.
-The reference sites cover 0.55–0.79 ha each with slopes of 7–13%.
-The equal-weight case tests transfer across this small set. The individual
-cases show how fragile that transfer can be.
+The [crop intersection](../landscape/readme.md) covers 3,635.75 ha on
+309 hosts classified as cultivated in Annual NLCD 2024 and as corn or
+soybeans in each of 2022–2024. It allows repeated crops and cannot
+verify rotation, slope, drainage, tillage or prior rye. All selected
+hosts inherit soil group B. Only one reference watershed shares that
+group. Reference sites span 0.55–0.79 ha and 7–13% slopes.
 
-For each intersected parcel, multiply the change in surface rate by only
-the intersected hectares. Divide that mass change by the whole parcel area
-to adjust the model's parcel-average surface rate. For example, 2 ha of
-managed land in a 10 ha host changes its TN surface rate to
-`0.8 × 7.50 + 0.2 × 11.35 = 8.27 kg/ha/yr`. Keep both subsurface masses
-fixed. The reported soil loss provides context for erosion and cannot
-establish measured TSS at the modeled endpoint.
+Weight the surface rate by intersected area, leaving subsurface mass
+fixed. For 2 managed ha on a 10 ha host, TN becomes
+`0.8 × 7.50 + 0.2 × 11.35 = 8.27 kg/ha/yr`. Soil loss alone cannot
+establish measured TSS at the endpoint.
 
-The pooled case increases modeled annual TN by 13,997.64 kg and TP by
-1,581.55 kg. Even the **sign** of the TN difference depends on the reference
-watershed. `managed_comparison.csv` shows the four independent substitutions
-by arithmetic. The [managed study](../science/sources/study_managed.yaml)
-runs the pooled substitution using the [prepared statistical
-formulation](../data/sources/formulation_managed.yaml). The package uses
-explicit pathways. Treat this as a baseline sensitivity only. Reconcile
-existing management with eligibility before using the package for new
-placements.
+The [managed study](../science/sources/study_managed.yaml) with [explicit
+pathways](../data/sources/formulation_managed.yaml) increases TN by
+13,997.64 kg/yr and TP by 1,581.55 kg/yr. Substituting each reference
+watershed separately in `managed_comparison.csv` can even reverse the
+TN result. Verify local management before assigning new practices.
 
 The uniform rates still apply outside this narrow transfer. No field-level
 tile inventory supports a subdivision of the two subsurface pathways.
@@ -134,17 +106,16 @@ a 40/30 split or validate the assumption on other land classes.
 
 ## D12 · Water and weather checks
 
-The [water reconstruction](../tests/test_sources.py)
-uses the realized deterministic inputs and calculates each parcel's fluxes
-independently of the production kernels. The [EPA PLET guide](https://www.epa.gov/system/files/documents/2024-10/user-guide-oct-24-update_final_508-full.pdf#page=49)
-(S17, Appendix C, equations 1–3) documents the event method. For the
-distributed inputs, effective days equal rainy days times the runoff-day
-fraction. Event depth times effective days must equal annual precipitation
-times the rain correction. With storage S in millimetres given by
-`25400 / CN − 254`, subtract initial abstraction from event depth, flooring
-the excess at zero. Event runoff is the squared excess divided by excess
-plus S. Multiply by effective days for the annual estimate. Urban categories
-use their own curve numbers before the area-weighted sum.
+The [independent reconstruction](../tests/test_sources.py) checks each
+parcel against the [EPA PLET guide](https://www.epa.gov/system/files/documents/2024-10/user-guide-oct-24-update_final_508-full.pdf#page=49)
+(S17, Appendix C, equations 1–3).
+
+1. Effective days = rainy days × runoff-day fraction. Event depth ×
+   effective days must equal annual precipitation × rain correction.
+2. Compute storage in mm as `S = 25400 / CN − 254` from curve number CN.
+   Excess = max(0, event depth − initial abstraction).
+3. Annual runoff = effective days × excess² / (excess + S). For urban
+   land, compute each category separately before weighting by area.
 
 | Area-weighted PLET depth across represented land | mm/yr |
 |---|---:|
@@ -159,15 +130,13 @@ water outside the model's effective rainfall and other unallocated water.
 It cannot identify evapotranspiration, storage changes or measured recharge.
 The `recharge_mm` field denotes the infiltration proxy used by the model.
 
-The [paired reconstruction](../tests/test_sources.py)
-holds workbook event depth, annual rainfall and rainy days fixed. It
-uses the [existing search grid](../plet_rusle/rebuild.md#rainfall-review).
+The [paired check](../tests/test_sources.py) fixes event depth, rainfall
+and rainy days on the [reconstruction grid](../plet_rusle/rebuild.md#rainfall-review).
 Sixteen HUCs have one compatible pair. West Fork (050902021005) and Indian
-Creek (050902021101) each have 31. The respective runoff ranges are
-167.33–179.28 and 174.10–186.54 mm/yr. The selected pairs reproduce annual
-runoff of 89.48 million m³ and modeled infiltration of 145.45 million m³.
-Read `rainfall_pairs.csv` one candidate at a time. No probabilities are
-assigned, and these checks do not constrain the existing stochastic controls.
+Creek (050902021101) each have 31, giving runoff ranges of 167.33–179.28
+and 174.10–186.54 mm/yr respectively. The selected pairs yield 89.48
+million m³/yr runoff and 145.45 million m³/yr infiltration. Candidates
+in `rainfall_pairs.csv` carry no probabilities or stochastic constraints.
 
 ### Independent regional comparison
 
@@ -180,14 +149,14 @@ each outlet, including leap days. B contributes 2015–2022 and C contributes
 preserves missing values. The calculation rejects missing days or invalid
 depths within those windows.
 
-Over 20 surface outlet-years the mean is **40.21 mm/yr**. The corresponding
-20 tile outlet-years average **177.95 mm/yr**. Sites B and C have different
-record lengths, so B contributes more outlet-years. Surface and tile
-drainage areas can differ even at the same field. Keep them separate.
-Modeled East Fork cropland averages **182.32 mm/yr of surface runoff**
-under different precipitation, soil assignments, drainage and management.
-This difference calls for a local runoff check. It supplies no calibration
-factor. The tile observations cannot stand in for modeled infiltration.
+Across 20 outlet-years each, surface runoff averages **40.21 mm/yr**
+and tile flow **177.95 mm/yr**. B contributes more years. Drainage
+areas can differ even within a field, so keep outlets separate.
+
+East Fork modeled cropland averages **182.32 mm/yr surface runoff**.
+The difference warrants local checks. Rainfall, soils, drainage and
+management differ, precluding direct calibration. Tile discharge cannot
+substitute for modeled infiltration.
 
 ## D13 · Where the sediment and chemical loads come from
 
@@ -224,23 +193,17 @@ Area columns repeat by pollutant. Sum them for one pollutant at a time.
 
 ## D14 and D15 · Animal operations and missing sources
 
-The [livestock experiments](../livestock/readme.md) evaluate conditional
-management scenarios separately. These three background studies include
-no explicit animal sources. A field rate can already reflect manure
-application. To combine the estimates, first establish the contributing
-lot area, existing management and receiving fields. Reconcile any
-overlap with the background rates and count only the exported fraction
-of applied manure in water losses.
+These studies omit explicit animal sources. Background rates may already
+include manure losses. Before adding [livestock](../livestock/readme.md),
+verify lot areas, current management and receiving fields. Count only
+manure losses reaching water, once.
 
-The [source inventory](source_scope.csv) distinguishes modeled sources
-from unresolved contributions. The 80,226.89 ha beyond the modeled
-parcels, local livestock loads, wastewater discharges, failing septic
-systems, channel erosion and reservoir processes remain unresolved. Missing
-terms have no assigned zero load. See [Ohio EPA's preliminary modeling
-report](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/tmdl/EastForkLMR_PMR_Final.pdf)
+The [source inventory](source_scope.csv) leaves 80,226.89 ha outside
+the modeled parcels, local livestock, wastewater, failing septic systems,
+channel erosion and reservoir processes unquantified. Missing mass
+cannot be assumed zero. See [Ohio EPA's preliminary modeling report](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/tmdl/EastForkLMR_PMR_Final.pdf)
 (S02) and [source leads](../evidence/source_guide.csv) S07 and S12.
-A closed arithmetic balance on represented land cannot support whole-river
-validation or compliance claims.
+An arithmetic match cannot verify whole-river predictions or compliance.
 
 ## Source file provenance
 

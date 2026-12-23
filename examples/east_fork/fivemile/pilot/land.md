@@ -12,35 +12,26 @@ Prior practices, willingness to participate and field access remain unknown.
 | Eligible parent and 2024 cultivated cover | 314 | 4,164.83 |
 | Also mapped as corn or soybean in each year from 2022 through 2024 | 309 | 3,635.75 |
 
-The [landscape review](../../landscape/readme.md) documents the larger
-screens. Start with crop-dominant parents eligible for cover crops in
-the control. Clip their actual footprint at the subwatershed boundary.
-Of the 309 retained parents, 33 have their largest overlap in another
-subwatershed. Assigning entire parents by dominant HUC would omit their
-Fivemile portions and include other parcels' land outside the pilot.
+Clip crop-dominant parents eligible for cover crops in the
+[control](../../landscape/readme.md) to Fivemile. Assigning whole parents
+by dominant HUC would omit portions of 33 retained units and include land
+outside Fivemile.
 
-Inside the boundary, use 2024 Annual NLCD class 82 and the three USDA
-Cropland Data Layer masks (S14, S29–S32 in the
-[source guide](../../evidence/source_guide.csv)). Either crop may occur
-in any of the three years. Requiring repeated detections screens out
-intermittent classifications and may exclude genuine rotations with
-other crops. It cannot confirm corn–soybean alternation, cover crop
-management or tillage. The raster products may share errors.
+Intersect 2024 Annual NLCD class 82 with three annual USDA Cropland Data
+Layer masks ([S14, S29–S32](../../evidence/source_guide.csv)). Each year
+may show either crop. This excludes some real rotations with other crops.
+The products may share errors and cannot establish crop alternation,
+cover crops or tillage.
 
 ## What the drainage overlay means
 
-Intersect the **same three-year footprint** with the
-[2017 AgTile-US screen](../../transport/readme.md) (S42–S43).
-The overlap is **399.44 ha**, or **10.99%** of the pilot crop area.
-Measure overlap within each retained unit. Using all 2024 cultivated
-land on eligible hosts would include land outside the three-year screen.
+Intersect the three-year crop footprint with the [2017 AgTile-US
+screen](../../transport/readme.md) (S42–S43). **399.44 ha (10.99%)**
+overlap mapped drainage. The 253 units with any overlap contain
+3,301.40 ha of crops. Counting every hectare on those units would
+overstate mapped exposure. Tile locations, connections and nutrient
+losses remain unverified.
 
-Use the overlap area or fraction to describe mapped exposure. Even a
-tiny intersection counts as positive. The 253 units with any overlap
-contain 3,301.40 ha of crops, far more than the 399.44 ha flagged
-within them. Assigning a whole unit to drainage after one positive
-intersection would inflate the apparent exposure. Tile locations,
-hydrologic connections and nutrient losses remain unverified.
 [AgTile-US v1](https://doi.org/10.6084/m9.figshare.11825742.v1) by
 Valayamkunnath et al. (2020) is licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
@@ -49,18 +40,15 @@ The calculation projects and intersects the
 
 ## How to count offers
 
-Each parent receives one unit, combining all of its retained pieces.
-Of these units, 147 have multipart geometry. Three are smaller
-than the area of one 30 m pixel and together cover 0.10 ha. Keeping
-every positive piece avoids imposing an undocumented minimum field
-size. A uniform draw gives these small units the same initial chance
-as a large one. In the [offer table](../../equal_budget/parcels.gpkg),
-17 units are under 1 ha and together represent 5.78 ha. The smallest,
-ID 1534, covers about 14.3 m². Retain those sources when testing an
-operational size threshold. Remove ineligible units only from the offer
-pool, recompute all weights, then rerun enrollment and costs.
-Confirm workable boundaries and minimum contract sizes
-before transferring that rule to a real enrollment program.
+Combine all retained pieces of a parent into one unit. Of 309 units,
+147 are multipart and 17 cover less than 1 ha (5.78 ha combined).
+Three cover less than one 30 m pixel each and total 0.10 ha. ID 1534
+covers just 14.3 m². Each has the same initial chance as a large field
+in the uniform [offer pool](../../equal_budget/parcels.gpkg).
+
+To test a minimum size, exclude small units only from offers. Keep their
+loads, recalculate weights, then repeat enrollment and costing. Confirm
+workable boundaries and contract sizes before local use.
 
 The output is sorted by numeric parent ID. The `crop_ha` and
 `tile_crop_ha` columns measure areas in WGS 84 / UTM zone 17N
@@ -73,11 +61,9 @@ already included in that area.
 
 ## Spatial sharing among crop units
 
-A plan covering several nearby fields can encounter a cluster of high
-exports or a cluster of low exports. Compare the same enrolled units and
-prices under three assumptions about the spatial distribution of each
-pollutant's annual loading rate. Keep the practice responses, pathway
-shares and marginal loading curves fixed.
+Nearby units can share high or low exports. Compare the same enrolled
+land, prices, responses, pathways and marginal rate curves while changing
+which units share a loading rate.
 
 | Parcel input | Assumption |
 |---|---|
@@ -85,29 +71,19 @@ shares and marginal loading curves fixed.
 | `parcels_neighborhood.gpkg` | Each unit takes its grid cell's draw with probability 0.7 and its own draw otherwise. |
 | `parcels_regional.gpkg` | Every unit takes the same regional draw for a given pollutant and map. |
 
-The [input builder](../../tools/land.py) assigns
-each parent to one square using the area centroid of its entire retained
-crop footprint in UTM zone 17N (EPSG:32617). Divide easting and northing
-in metres by 1,000 and round each down. A centroid on a boundary belongs
-to the cell to the east or north. The grid origin and 1 km width are
-fixed before sampling. The width gives multiple groups within one HUC
-while allowing nearby fields to share rates. The 309 units occupy 118
-cells, including 28 with one unit and a maximum of seven units per cell.
-The [pilot workflow](../../research/workflows.md) writes each ID, cell and centroid
-to `inputs/neighborhoods.csv`.
-A centroid may fall outside a multipart footprint. Nearby centroids on
-opposite sides of a boundary do not share a draw.
+The [builder](../../tools/land.py) assigns whole-unit centroids to 1 km
+squares by dividing UTM easting and northing in metres by 1,000 and
+rounding down. Boundary points go east or north. Of 118 occupied squares,
+28 hold a single unit. The maximum is seven. See `inputs/neighborhoods.csv`
+from the [pilot](../../research/workflows.md). A centroid can lie outside
+a multipart footprint. Neighbors across a boundary share no draw.
 
-The [statistical model](../../../../docs/bundled_models/persistent_landscapes.md)
-keys draws by pollutant and landscape seed. Under independent choices,
-two units in a cell both use the cell draw with probability 0.7² = 0.49.
-This is also their theoretical rate correlation across maps for the
-common nonconstant curve. The choice illustrates intermediate sharing.
-It can produce exact ties. Neither the grid size nor the probability
-was fitted to local field exports. Identical rates still yield different
-masses on fields of different areas.
+The [model](../../../../docs/bundled_models/persistent_landscapes.md)
+draws by pollutant and map seed. Two units in one cell share the group
+draw with probability 0.7² = 0.49. This equals their theoretical rate
+correlation across maps for a common nonconstant curve. Inputs are
+illustrative. Identical rates give different masses on unequal areas.
 
-Compare the spread among plans **within each map** as well as changes
-in preferred strategies. The same seed preserves each case across plans.
-Changing the sharing rule can change the realized regional mass. To study
-redistribution at exactly equal total mass would require a separate design.
+Compare plan spread and winners **within each map**. Each map persists
+across plans, but changing the sharing rule can change regional mass.
+A fixed-total redistribution test would require a separate design.

@@ -1,3 +1,4 @@
+# Only surface nutrient rates on the Fivemile crop footprint use the pooled managed-site evidence.
 domain: ../../statistical/deterministic/domain.gpkg
 parcels: managed_parcels.gpkg
 outlets: ../../statistical/deterministic/outlets.gpkg

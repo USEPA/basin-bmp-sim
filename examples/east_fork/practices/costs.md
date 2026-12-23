@@ -1,15 +1,15 @@
 # What does a conservation payment cover?
 
-One acre of basic cover crop carries an **$83.80 implementation benchmark**
-in Ohio’s FY 2025 practice scenarios. The standard payment in both Brown
-and Clermont counties is **$65.91**. The **$17.89** difference is the
-benchmark residual. Estimating a farm’s net expense requires its actual
-costs, savings, yield changes and payments.
+For one acre of basic cover crop in FY 2025, compare three amounts.
 
-Use the public column to ask how far a program budget stretches. Use the
-gross column to compare the resources required to implement a practice.
-A payment shifts part of the expense from one party to another. Adding it
-to gross cost would count the same dollars twice.
+| Amount | What it measures |
+|---|---|
+| $83.80 gross | Ohio's benchmark cost to implement the design |
+| $65.91 public | Standard payment against the program cap in Brown and Clermont counties |
+| $17.89 residual | Gross benchmark less payment |
+
+Adding the payment to gross cost double counts the transfer. To estimate
+net farm expense, collect actual costs, savings, yield changes and payments.
 
 ## D23 · Match each design to its payment
 
@@ -31,14 +31,11 @@ are USD per treated field acre. Pages refer to the [Ohio scenario book](https://
 | Nutrient management 590 | [370, p. 854](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=854) | 32.07 | 25.22 | 30.27 | 640 / 1115 | [24.05, p. 70](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-eqip.pdf#page=70) |
 | Nutrient management 590 | [369, p. 853](https://www.nrcs.usda.gov/sites/default/files/2024-11/fy25-oh-scenarios.pdf#page=853) | 42.13 | 33.14 | 39.76 | 640 / 1115 | Unavailable in this comparison |
 
-The other seven rows document four grassed waterway designs (412) per
-installed acre and three constructed wetland designs (656) per pool acre.
-The crop programs omit these rows. Their units differ from the upstream
-area draining to an installation. Use the [structural cost comparison](structural_costs.md)
-to price those seven designs on the modeled footprints and check which
-additional project expenses are still unknown.
+The [structural comparison](structural_costs.md) prices four grassed
+waterways (412) by installed acre and three wetlands (656) by pool acre.
+Upstream drainage acreage does not enter those prices.
 
-The scenario descriptions determine which operations the comparison can represent.
+Match crop rates to the field operation.
 
 - **329** assumes conversion from full-width tillage. The price category
   also covers strip-till. A shared price cannot establish the same pollutant
@@ -66,16 +63,13 @@ so that each run uses the same rates even when the online schedule changes.
 
 ## Reference prices and service uncertainty
 
-The statistical and PLET/RUSLE examples each use the same gross FY 2025
-rates in their deterministic and stochastic field studies. For 329, 340
-and 590 they book a single per-hectare rate for the entire design. The
-three benchmarks describe scoped designs. The available evidence does
-not supply a distribution of complete local packages. Total costs can
-still vary with enrolled acreage and the selected practices.
+Statistical and PLET/RUSLE field studies use the same FY 2025 gross
+rates in fixed and stochastic runs. Each design has one per-hectare
+rate. Total cost varies with practice mix and area. Local evidence
+cannot establish the distribution of complete implementation costs.
 
-Use the [2026 itemized calculation](field_costs.md) to test service
-price uncertainty on selected fields. Keep those charges separate from
-the complete benchmarks and from the public rates used for enrollment.
+The [2026 itemized calculation](field_costs.md) varies service charges
+only. Keep it separate from gross benchmarks and enrollment payments.
 
 ## Reprice the same treatment
 

@@ -1,10 +1,9 @@
 # How much of the contributing area is represented?
 
-The five assessment units listed in the individual discharger example
-cover only part of the drainage network. **Eight** HUC12 polygons
-contribute through 11 02, including its own polygon. Seven are upstream. The
-[nested area table](nested_areas.csv) identifies the next downstream
-HUC12 for each. The blank marks the endpoint of this calculation.
+Parcels cover **56.26% of the drainage through 11 02**. This includes the
+local assessment unit and seven upstream HUC12s, even though only five
+units appear in the discharger example. The [network table](nested_areas.csv)
+lists the next downstream unit. A blank marks the endpoint.
 
 | Geography | Mapped ha | Represented parcel ha | Represented share |
 |---|---:|---:|---:|
@@ -12,12 +11,9 @@ HUC12 for each. The blank marks the endpoint of this calculation.
 | Eight HUC12s through 11 02 | 61,292.65 | 34,481.71 | 56.26% |
 | Local 11 02 polygon alone | 11,033.69 | 5,117.14 | 46.38% |
 
-The 309 crop units in the Fivemile study cover a still smaller footprint
-of 3,635.75 ha inside the local polygon. Each percentage in this table
-describes **land area**. Without observed loading rates and transport it
-cannot determine a contribution to an allocation. The statistical
-study's common outlet still sums the full set of represented sources.
-This screen makes no change to model routing.
+The 309 Fivemile crop units occupy 3,635.75 ha inside 11 02.
+These percentages measure area. Pollutant shares require loading
+and transport data. This overlay leaves the model's routing unchanged.
 
 ## Reproduce the area check
 
@@ -27,12 +23,10 @@ This screen makes no change to model routing.
    11 03. Do not sum cumulative allocations at intermediate nodes.
 2. Use the [existing landscape overlay](../../tools/land.py) and the
    [control geography](../../plet_rusle/deterministic/). Project the
-   domain, HUC12 polygons and parcels into EPSG:32617. Clip each layer
-   to the domain, check for gaps or overlaps in the HUC coverage, and
-   check that the area of the union of parcels equals the sum of parcel
-   areas within 1 m². The deterministic and stochastic statistical
-   controls and the watershed fields have identical parcel geometry
-   by ID to this overlay.
+   domain, HUC12 polygons and parcels to EPSG:32617. Clip to the domain
+   and check HUCs for gaps or overlaps. Parcel areas must sum to their
+   union within 1 m². Compare by parent ID for the statistical controls.
+   The cultivated study splits hosts into crop and residual units.
 3. Intersect the union of parcels with each HUC12. Divide projected
    square meters by 10,000. The 1,956 positive parcel–HUC intersections
    represent 1,753 distinct parcels. Sum intersected areas across the

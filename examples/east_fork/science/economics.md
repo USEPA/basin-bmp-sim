@@ -1,14 +1,13 @@
 # What can a program buy, and how much export does it avoid?
 
-Use the installed framework to enroll Fivemile fields under different
-payments. The packaged statistical annual model evaluates each enrolled
-plan. The example then joins the verified annual results to the payment
-records. The four [scientific cases](readme.md#four-paired-decision-cases)
-share physical draws and have no assigned probabilities.
+Raising a public payment can reduce the acreage a Fivemile program
+can afford. This workflow compares the cost of retaining the original
+fields with the benefits of enrolling again. It pairs the [four scientific
+cases](readme.md#four-paired-decision-cases) without assigning probabilities.
 
-For a fresh comparison of all nine equal-budget TP gaps and joint TN
-and TP attainment, use the [EF-10 studies](../fivemile/attainment/readme.md).
-They require no price preparation or ledger commands.
+For just the nine equal-budget phosphorus comparisons and joint nitrogen
+and phosphorus targets, run [EF-10](../fivemile/attainment/readme.md)
+directly. It needs no price preparation or ledger commands.
 
 ## Run the full comparison
 
@@ -28,12 +27,9 @@ python -m examples.east_fork.tools.ledgers "$root"
 python -m examples.east_fork.tools.ledgers "$root" --verify
 ```
 
-The preparation command writes inputs in `inputs/`. The loop saves
-completed studies under `runs/` and requests standard replication reports
-for the budget studies. The ledger command reconciles the results in
-`report/`. Start with `report/primary_tp.csv` for the paired phosphorus
-comparison. To change the experiment, replace `--all-programs` in the
-preparation command with one of the options below.
+The loop runs the studies listed in `inputs/studies.tsv`, stores them in
+`runs/` and reports the budget studies. The ledger checks the results
+and writes `report/`. Choose one option in the preparation command.
 
 | Option | Comparison | Full annual evaluations |
 |---|---|---:|
@@ -42,20 +38,15 @@ preparation command with one of the options below.
 | `--all-programs` | [24 alternatives](../fivemile/costs/programs.md) at three payments for CPS 590 | 3,840 |
 | `--all-programs --independent-prices` | Verification with separate runs at every payment | 9,216 |
 
-All modes publish the CSV tables. The expanded mode adds a program
-summary and enrollment comparisons. For a shorter check add `--reduced`
-to the preparation command. It keeps both blocks, both
-inventories per block and both maps, using one response profile and
-one replicate per map. It uses a quarter of the evaluations above.
+Add `--reduced` to use a quarter of these model calls. It retains
+both blocks, inventories and load maps with one response and replicate
+per map. For individual studies see [price preparation](price_inputs.md)
+and [decision summaries](decision_metrics.md).
 
-To inspect or run individual YAML files with `basin-bmp-run` and
-`basin-bmp-report`, see [price preparation](price_inputs.md). For an
-existing complete `inputs/` and `runs/` tree with the parent budget
-reports, run just the two ledger commands above. Reconciliation needs all
-four scientific cases and a fresh `report/` directory. Use `--holdout costs.csv`
-when creating a report to score independent cost records. Without those
-observations, validation stays pending. The
-[decision summaries](decision_metrics.md) can also read individual cases.
+For existing complete runs with budget reports, run only the ledger
+commands. Collection requires all four cases and a fresh `report/`.
+Add `--holdout costs.csv` when collecting to score independent cost
+records. Otherwise validation remains pending.
 
 ## Follow a phosphorus comparison
 
@@ -81,33 +72,19 @@ observations, validation stays pending. The
 
 ## Keep two cost questions separate
 
-- **Keep the same fields.** `fixed_treatment.csv` reprices the original
-  county treatment at each schedule. Its booked amount belongs to the
-  county run. The new payment can exceed the cap. This ledger requires
-  no additional annual model calls.
-- **Enroll at the new payment.** `reenrollment.csv` records the actual
-  fields, amounts, stopping reason and unused funds from the native
-  generator. A first unaffordable field ends a budget program.
-  The [expanded comparison](../fivemile/costs/programs.md#shared-annual-results)
-  reuses county outcomes for the 21 programs whose treatment is unchanged.
-  Check `evaluated_price_case` and `evaluated_inventory_sha256` in the
-  annual table for the source run. The reported payment belongs to the
-  requested schedule.
+| File in `report/` | Question |
+|---|---|
+| `fixed_treatment.csv` | What would the original county fields cost at each schedule? Repricing alone can exceed the cap and involves no new model runs. |
+| `reenrollment.csv` | Which fields fit at the new payment? Enrollment stops at the first unaffordable field. Check unspent funds and the stopping reason. |
+| `cost_effectiveness.csv` | What is mean re-enrolled spending divided by mean signed mass avoided? Adverse outcomes count. Nonpositive or near-zero means leave the ratio blank. |
+| `block_means.csv` | Which independent means enter [cost per kilogram](../fivemile/costs/cost_report.md#how-the-estimates-work)? |
 
-Both ledgers count each plan once before response draws. They reconcile
-payments rounded at each placement to cents. A different budget or rate
-can change acreage without changing treatment response. The gross
-resource benchmark and public payment are separate perspectives. Local
-farm costs remain unknown without independent cost records.
-
-`cost_effectiveness.csv` divides mean re-enrolled spending by mean
-**signed** reduction. Adverse draws stay in the denominator. A zero,
-near-zero or negative mean has no reported ratio. This answers a
-different question from averaging ratios over beneficial outcomes.
-See [cost per kilogram](../fivemile/costs/cost_report.md#how-the-estimates-work)
-for the paired first-order calculation. `block_means.csv` retains the
-independent inputs, and mean regret measures the average shortfall
-from the best realized practice on each draw.
+Round each placement to cents and count each plan once. Keep public
+payments separate from gross resource costs. Actual farm costs are unknown.
+The [expanded comparison](../fivemile/costs/programs.md#shared-annual-results)
+reuses county outcomes for 21 unchanged programs at each higher price.
+`evaluated_price_case` and `evaluated_inventory_sha256` identify the
+source run in the annual table. `public_usd` uses the requested schedule.
 
 ## Read the uncertainty
 

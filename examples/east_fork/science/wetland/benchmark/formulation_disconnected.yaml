@@ -1,3 +1,4 @@
+# Only source 101 bypasses treatment among the eligible sources. Its load stays in the network.
 domain: domain.gpkg
 parcels: parcels.gpkg
 outlets: outlets.gpkg

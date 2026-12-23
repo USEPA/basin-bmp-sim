@@ -2,65 +2,43 @@
 
 [Four controls](../readme.md#four-original-controls) · [Decision register](decision_register.csv) · [Source guide](source_guide.csv) · [Experiment matrix](experiment_matrix.csv) · [Baseline files](baseline_files.csv)
 
-How much does the choice of fields and practices change predicted long-term
-benefits? How much depends on what we know about pollutant loads and treatment
-effects? A useful comparison also asks whether better information could change
-which plan we would choose.
+Use the [input table](#from-evidence-to-inputs) to trace a predicted
+benefit to its assumptions. The [decision checklist](interpretation.md)
+shows what evidence could change that interpretation.
 
-The four original studies are **computational controls**. They represent 2,563
-parcels covering 38.03% of the domain and add no explicit animal sources.
-Outlet 1 collects these sources. A delivered contribution unchanged within a pair
-cancels from its absolute benefit. Whole-river loads and percentages still
-require a complete baseline and a matching endpoint.
-The [source balance](../delivery.md) shows why the transport assumption matters.
+- The four controls combine 2,563 parcels at outlet 1, cover 38.03% of
+  East Fork and omit explicit animal sources. Unchanged additive loads
+  cancel in paired reductions. [River totals](../delivery.md) need the full baseline.
+- The [Fivemile studies](../science/readme.md) estimate exports from 309
+  crop units. The [PLET/RUSLE comparison](../science/transport/readme.md)
+  uses ten whole parcels. Compare results within each footprint.
 
-The [Fivemile decision studies](../science/readme.md) use the packaged
-statistical annual model on 309 crop units. They ask how much mass
-leaves that crop area under different management assumptions. Additional
-studies isolate the effects of susceptible mass and hydraulic contact.
-The [whole-host comparison](../science/transport/readme.md) evaluates
-PLET/RUSLE on ten original hosts with their own input data.
-
-For public data used in the sensitivity cases, see the
-[empirical evidence register](../empirical/evidence.csv), the
-[original sources](../empirical/sources.csv) and the
-[monitoring boundaries](../empirical/boundaries/readme.md).
+Trace [empirical comparisons](../empirical/evidence.csv) to their
+[sources](../empirical/sources.csv) and [reporting boundaries](../empirical/boundaries/readme.md).
 
 ## Interpreting the decision register
 
-The `topic` column groups decisions by scientific question. D29–D31
-record study design choices made on 13 December 2026. The other 28
-entries remain under review. All 31 reviewer and review-date fields are
-blank. A design choice does not establish scientific approval or agency
-endorsement. See the [parameter guide](#from-evidence-to-inputs) for
-the assumptions used in the lead studies.
+Filter the register by `topic`. D29–D31 are design choices from
+13 December 2026. D01–D28 remain under review. All 31 reviewer and
+review-date fields are blank. No agency approval is implied.
 
-**D29 · Long-term average annual benefit.** Compare each intervention with
-current management under the same documented reference climate. Use the
-paired baseline minus treated mean annual export in kg/yr for total nitrogen
-(TN), total phosphorus (TP) and total suspended solids (TSS). A positive
-benefit means less export. An empty inventory in a shipped control omits new
-placements. It cannot establish which practices farmers already use. Establish
-the starting management and credit only additional treatment before making a
-prospective estimate. The reference period remains open.
+**D29 · Long-term average annual benefit.** Subtract treated export
+from baseline export (kg/yr) under the same climate and management
+baseline. Positive values mean less total nitrogen (TN), total phosphorus
+(TP) or total suspended solids (TSS). An empty inventory means no **new**
+placements. Verify prior practices and the reference period before
+crediting additional work.
 
-For a long-term target, first average over transient events at a fixed
-plan, landscape and shared assumptions. The current reports count
-individual evaluations. In the decision studies a replicate resamples
-placement outcomes while preserving the field map, practice effects
-and failure probability. Average these replicates within each cell to
-estimate expected performance under those assumptions. The
-[EF-10 design](../fivemile/attainment/readme.md) isolates each plan in a
-block so its parameter-set means provide those averages. Reliability
-across weather years is a separate question (E8).
+Reports count individual target hits. For a long-term target, average
+placement outcomes first within each fixed plan, map and response
+profile. [EF-10](../fivemile/attainment/readme.md) uses one plan per
+strategy per block, so its parameter-set means give these averages.
+Annual weather reliability remains open (E8).
 
-**D30 · Separate incomplete knowledge from conditional variation.** Epistemic
-uncertainty concerns what we do not know, such as a regional mean effect.
-Aleatory variability describes differences that remain among comparable
-fields or events under the same assumptions. Record what each draw represents,
-where it applies, how long it persists and which other draws depend on it.
-Drawing a new regional mean independently for each field would make this
-uncertainty shrink artificially as more fields enter a plan.
+**D30 · Separate incomplete knowledge from conditional variation.**
+An uncertain regional effect applies to all relevant fields. Drawing
+it anew for each field would artificially reduce uncertainty in larger
+plans. Record the scope, duration and dependencies of each draw.
 
 | Quantity | Proposed treatment in the primary study | What to check |
 |---|---|---|
@@ -71,28 +49,25 @@ uncertainty shrink artificially as more fields enter a plan.
 | Costs | Reprice the same placements before studying how a binding budget changes enrollment. | Separate regional price conditions from site costs. Keep booked prices fixed across scientific replays. |
 | Model structure and mixed evidence | Evaluate each formulation separately. Retain a mixed label when available data combine unknown causes. | Identify unmatched pathways and compare native and harmonized cases. Pooling formulations requires justified weights. |
 
-**D31 · Compare contributions and decisions.** Within each strategy, pollutant
-and formulation, cross saved inventories with shared parameter sets. Repeat
-conditional responses within cells. Report the inventory, shared parameter,
-interaction and within-cell components of the [finite-grid variance](../../../docs/uncertainty_analysis.md#summaries-and-finite-grid-variance-partition).
-Check that they sum to the observed variance. Leave shares undefined for a
-constant response. With few replicates, cell means can still contain sampling
-noise. Use matched experiments to isolate individual mechanisms.
+**D31 · Compare contributions and decisions.** Cross saved inventories
+with shared parameter sets and repeat conditional responses within cells.
+For each strategy, pollutant and formulation, verify that the inventory,
+parameter, interaction and within-cell components sum to the
+[finite-grid variance](../../../docs/uncertainty_analysis.md#summaries-and-finite-grid-variance-partition).
+Shares are undefined for a constant response. Few repeats leave noise
+in cell means.
 
-Compare paired differences and ranking changes under explicit area or cost
-constraints. Set a decision-relevant precision goal before the full run.
-Preserve shared draws and complete replicate blocks when estimating
-[Monte Carlo error](../research/monte_carlo.md). Increasing replicates alone cannot
-resolve uncertainty in a mean sampled just a few times.
+Set a precision goal for paired differences under each area or cost cap.
+Estimate [Monte Carlo error](../research/monte_carlo.md) across independent
+blocks. Extra repeats within a cell cannot replace new maps or profiles.
 
 ## From evidence to inputs
 
-The table traces the [three lead comparisons](../studies.md) to their
-inputs. Confidence describes what each source can establish. Alternative scientific assumptions
-carry no probability weights across scenarios. See [the source guide](source_guide.csv) for
-S codes and [the empirical manifest](../empirical/sources.csv) for file
-versions. All modeled masses are annual. A source year does not set the
-weather year of a simulation.
+These [three studies](../studies.md) estimate annual masses under alternative
+assumptions. No probabilities are assigned across scenarios. Check
+[source codes](source_guide.csv) and [file versions](../empirical/sources.csv)
+for provenance. The source years describe inputs. These studies use
+annual averages without simulating weather in each source year.
 
 | Decision and evidence | Transformation and units | Distribution and dependence | Confidence and scope |
 |---|---|---|---|
@@ -108,13 +83,10 @@ weather year of a simulation.
 
 ## From design questions to results
 
-The [experiment matrix](experiment_matrix.csv) distinguishes the proposed
-primary study (E1–E7) from the narrower demonstrations already run.
-`study_scope` identifies the tested question. Open each
-`run_guides` path relative to `examples/east_fork/` and look for the
-listed `result_files` under the corresponding output directory. The
-`interpretation_limit` column identifies remaining assumptions. Each
-guide points to the actual inputs. E8 is future work.
+The [experiment matrix](experiment_matrix.csv) maps E1–E7 to the
+questions tested (`study_scope`) and their limits (`interpretation_limit`).
+Resolve `run_guides` from `examples/east_fork/` and `result_files` from
+each output directory. E8 is future work.
 
 | Question | Where to start | What to verify |
 |---|---|---|
@@ -186,34 +158,28 @@ python -m examples.east_fork.tools.cases controls ../east_fork_controls --study 
 ### D03 · Which acreage belongs in the comparison?
 
 The [Fivemile Creek plan, Project 1a, pp. 4-5 and 4-6](https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/nps/Approved%209-Element%20Plans/FivemileCreek-EastForkLittleMiami.pdf#page=56)
-(S01) targets about 1,363 acres (552 ha) near streams in upper Fivemile and
-Pleasant Run. It emphasizes field edges over a five-year cycle. Keep unique
-hectares separate from the annual sum of hectares treated. The load calculation
-uses 1,400 acres (567 ha). Footnote a links the projected 4,293 lb TN/yr and
-2,767 lb TP/yr to the 50th percentile of SWAT runs. Multiplying by 0.45359237
-gives about 1,947 kg TN/yr and 1,255 kg TP/yr. Keep those totals with the
-modeled acreage. They cannot establish field efficiencies or enrollment.
-The pilot borrows the 1,400-acre scale. Check the original model accounting,
-priority polygons and repeat contracts before reconstructing the project.
+(S01) targets 1,363 acres (552 ha) near upper Fivemile and Pleasant Run
+streams over five years. The pilot uses the **modeled** 1,400 acres (567 ha).
+Footnote a reports SWAT medians of 4,293 lb TN and 2,767 lb TP per year
+(× 0.45359237 gives 1,947 and 1,255 kg/yr). To reconstruct the project,
+verify the model boundary, field edges and renewals. Repeated treatment
+of the same land adds treated acre-years without adding unique acres.
 
 ### D08 and D24 · What does a random placement represent?
 
-The [cultivated watershed study](../watershed/study_cultivated.yaml)
-intersects 2,435 crop-dominant hosts with Annual NLCD class 82. Seven
-intersections fall below the 900 m² threshold. Their land remains in the
-source budget. The [original controls](../eligibility.md) retain the historical
-exclusions of parcels 1 and 3. The remaining 2,433 hosts cover 48,017.37 ha. A host can include
-uncropped land. Its HUC overlap fraction measures drainage geography.
-The [landscape check](../landscape/readme.md) measures the 2024 cultivated
-fraction, tests two narrower crop histories and separates verified new area
-from land with unknown management. Operational boundaries still need review.
-Uniform host proposals give small and large sites the same initial chance while adding
-different hectares. Compare area-weighted proposals and risk targeting under
-a common constraint before interpreting placement as participation behavior.
+The [cultivated study](../watershed/study_cultivated.yaml) intersects
+2,435 crop-dominant hosts with Annual NLCD class 82. Seven fall below
+900 m² and still contribute loads. The [original controls](../eligibility.md)
+exclude parcels 1 and 3, leaving 2,433 eligible whole hosts (48,017.37 ha).
+A host's drainage overlap does not measure its cropped share.
 
-The PLET `input_land_cover.notes` also identify two barren parcels mapped to
-pastureland and two woody wetland parcels mapped to forest. These are modeling
-assumptions about source loads. Review them separately from field eligibility.
+The [landscape check](../landscape/readme.md) compares 2024 cultivation,
+two crop histories and prior management. Uniform selection gives each
+host the same initial chance despite unequal areas. Compare area and
+risk weighting under the same cap before inferring participation.
+
+PLET `input_land_cover.notes` assign two barren parcels to pasture and
+two woody wetlands to forest for source calculations only.
 
 ### D11, D18 and D23 · Can we transfer a cover crop estimate?
 
@@ -249,46 +215,30 @@ $83.80/ac divided by 0.40468564224 ha/ac, or about $207.07/ha.
 
 ## D10–D15 · Annual source accounting
 
-The [source comparison](../sources/readme.md) follows the crop screen into
-annual water and nutrient calculations. Compare the two background models
-first. Test the management adjustment within the statistical model. The
-[livestock studies](../livestock/readme.md) have a separate boundary. Before
-combining budgets, verify how much manure-derived export is already included
-in the background rates and reconcile the areas covered.
-The [source inventory](../sources/source_scope.csv) identifies omissions that
-limit interpretation at the river outlet.
+Compare [background models](../sources/readme.md) before varying management.
+Check [omitted sources](../sources/source_scope.csv), overlapping land and
+manure already in background rates before combining [livestock](../livestock/readme.md)
+with watershed loads.
 
 ## D11, D16 and D17 · Where does the reduction occur?
 
-Use the [transport comparison](../transport/readme.md) to distinguish
-gross erosion, field export, regional delivery and lake passage. It tests
-how much of each load reaches a practice and how much of the resulting
-change could reach another location. The [monitoring screen](../transport/monitoring.csv)
-identifies station ambiguities and locations previously used for model tuning.
+Trace erosion, field export, regional delivery and lake passage in the
+[transport comparison](../transport/readme.md). The [monitoring screen](../transport/monitoring.csv)
+flags ambiguous stations and data previously used for tuning.
 
 ## D18–D23 · What changes when the practice or payer changes?
 
-The [crop-only comparison](../practices/readme.md) uses the same land
-and starting loads for three separate treatment assumptions. It checks
-annual mass and cost per placement, including the effects of a public
-budget on the affordable area. Use the [field contrasts](../practices/field_evidence.md)
-to distinguish tile nitrate from total nitrogen and the
-[performance cases](../practices/stacks.md) to check overlap and
-establishment. The [Ohio payment comparison](../practices/costs.md)
-sets an explicit year and payer for this experiment. The FY 2025 gross
-benchmark is common to both scientific parameterizations.
+The [crop comparison](../practices/readme.md) holds land, starting loads and
+FY 2025 gross costs fixed. Check [tile nitrate versus TN](../practices/field_evidence.md),
+[practice overlap and establishment](../practices/stacks.md) and
+[how public payments affect affordable area](../practices/costs.md).
 
 ## D24–D27 · How much can we learn from a paired pilot?
 
-The [Fivemile pilot](../fivemile/pilot/readme.md) uses the framework's
-`BMPStrategy` to generate new enrollment. It saves those inventories
-for replay across its scientific cases. Replaying a plan preserves
-the fields. Count the plan once when measuring enrollment variation.
-
-The [paired decision studies](../science/readme.md) use the same crop footprint
-under uniform, crop-area and drainage weighting. Mapped drainage changes
-the selection weights. It does not establish an export rate. The
-framework samples eligible fields without replacement.
+The [pilot](../fivemile/pilot/readme.md) saves each `BMPStrategy` inventory
+for replay. Count it once when measuring enrollment. The
+[paired studies](../science/readme.md) sample fields without replacement
+using uniform, area or drainage weights. Drainage affects selection alone.
 
 | Program family | Alternatives | Comparison |
 |---|---:|---|
@@ -296,48 +246,27 @@ framework samples eligible fields without replacement.
 | Matched land | 9 | Each rule and draw uses the same whole fields for all three practices, up to 1,400 acres. There is no dollar cap. |
 | Prior use | 6 | No-till or cover crops on eligible fields under $87,990. The supplied masks vary by block and inventory ID. The baseline retains every field. |
 
-The [crop controls](../science/controls/readme.md) separate changes in
-load rates, pathway shares and spatial dependence. Read the
-`background_pathways` diagnostics to track total field mass. The
-[four decision cases](../science/readme.md#four-paired-decision-cases)
-also vary response profiles and placement outcomes. Each response
-profile shares effects and a failure probability across maps. The model
-draws events by placement and retains 25% of the signed effect after
-failure. A pathway change and an exposure change answer different
-questions. In the partial-response case, shallow TP receives nutrient
-management credit only on the susceptible mass. Sediment can bypass
-a waterway entirely.
+Check `background_pathways` in the [crop controls](../science/controls/readme.md)
+for loading, route and spatial effects. The [four decision cases](../science/readme.md#four-paired-decision-cases)
+also vary shared responses and placement failures. Only susceptible shallow
+TP receives partial-response credit for nutrient management.
 
-For each price, the expanded comparison represents 24 programs × four cases
-× two independent blocks × two inventories × two maps × two response
-profiles × two replicates. That gives 3,072 annual records per schedule.
-The three-price workflow evaluates 3,840 cases and reuses responses
-for 5,376 matching plans and scientific draws. Each annual record
-contains TN, TP and TSS. Inspect `report/primary_tp.csv` in the
-[three-price comparison](../science/economics.md). A positive difference
-means nutrient management avoids more TP than no-till. Only the two
-block differences determine the Monte Carlo standard error for each row.
-These results provide an illustration of precision with one degree of
-freedom. They cannot establish a robust policy ranking.
-
-S54 motivates stability checks and S55 provides a precedent for
-separating placement and adoption scenarios. Neither supplies
-Fivemile participation probabilities or local effect sizes.
+At each price, 24 programs × 4 cases × 2 blocks × 2 inventories × 2 maps
+× 2 profiles × 2 repeats give 3,072 annual records, each with TN, TP and TSS. The
+[three-price comparison](../science/economics.md) runs 3,840 evaluations
+and reuses 5,376 matching outcomes. Positive differences in
+`report/primary_tp.csv` favor nutrient management over no-till.
+Two blocks leave one degree of freedom for the standard error.
+S54 and S55 motivate stability and adoption checks. Local rankings
+and participation remain uncertain.
 
 ## Review and reproduce
 
-Start in the register. Each ID identifies a decision, its current claim,
-a repository-relative locator, candidate sources, missing evidence, an
-alternative and a check. The [source guide](source_guide.csv) separates
-possible uses from limits. [EPA model guidance, section 4.2.3.3](https://www.epa.gov/sites/default/files/2015-04/documents/cred_guidance_0309.pdf#page=39)
-(S28) explains the role of sensitivity and uncertainty analysis. D29–D31
-are study choices. All other entries remain under review.
-
-Before adopting a value, record the exact source edition and table or row,
-the comparator, units, transformation, applicability, remaining uncertainty
-and review date. For a design assumption give the reason and competing case.
-Retain blanks for pending decisions. Keep evaluation sites or periods apart
-from fitting data. Use aggregated or authorized records for distribution.
+For each decision record the source edition and row, comparator, units,
+transformation, applicability, uncertainty, alternative and review date.
+See [EPA model guidance, section 4.2.3.3](https://www.epa.gov/sites/default/files/2015-04/documents/cred_guidance_0309.pdf#page=39)
+(S28). Reserve independent sites or periods before fitting. Share only
+aggregated or authorized records.
 
 After [installation](../../../readme.md#install), run from the repository root.
 
@@ -345,14 +274,10 @@ After [installation](../../../readme.md#install), run from the repository root.
 python -m pytest examples/east_fork/tests/test_controls.py examples/east_fork/tests/test_evidence.py
 ```
 
-The offline checks cover record links, the four control designs, the worked
-example and the [file inventory](baseline_files.csv). Paths in that inventory
-start at `examples/east_fork`. SHA-256 covers the four distributed input
-packages and their reference files. The [supplementary index](supplementary_inputs.csv)
-covers the baseline inventory, evidence tables, land and transport inputs
-and practice costs. For text inputs, the verifier normalizes CRLF to LF.
-It hashes binary files as supplied. A difference calls for comparing
-the affected inputs with their decisions. Even an equivalent GeoPackage
-rebuild can change file bytes. Keep experimental alternatives outside these
-control directories. The check runs offline and cannot establish the quality
-of an external source. For model reruns use the [verification commands](../research/verification.md).
+Offline tests check links, control designs, arithmetic and file integrity.
+[Control hashes](baseline_files.csv) cover the four packages relative to
+`examples/east_fork/`. The [supplementary index](supplementary_inputs.csv)
+covers that inventory, evidence, land, transport and costs. SHA-256 uses
+LF-normalized text and original binary bytes. Even an equivalent GeoPackage
+rebuild can change bytes. Investigate differences and keep alternatives
+outside the controls. For reruns see [verification](../research/verification.md).

@@ -1,11 +1,13 @@
 # Where does the practice ranking change?
 
-Run any row from the repository root after installation. Each study compares
-no-till (329), cover crops (340) and nutrient management (590) on the same
-ten whole fields, totaling 200.92 ha. Each alternative treats all ten
-fields. The models cover 2,563 parcels. These controls omit animal
-operations and failures so changes in management or failure do not
-obscure the effect of the substitution.
+**Giving credit only for surface losses switches the phosphorus leader
+from nutrient management (590) to no-till (329).** For nitrogen, switching
+to PLET surface coefficients moves the lead from cover crops (340) to
+590. No-till leads for sediment throughout.
+
+Read the rows in order to isolate each change. Every practice treats the
+same ten whole fields (200.92 ha) within the 2,563 modeled parcels.
+The studies exclude animal operations and practice failures.
 
 | Study | Load model | Response credited |
 |---|---|---|
@@ -19,12 +21,10 @@ basin-bmp-run examples/east_fork/science/transport/study_statistical_surface.yam
 basin-bmp-report outputs/surface --diagnostics
 ```
 
-Use the [matched physical strategies](../matched/readme.md) and compare
-the inventory hash for each practice across the four cases. The three
-practices have different prices and separate hashes. The scientific base
-seed is 1234. Each case uses one inventory, one parameter set and one
-replicate per practice. This comparison isolates mechanisms on the selected
-fields. It cannot establish how often a practice would win on new draws.
+Run from the repository root. Check each practice's [inventory](../matched/readme.md)
+hash across cases. Hashes and prices differ by practice. With scientific
+base seed 1234 and one inventory, parameter set and replicate per practice,
+the rankings describe these fields only.
 
 To compare all four studies, save each run under
 `outputs/models/<case>`, using the part of the filename between
@@ -39,27 +39,20 @@ comparison = read_model_comparison(Path("outputs/models"))
 comparison.to_csv("outputs/models.csv", index=False)
 ```
 
-In `outputs/models.csv`, find the case and practice code. To trace a value,
-read `runs/<strategy>/stream.sqlite` inside the corresponding study. For each pollutant
-the baseline and scenario are domain totals at outlet 1. Avoided kg/yr
-equals the negative of the stored change. Only the treated hosts contribute
-to that difference. Ranks use this signed quantity and treat differences
-within 1e-9 kg/yr as ties. Successive differences depend on the order above.
+In `outputs/models.csv`, rank practices by avoided kg/yr at outlet 1
+(baseline minus scenario). Totals cover the domain, but only the treated
+fields change. Differences within 1e-9 kg/yr count as ties. Trace each
+value to `runs/<strategy>/stream.sqlite`.
 
-An exposure fraction of one records each complete pathway without changing
-the coefficient. The exposure table provides eligible, removed and
-residual mass, including negative removal. The PLET surface ledger
-apportions these diagnostics between runoff and sediment-bound mass using
-the recorded initial sediment and surface rates. That partition is for
-interpretation only. No second delivery factor enters the ranking.
+Full exposure records eligible, removed and residual mass by pathway.
+Negative removal means an increase. The PLET ledger splits surface mass
+between runoff and sediment using initial rates. This diagnostic split
+applies no further delivery loss.
 
 ## Change a pathway or reporting point
 
-The [transport comparison](../../transport/readme.md) uses the first and
-last controls above plus eight whole-host variants. The command below
-prepares both controls, the eight variants and all 24 crop studies without running any
-annual evaluations. Use a fresh directory. Keep each input directory
-together when moving it.
+Prepare all 34 [transport studies](../../transport/readme.md) in a fresh
+directory, then try two individual examples.
 
 ```bash
 python -m examples.east_fork.tools.cases transport outputs/transport_inputs
@@ -68,30 +61,23 @@ basin-bmp-run outputs/transport_inputs/crop_studies/inputs/study_TP_tile_high_ma
 basin-bmp-report outputs/mapped_p --diagnostics
 ```
 
-The two individual runs illustrate separate cases. For a full reconciliation,
-run all 34 studies in `outputs/transport_inputs/studies.csv` using the
-listed destinations. Then run
+For the full comparison, run all rows of `outputs/transport_inputs/studies.csv`
+at their listed destinations, then run
 `python -m examples.east_fork.tools.cases transport outputs/transport_inputs --collect`.
-The 480 host contributions in `host_impacts.csv` must sum to the corresponding
-48 outlet reductions in `evaluator.csv`.
+Sum the 480 rows in `host_impacts.csv` by case, pollutant and practice
+to reproduce the 48 outlet reductions in `evaluator.csv`.
 
-The preparation step uses the framework generator to identify the ten
-fields. Seven statistical studies change the allocation of one nutrient
-on those fields alone. One PLET study applies HUC sediment delivery inside
-the source formulation. The full run verifies each saved physical inventory
-against the original draw.
+- **Whole fields.** Two controls, seven cases varying the pathways of
+  one nutrient at a time and one PLET sediment adjustment reuse the ten
+  fields. The collector verifies inventories against the first draw.
+- **Cropped land.** Intersecting subwatersheds and predicted tile drains
+  gives 21 disjoint units covering 162.00 ha. Ten single-pollutant cases
+  each run with and without deep credit. Four further phosphorus cases
+  apply drainage assumptions only to flagged pieces. Separate pollutants
+  allow different nutrient delivery fractions. Regional, one-day stream
+  and lake outlets are parallel checks. Two Harsha assignments bound mixed
+  drainage without simulating a reservoir or predicting station loads.
 
-The separate crop studies split the 162.00 cultivated hectares at HUC and
-predicted tile boundaries into 21 disjoint units. Each unit is fully treated.
-The ten case and pollutant combinations each have an ordinary response and
-a zero-deep-response control. Four more TP cases apply the drainage proxy
-only on flagged pieces. Each study models a single pollutant so the shared
-nutrient delivery coefficient can take a different value for TN and TP.
-The regional, one-day and lake outlets are parallel accounting points.
-The Harsha cases bracket a mixed drainage area with two assignments.
-They do not simulate reservoir dynamics or predict a measured station load.
-
-These cropped statistical runs describe treatment response. Use the
-[practice comparison](../../practices/readme.md) for its own priced units.
-PLET crop-area values remain proportional allocations of whole-field
-results because the cropped pieces lack separate PLET inputs.
+Use the [practice comparison](../../practices/readme.md) for costs. PLET
+lacks crop-specific inputs, so its crop effects are proportional shares
+of whole-field results.

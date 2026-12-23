@@ -1,3 +1,4 @@
+# A contact fraction of zero leaves all incoming mass untreated.
 domain: ../../equal_budget/domain.gpkg
 parcels: parcels.gpkg
 outlets: ../../equal_budget/outlets.gpkg

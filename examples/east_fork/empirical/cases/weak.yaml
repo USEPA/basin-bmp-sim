@@ -1,4 +1,4 @@
-# Use the three uniform-offer programs from the nine-program budget study.
+# Test a weaker shallow phosphorus response for cover crops under the three uniform offers.
 schema_version: 1
 evaluation: ../response/evaluation_weak.yaml
 strategies:

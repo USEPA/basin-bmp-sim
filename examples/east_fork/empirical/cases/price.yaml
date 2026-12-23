@@ -1,4 +1,4 @@
-# Sensitivity to nominal obligations per reported acre, keeping no-till unchanged.
+# Re-enroll fields using historical obligations per reported acre. Keep the no-till payment unchanged.
 schema_version: 1
 evaluation: ../../equal_budget/evaluation.yaml
 strategy_defaults:

@@ -1,3 +1,4 @@
+# Give the largest sediment loads the most contact. The simple mean across sites stays at 50%.
 domain: ../../equal_budget/domain.gpkg
 parcels: parcels.gpkg
 outlets: ../../equal_budget/outlets.gpkg

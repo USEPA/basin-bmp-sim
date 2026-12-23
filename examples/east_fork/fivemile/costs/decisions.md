@@ -1,21 +1,14 @@
 # Would the same practice still win?
 
-Compare no-till (329), cover crops (340) and nutrient management (590)
-on the 309 Fivemile crop units. Choose **one pollutant and one program
-constraint** before interpreting the results. A practice that reduces
-more nitrogen on the same land can lose under a common spending limit
-because the payment per hectare changes the area it can reach.
-
-The endpoint is long-term annual mass avoided at the modeled crop source,
-in kg/yr. Positive values mean less export. Estimating concentrations across
-the watershed or effects on an individual farm would require more evidence.
+A practice with a lower payment per acre may reach enough extra fields
+to change the ranking under a public cap. Compare no-till (329), cover
+crops (340) and nutrient management (590) on 309 Fivemile crop units.
+Choose one pollutant and constraint. Positive avoided kg/yr means less
+annual export at the crop source.
 
 Start with the [nine budget programs](../../equal_budget/readme.md) or
-[four paired decision studies](../../science/readme.md) to run the YAML
-directly. The [funding comparison](../../science/economics.md) adds
-[decision metrics](../../science/decision_metrics.md) at multiple prices.
-The framework generates plans with `BMPStrategy` for each block
-and replays those plans across cases to examine ranking changes.
+[four paired studies](../../science/readme.md). The [funding comparison](../../science/economics.md)
+adds [decision metrics](../../science/decision_metrics.md) at other prices.
 
 ## Run the paired experiment
 
@@ -43,23 +36,21 @@ Run the 16 studies in `outputs/blocks/studies.csv` using the
 python -m examples.east_fork.tools.decisions outputs/paired --budget outputs/budget --enrollment outputs/blocks/runs
 ```
 
-The complete grid covers 24 programs, including six prior-use alternatives
-for 329 and 340, with a 1,400-acre matched limit and a separate $87,990
-public cap. Selection cannot use simulated load maps. Each of two independent
-blocks crosses two inventories per program, two maps, two shared response
-profiles and two implementation replicates. That gives 32 evaluations per
-program and case, or 3,072 across the grid. Each evaluation returns all
-three pollutants. Two blocks provide only one degree of freedom for error.
+Each of 24 programs uses a 1,400-acre limit or its own $87,990 cap.
+Six exclude assumed prior users of 329 or 340. Selection ignores
+simulated loads. Each of two independent blocks crosses two plans,
+two maps, two response profiles and two implementation repeats.
+That gives 32 evaluations per program and case, or 3,072 in all.
+Each evaluation returns three pollutants.
 
 ## Compare funding cases
 
-Use the [funding comparison](funding.md) to price the saved treatments,
-inspect overruns, then regenerate enrollment with the same strategy
-seeds and eligibility at each new price. The six funding schedules run
-independently. The [expanded comparison](programs.md#shared-annual-results)
-shares county results for unchanged treatments.
-The [590 payment comparison](nutrient_prices.md) reports nutrient management
-minus no-till and the change in that gap relative to county standard.
+The [funding comparison](funding.md) reprices saved fields and then
+enrolls again under six schedules with the same seeds and eligibility.
+The [expanded comparison](programs.md#shared-annual-results) reuses
+county results where fields stay fixed. The [590 test](nutrient_prices.md)
+reports nutrient management minus no-till at each price and the change
+from the county gap.
 
 ## What changes across the four cases?
 
@@ -74,107 +65,63 @@ effect. These are separate sensitivities with no assigned probabilities.
 | `clustered` | Introduce [partial sharing within 1 km cells](../pilot/land.md#spatial-sharing-among-crop-units). Each parcel and pollutant uses the group load draw with probability 0.7. Marginal distributions are preserved. A realized landscape total can change. |
 | `susceptible` | Treat the nutrient management shallow TP coefficient as conditional on the mass susceptible to this intervention. A field has zero susceptible mass with probability 0.2, otherwise its share follows a beta distribution with mean 0.625 and concentration 12. All other treatment responses stay unchanged. |
 
-The reference maps have expected annual rates of 25 kg TN, 1.3 kg TP
-and 250 kg TSS per hectare. Surface, shallow and deep shares for TN and
-TP average 30%, 40% and 30%. The shared response profile contains effect
-draws and a failure probability sampled uniformly from 5% to 25%. A
-failed placement retains one quarter of the effect. Each fixed
-inventory, map, response and replicate combination uses the same
-evaluation seed across cases and alternatives. Failure events also
-depend on field and practice identity. Distinct practices can fail on
-different fields even when the scientific assumptions match.
+Annual rates average 25 kg TN, 1.3 kg TP and 250 kg TSS per hectare.
+Nutrients average 30% surface, 40% shallow and 30% deep. Response profiles
+include signed efficiencies and a uniform 5–25% failure probability.
+Failed placements retain a quarter of the effect. Draws share seeds
+across cases, but failure also depends on field and practice identity.
 
-The last case tests a **hypothetical interpretation** of the 0.10–0.40
-shallow TP effect range. Expected susceptibility is 0.8 × 0.625 = 0.5.
-This does not estimate a Fivemile share. A measured net effect that
-already includes phosphorus from past applications would need a separate
-conditional estimate before applying such a factor. See the
-[field evidence](../../practices/field_evidence.md).
-[Hydraulic contact at waterways](../pilot/load_contact.md) and [wetland
-bypass](../../science/wetland/readme.md) apply to different installations.
-Neither multiplies the crop effects. The site-permutation experiment
-separately checks what happens when the largest sediment loads have the least contact.
+The last case applies the 0.10–0.40 shallow TP effect only to a
+hypothetically susceptible share averaging 0.8 × 0.625 = 0.5.
+[Field evidence](../../practices/field_evidence.md) does not establish
+this share. Applying it to a measured effect that already includes
+legacy P could discount that mass twice. [Waterway contact](../pilot/load_contact.md)
+and [wetland bypass](../../science/wetland/readme.md) apply only to those
+installations.
 
 ## Read the tables
 
-All native comparisons write `block_metrics.csv`, `estimates.csv` and
-the corresponding case JSON. The following additional tables require
-the complete four-case comparison with enrollment.
+Each `tools.decisions` run writes `block_metrics.csv`, `estimates.csv` and
+a JSON report per case. A complete four-case run with enrollment adds
+the tables below.
 
-- **scores.csv** gives avoided-load means and empirical 5th, 50th and
-  95th percentiles, mean treated hectares, public cost, frequency of an
-  increase, and attainment of the pilot's illustrative thresholds of
-  2,000 TN, 100 TP and 40,000 TSS kg/yr. Each threshold applies to its own
-  pollutant only. All frequencies are conditional on the named design.
-- **pairs.csv** subtracts the higher practice code's avoided load from the
-  lower code's within each paired draw. A positive 340 minus 590 difference
-  favors cover crops. A strict reversal requires opposite signs relative
-  to the reference for the same draw. A tie within 10⁻⁹ kg/yr contributes
-  zero to the reversal count and stays in the denominator.
-- **enrollment.csv**, when requested, compares offer rules within practice
-  and constraint, including drainage minus area. Prior-use rows compare
-  exclusion with the ordinary spending cap. Read the left and right labels
-  before interpreting a sign.
-- **evaluations.csv** retains the paired baseline and scenario loads,
-  physical inventory hash, price, area and draw identifiers. Preserve
-  64-bit seeds as text or exact integers. Join on block, inventory,
-  landscape, response profile and replicate before changing the case or
-  program label.
-- **variance.csv** retains the framework's [crossed components](../../../../docs/crossed_factor_analysis.md)
-  separately by block. With several maps, eight terms distinguish map,
-  response, plan, their interactions and within-cell variability. A single
-  map leaves the coarser four-term partition. The within-map plan spread
-  is in kg/yr. Its square is already included in the partition.
+| File | Interpretation |
+|---|---|
+| `scores.csv` | Mean and 5th, 50th and 95th percentiles of mass avoided, area, public spending, export increases and target frequencies. Targets apply separately to TN (2,000), TP (100) and TSS (40,000 kg/yr). |
+| `pairs.csv` | Lower practice code minus higher in avoided mass. Positive 340 minus 590 favors cover crops. Reversals require opposite signs relative to the reference on the same draw. Ties within 10⁻⁹ kg/yr remain in the denominator. |
+| `enrollment.csv` | Differences between offer orders for one practice or between prior-use exclusions and the ordinary cap. Read left and right labels first. |
+| `evaluations.csv` | Baseline and scenario loads, inventory hash, payment, area and draw IDs. Match block, inventory, map, response and replicate. Keep seeds as integers or text. |
+| `variance.csv` | [Variance components](../../../../docs/crossed_factor_analysis.md) by block. Eight terms cover map, response, plan, interactions and within-cell variation. One map leaves four terms. The squared within-map plan spread is already included. |
 
 ### Two ways to measure a wrong choice
 
-The practice with the highest **mean** receives `choice`. Its frequency
-of winning outright is `best`. A tie for first counts separately in
-`tied_best`. The share of all draws where the unique winner differs from
-the reference draw's unique winner is `change_rate`. Ties are excluded
-from the numerator.
+In `scores.csv`, `choice` flags the highest mean. `best` and `tied_best`
+count outright and shared leads as fractions of all draws. `change_rate`
+counts switches between unique winners over all draws.
 
-For each practice, `regret_kg_yr` averages the difference between the best
-realized reduction and that practice's reduction in the same draw. This
-hindsight benchmark assumes perfect information. The column
-`reference_loss_kg_yr` compares the best mean in a case with the mean
-achieved by retaining the reference's best fixed practice. It is blank
-when the reference has several tied leaders. A zero reference loss can
-coexist with frequent draw-level reversals.
+- `regret_kg_yr` measures the mean shortfall from each draw's winner,
+  assuming perfect hindsight.
+- `reference_loss_kg_yr` measures the shortfall from the best mean if
+  the program keeps the reference case's winner. A tied reference leaves
+  this blank. Frequent draw-level reversals can coexist with zero loss.
 
 ### Did an assumption change the advantage?
 
-In `precision.csv`, select matched land and phosphorus. Compare avoided
-phosphorus under no-till or cover crops minus avoided phosphorus under
-nutrient management. Subtract the preceding case's difference from each
-gap. A positive change means the named practice gained ground. It can
-still trail nutrient management.
+In `precision.csv`, compare no-till minus nutrient management for
+phosphorus on matched land. A shift from −60 to −25 kg/yr means
+no-till gained 35 kg/yr but still trails. Subtract gaps within each
+draw before averaging by block to retain their covariance.
 
-For example, if no-till avoids 60 kg/yr less than nutrient management
-and then avoids 25 kg/yr less, the gap moves from −60 to −25 kg/yr.
-The change is +35 kg/yr. Compare both estimates with their own numerical
-errors. Subtract the two gaps **within each paired draw**, then average
-within independent blocks. Adding errors as if the cases used separate
-samples would discard their covariance.
-
-- **precision.csv** gives each practice contrast and its standard error.
-  `step_kg_yr` and `step_mcse_kg_yr` measure the incremental change
-  following `previous`. The first case leaves these blank. A strict
-  reversal in `step_reversals` compares adjacent cases. The denominator
-  for `step_reversal_rate` includes ties. Reversals in `pairs.csv` always
-  compare against the original reference.
-- **block_pairs.csv** shows each block's mean and paired change.
-  `without_kg_yr` is the overall mean after omitting that block. Its
-  extremes appear as `loo_min_kg_yr` and `loo_max_kg_yr` in the summary.
-  A range crossing zero flags sensitivity to one block. An individual
-  block can disagree with the other blocks even when every omission
-  leaves the overall sign unchanged.
-- **response_pairs.csv** averages over the inventories, maps and events
-  for one shared response profile. Here `without_kg_yr` omits only that
-  profile and weights every remaining profile equally. The block that
-  loses the profile receives less weight. Profiles in a block reuse the
-  same maps and physical plans. They help locate influential inputs but
-  cannot be counted as independent repeats of the whole study.
+- `precision.csv` gives paired gaps and standard errors. `step_kg_yr`
+  and `step_mcse_kg_yr` compare adjacent cases and start blank.
+  `step_reversals` also uses adjacent cases. `step_reversal_rate` keeps
+  ties in the denominator.
+- In `block_pairs.csv`, `without_kg_yr` omits one block. If the summary
+  range from `loo_min_kg_yr` to `loo_max_kg_yr` crosses zero, the ranking
+  depends on which block is omitted.
+- In `response_pairs.csv`, `without_kg_yr` omits one shared response
+  profile and weights the others equally. Its block then weighs less.
+  Profiles share plans and maps, so they cannot count as independent blocks.
 
 Use the [input check](../pilot/precision.md#matched-land-phosphorus-check)
 to distinguish a surprising draw from the expectation of the model.
@@ -182,21 +129,14 @@ to distinguish a surprising draw from the expectation of the model.
 ### How certain is a difference?
 
 The [paired analysis](../../tools/decisions.py) uses the
-[framework's replication functions](../../../../docs/independent_replications.md)
-for block-level comparisons. The published budget studies request
-independent replications. The enrollment studies already separate blocks
-and inventory IDs. Each uses a whole-field count derived from the
-unrestricted order or a prior-use mask applied before the draw.
-Match each block's plans across all four cases. Adding replications to
-the split enrollment files would change the design.
+[framework's replication functions](../../../../docs/independent_replications.md).
+Match each block's plans across all four cases. Budget studies generate
+replications. Enrollment files already encode block-specific counts and
+masks, so adding replications breaks the pairing.
 
-For each paired contrast, compute one mean difference per block. The
-Monte Carlo standard error is the sample standard deviation of those
-means divided by the square root of the block count. The same procedure
-applies to the reported scores and frequencies. Error fields are blank
-for one block. A false `stable_sign` flags block means that do not all
-agree strictly in sign. Agreement alone cannot establish precision,
-especially for rare events. The 5th–95th percentile range describes the
-spread of simulated outcomes. Estimating a confidence interval for the
-mean requires separate analysis. Set a material difference and acceptable
-error before drawing conclusions from a larger run.
+Monte Carlo standard error equals the sample standard deviation of
+block means divided by the square root of the block count. Use paired
+differences for contrasts. One block gives a blank error and two leave
+one degree of freedom. `stable_sign` checks strict agreement across
+blocks. Even agreement can hide large uncertainty. The 5th–95th
+percentiles describe how simulated outcomes vary. Use MCSE for the mean.

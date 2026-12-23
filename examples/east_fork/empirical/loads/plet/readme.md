@@ -1,14 +1,10 @@
 # EF-4 | Checking the PLET inputs and the cover crop comparison
 
-**The assumed treatment response changes the nitrogen comparison.** The same
-20 cover crop placements avoid 3,540 kg TN/yr under the statistical
-control and 1,208 under PLET with unit delivery. The statistical control
-credits surface, shallow and deep loads. If we apply the PLET surface-only response to the
-statistical loads, the statistical estimate drops to 590 kg TN/yr. In that comparison,
-the assumed sediment delivery determines which estimate is larger.
-
-See the [two HUC area sources](../../../delivery.md#compare-two-huc-area-sources)
-for the effect of replacing workbook area with mapped area in the delivery ratio.
+**Which pathways get treatment credit matters.** On the same 20 fields,
+the statistical model avoids 3,540 kg TN/yr across surface, shallow and
+deep routes. Applying PLET's surface-only response to those loads gives
+590 kg/yr. PLET itself gives 402 or 1,208 kg/yr depending on sediment
+delivery. See [workbook versus mapped HUC area](../../../delivery.md#compare-two-huc-area-sources).
 
 ## What stays fixed
 
@@ -26,13 +22,11 @@ changes the response coefficients only and has no separate simulation.
 | PLET, unit | PLET surface only | 1,208.20 | 140.89 | 291,386.80 |
 | PLET, HUC area | PLET surface only | 401.54 | 32.19 | 39,305.19 |
 
-[EF-4 loads](ef4_loads.csv) gives the full balance for each pollutant at
-outlet 1. Sum surface and subsurface field loads for the baseline. The
-two `of_which` columns partition PLET surface mass. Blank component cells
-mean that the statistical model supplies only the aggregate. The two
-`covered` columns refer to enrolled land before treatment. These runs
-use field background only. The [livestock experiments](../../../livestock/readme.md)
-have their own accounting boundary.
+In [EF-4 loads](ef4_loads.csv), add surface and subsurface mass for the
+outlet 1 baseline. The `of_which` columns partition PLET surface mass.
+Blanks indicate aggregate statistical loads. The `covered` columns give
+untreated mass on enrolled land. [Livestock](../../../livestock/readme.md)
+uses separate accounting.
 
 - The [statistical control](../../../statistical/deterministic/formulation.yaml)
   assigns 30%, 40% and 30% of each nutrient to surface, shallow and deep
@@ -48,15 +42,12 @@ have their own accounting boundary.
 
 ### At what delivery fraction does the TN comparison change?
 
-On the enrolled land, PLET runoff chemistry contributes 1,378.80 kg TN/yr.
-Eroded soil carries another 4,662.19 kg TN/yr before delivery losses.
-With the same surface response on both load maps, the two estimates are
-equal when `0.20 × (1,378.80 + 4,662.19 × d) = 590.08`. This gives an
-erosion-weighted delivery fraction `d` of **33.71%**. The HUC-area case
-passes 13.49% on these fields, while the unit case passes 100%. This
-threshold is specific to these placements and fixed chemistry. It shows
-why paired measures of erosion and delivery on enrolled land would help
-interpret this comparison.
+PLET runoff carries 1,378.80 kg TN/yr and eroded soil another 4,662.19
+before delivery losses. Solve `0.20 × (1,378.80 + 4,662.19 × d) = 590.08`
+for the erosion-weighted fraction delivered. At **33.71%**, the two load
+maps give equal benefit under PLET's response. The HUC-area case passes
+13.49% and unit delivery passes 100%. This threshold depends on the
+enrolled land and assumed chemistry.
 
 ## Reconstruct the field sources
 

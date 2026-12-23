@@ -1,20 +1,15 @@
 # How much does the choice of fields change the result?
 
-Start with the [nine equal-budget programs](../../equal_budget/readme.md)
-to run a study directly. The [funding comparison](../../science/economics.md)
-extends the design to 24 alternatives and three payment schedules.
-Use the pilot below to replay the same framework-generated inventories
-across eight scientific studies.
+Use this optional pilot to separate the effect of **where a practice goes**
+from **how much land the budget buys**. First compare no-till (329),
+cover crops (340) and nutrient management (590) on identical land. Then
+let each practice enroll whole fields at its own payment rate.
 
-Compare additional no-till (329), cover crops (340) and nutrient management
-(590) in Fivemile Creek. Start with the same cropped units to isolate
-practice choice. Then allow each practice to reach as many whole units
-as the same public budget buys.
-
-Run from the repository root after installation. The first command
-prepares the seed-901 design. Run every row of `studies.csv` before
-collecting the paired results. The [workflows](../../research/workflows.md) also
-show a smaller seed-12701 replay with two inventories and two load maps.
+For a shorter run use the [nine equal-budget programs](../../equal_budget/readme.md).
+The [funding comparison](../../science/economics.md) covers 24 alternatives
+at three rates. To replay plans across scientific assumptions, run the
+seed-901 pilot below from the repository root. The
+[workflow guide](../../research/workflows.md) also gives a smaller seed-12701 design.
 
 ```powershell
 $root = "outputs/east_fork_pilot"
@@ -27,51 +22,38 @@ Import-Csv "$root/studies.csv" | ForEach-Object {
 python -m examples.east_fork.tools.cases pilot $root --collect
 ```
 
-The [input builder](../../tools/cases.py) writes study, evaluation and model
-configurations to `inputs/`. All eight main studies read the **same**
-saved physical inventories. The other seven studies check susceptibility
-and field diagnostics. The packaged statistical annual evaluator
-produces every baseline and scenario value, including the signed change.
-Each study measures crop-source mass in kg/yr with unit delivery.
-Crop fragments have no upstream links, animal operations or downstream
-routing.
+The [builder](../../tools/cases.py) writes `inputs/` and `studies.csv`.
+Run all 15 studies before collecting. Eight reuse the same physical plans,
+two test phosphorus susceptibility and five check field diagnostics.
+The annual model reports crop exports in kg/yr with unit delivery.
+There are no animal operations or downstream links.
 
 ## Choose prices and limits
 
-Set prices and limits when preparing each pilot. The first command
-makes the defaults explicit. The second applies statewide payments
-at the same limits.
+The first command shows the defaults. The second changes only the
+payment schedule.
 
 ```bash
 python -m examples.east_fork.tools.cases pilot outputs/county --payment-schedule county_standard --nutrient-scenario 370 --public-budget-usd 87990 --area-limit-acres 1400
 python -m examples.east_fork.tools.cases pilot outputs/statewide --payment-schedule statewide_standard
 ```
 
-- `--payment-schedule` selects Brown and Clermont standard rates
-  (`county_standard`), historically underserved rates (`county_hu`)
-  or the Ohio statewide comparison (`statewide_standard`).
-- `--nutrient-scenario` defaults to synthetic fertilizer only (`370`).
-  With either county schedule, use `369` to test the cost of managing
-  synthetic fertilizer and manure. The model keeps the same manure
-  representation, field loads and treatment responses.
-- `--public-budget-usd` sets the budget and prior-use cap.
-  `--area-limit-acres` sets the matched-land limit independently.
-  Changing rates or acreage leaves the dollar cap unchanged.
+| Option | Effect |
+|---|---|
+| `--payment-schedule` | Brown and Clermont standard (`county_standard`), historically underserved (`county_hu`) or Ohio statewide (`statewide_standard`) rates |
+| `--nutrient-scenario` | Price synthetic fertilizer alone (`370`) or, with a county schedule, include manure (`369`). Loads and responses stay fixed. |
+| `--public-budget-usd` | Cap spending in budget and prior-use cases |
+| `--area-limit-acres` | Limit matched land independently of spending |
 
-Compare [six funding cases](../costs/funding.md) with the
-[repricing and re-enrollment workflow](../../science/economics.md).
-
-Use a new directory for each schedule. Keep the seed, design dimensions
-and limits fixed to isolate pricing. Check `pricing` in `design.json`,
-then compare field IDs, spending and avoided mass. Matched land should
-stay fixed. Budget enrollment can change when a whole unit no longer fits.
+To isolate [pricing](../costs/funding.md), hold seeds, dimensions and
+limits fixed in fresh directories. Check `pricing` in `design.json`.
+Compare field IDs, spending and avoided mass. Matched fields should stay
+fixed. Budget enrollment can change when the next field no longer fits.
 
 ## How to inspect and rerun an experiment
 
-These commands replay selected studies from the completed pilot. Use
-fresh output directories. For the existing fixed study, running
-`basin-bmp-report outputs/east_fork_pilot/fixed` alone produces a
-report without repeating the annual evaluations.
+To report a completed study, run `basin-bmp-report outputs/east_fork_pilot/fixed`.
+To repeat annual evaluations on the original plans, use new destinations.
 
 ```bash
 basin-bmp-run outputs/east_fork_pilot/inputs/study_fixed.yaml outputs/fivemile_fixed
@@ -80,101 +62,69 @@ basin-bmp-run outputs/east_fork_pilot/inputs/study_loads.yaml outputs/fivemile_l
 basin-bmp-run outputs/east_fork_pilot/inputs/study_stochastic.yaml outputs/fivemile_stochastic
 ```
 
-Keep the whole `inputs/` tree together. Each strategy uses an
-[`inventory_source`](../../../../docs/study_execution.md#reuse-identical-inventories)
-with a completed manifest and one JSON file per plan. In
-`inputs/inventories/<program>/run_manifest.json`, inspect `enrollment`
-for the rule, prices and hashes of the `generation/<id>.yaml` settings.
-Counts and prior-use eligibility can vary by inventory ID.
-Replay the entire source to preserve all of the
-original field IDs, placement order and payments. For a new physical
-draw, rerun the pilot with a fresh seed and output directory.
-The [waterway studies](../../science/waterway/readme.md) use separate
-installations. In a new waterway experiment, the single-site inventory
-is under `waterway/inputs/inventory/` in that experiment's directory.
+Keep `inputs/` together. Each [inventory source](../../../../docs/study_execution.md#reuse-identical-inventories)
+stores one JSON per plan. Inspect `enrollment` in
+`inputs/inventories/<program>/run_manifest.json` for rules, prices and
+hashes of `generation/<id>.yaml`. Counts and eligibility may vary by ID.
+Replay the entire source to preserve IDs, order and payments. For a new
+draw, prepare a fresh directory with a new seed. See the
+[reproduction guide](../../research/workflows.md) to verify regenerated plans.
 
-To regenerate each physical draw in memory, compare it to the saved
-record and index the completed studies, follow the
-[reproduction guide](../../research/workflows.md).
-
-To isolate a response assumption, copy the input tree, edit only the
-corresponding efficiency CSV and run its study again. To investigate a
-different loading assumption, edit the scientific formulation or its
-load table in a separate scientific parcel package. Preserve the physical
-parcel package used for inventory generation. Verify a common comparison
-grid, source assumptions and spatial support before pooling results.
+To test another response, copy the input tree and edit only the relevant
+efficiency CSV. For loading changes, edit the formulation or a separate
+scientific parcel package. Preserve enrollment inputs and check the grid,
+source assumptions and spatial coverage before combining outputs.
 
 ## D24 and D26 · How a plan is built
 
-The [land screen](land.md) supplies 309 candidate units covering
-3,635.75 ha, including 399.44 ha of mapped drainage overlap. A unit is
-the retained portion of a parent parcel in this HUC. It receives a
-single practice on its full retained area. Assuming all three practices
-are possible everywhere keeps a common comparison pool. Verify previous
-management and agronomic suitability before applying the results.
+The [land screen](land.md) gives 309 crop units totaling 3,635.75 ha,
+including 399.44 ha overlapping mapped drainage. Each unit combines the
+retained parts of one parcel and gets one practice over its full area.
+Verify actual eligibility and management before local use. The
+[Fivemile plan](../../evidence/readme.md#d03--which-acreage-belongs-in-the-comparison)
+(S01, Project 1a) supplies the 1,400-acre modeled scale. Its roughly
+1,363-acre priority area and SWAT results are separate.
 
-The [Fivemile plan](../../evidence/readme.md#d03--which-acreage-belongs-in-the-comparison)
-(S01, Project 1a) models 1,400 acres and describes a different priority
-area of about 1,363 acres. We borrow the modeled area as a scale. This
-experiment neither identifies its priority polygons nor reproduces SWAT.
+- **Matched.** Count whole fields in order until the next one would exceed
+  1,400 acres (566.56 ha). Regenerate all three practices with that count
+  and verify identical ordered IDs per rule and draw. No spending cap applies.
+- **Budget.** Give each practice $87,990 (1,400 × $62.85/ac for statewide
+  basic cover). Stop at the first unaffordable field, leaving any balance
+  unspent. For the county equivalent at $65.91/ac, set
+  `--public-budget-usd 92274`.
+- **Prior.** Exclude units independently before drawing under the same cap.
+  Use cover crop or no-till acres divided by reported tillage acres across
+  [six counties](../../landscape/county_practices.csv) (S15, 2022 Census).
+  Separate masks exclude 7.00% or 59.81% of area in expectation, respectively,
+  regardless of unit size. Excluded land still contributes baseline mass.
+  These proxies cannot establish local adoption or clustering. No comparable
+  proxy exists here for 590.
 
-- **Matched** starts with the framework's full field order for the draw
-  and rule. Count the whole fields up to the first one that would exceed
-  1,400 acres (566.56 ha) by default. The generator runs again with that
-  placement limit for all three practices. Check identical ordered IDs
-  within each draw and rule. There is no dollar cap on matched land.
-- **Budget** defaults to a hypothetical $87,990 cap, equivalent to
-  1,400 acres × $62.85/ac for statewide basic cover.
-  To test 1,400 acres × $65.91/ac at the county standard rate, set
-  `--public-budget-usd 92274` in a separate run. Each practice draws
-  from its own copy of the cap at its own rate.
-  Stop before the first unaffordable unit. Smaller units later
-  in the order cannot jump the queue. The resulting unspent balance
-  explains why actual spending varies.
-- **Prior** restricts eligibility before sampling. The framework draws
-  among eligible units under the same dollar cap. The excluded fields
-  remain in the scientific baseline. Divide cover crop or no-till acres
-  by the sum of reported tillage acres across six counties (S15, 2022
-  Census, [county inputs](../../landscape/county_practices.csv)). Give
-  each unit an independent exclusion probability of 7.00% or 59.81%,
-  respectively. This recovers the proxy area fraction in expectation
-  under independence from size. The controls do not establish local
-  practice prevalence or spatial clustering. Keep the two masks separate.
-  There is no comparable nutrient management proxy here.
-
-Use [Ohio payment and resource costs](../../practices/costs.md) (S45–S46).
-For each placement, round the gross benchmark and public payment
-separately to cents. In `plans.csv.gz`, `benchmark_residual_usd` equals
-`gross_usd` less `public_usd`. The `stress_benchmark_residual_usd` column
-raises gross rates 10% with payments and enrollment unchanged. These
-figures cover one implementation. The model leaves `net_farm_usd` blank
-because farm expenses, yield changes and savings are unknown.
+[Ohio costs](../../practices/costs.md) (S45–S46) cover one implementation.
+Round each gross cost and payment to cents per placement. In `plans.csv.gz`,
+`benchmark_residual_usd` equals `gross_usd` minus `public_usd`.
+`stress_benchmark_residual_usd` increases gross rates 10% at fixed enrollment
+and payment. Unknown expenses, yields and savings leave `net_farm_usd` blank.
 
 ### Why three offer rules?
 
 [Martin et al. (2021), Table 1, scenarios 14–16](https://scavia.seas.umich.edu/wp-content/uploads/2020/12/Martin-et-al-2020.pdf#page=4)
-(S55) illustrate separate questions about placement and likely adoption
-in the Maumee. The Fivemile rules are design choices. Uniform offers give
-each parent the same initial chance. Area weights give each crop hectare
-equal influence on the first offer. Drainage weights average the unit's
-share of total crop area and its share of total mapped tile overlap.
-An equal blend provides a midpoint between two screens while keeping
-units with no mapped tile eligible. It has no fitted participation meaning.
+(S55) distinguish placement and adoption in the Maumee. Here uniform offers
+give each field equal initial weight. Area weighting gives each hectare
+equal influence. Drainage weighting averages shares of crop area and mapped
+tile overlap, keeping units without overlap eligible. None estimates participation.
 
-The framework's [BMPStrategy](../../../../docs/standalone_generation.md#selection-designs-and-stopping)
-samples without replacement, renormalizing weights over the remaining
-eligible fields. Each practice uses the same physical seed for a given
-rule and inventory ID. Verify the order when comparing plans. Changing
-eligibility can change the order even with the same seed. Inspect
-`orders.csv.gz` for unrestricted orders and `plans.csv.gz` for actual
-placements. A proposal weight alone cannot predict inclusion under a cap.
+[BMPStrategy](../../../../docs/standalone_generation.md#selection-designs-and-stopping)
+renormalizes weights after each selection without replacement. A common seed
+per rule and inventory does not guarantee the same order if eligibility
+changes. Compare unrestricted `orders.csv.gz` with actual `plans.csv.gz`.
+A starting weight alone cannot predict enrollment under a cap.
 
 ## D25 and D30 · Which quantities vary together?
 
-Each main study uses the same 24 strategies. Each offer rule supplies
-three matched plans, three budget plans and two prior-use alternatives
-per inventory. Enrollment and prices are determined before the model
-samples a field map. The planner has no access to the simulated rates.
+Each of three offer rules generates three matched, three budget and two
+prior-use alternatives, giving 24 strategies per main study. Enrollment
+and pricing precede sampling of the field map.
 
 | Study | Field rates | Practice effects and failures |
 |---|---|---|
@@ -182,34 +132,25 @@ samples a field map. The planner has no access to the simulated rates.
 | `loads` | One rate per field and pollutant on each map | Same as `fixed` |
 | `stochastic` | The same maps as `loads` | Shared effect profiles and failure probabilities with placement-level outcomes |
 
-The [loading-rate preparation](../../tools/delivery.py) starts
-from the [statistical controls](../../statistical/stochastic/formulation.yaml).
-The piecewise-linear loading quantiles have means 34.5, 2.8325 and 508.75
-kg/ha/yr. Multiply each knot by the corresponding fixed rate divided by
-that curve's mean. This preserves relative spread and matches expected
-rates. **Actual totals can differ between maps.** These distributions
-are illustrative. The [source assessment](../../sources/readme.md)
-describes their limits.
+The [builder](../../tools/delivery.py) rescales every knot of the
+[statistical curves](../../statistical/stochastic/formulation.yaml)
+by the fixed rate divided by its original mean (34.5 TN, 2.8325 TP,
+508.75 TSS kg/ha/yr). This preserves relative spread while matching
+expected rates. Map totals can vary. See [source limits](../../sources/readme.md).
 
-A [landscape seed](../../../../docs/bundled_models/persistent_landscapes.md)
-identifies one possible pattern of long-term field exports. Independent
-draws for individual fields and pollutants give neighboring fields the
-same distribution but potentially very different rates. A field keeps its
-rate across all plans, response settings and replicates on that map.
-The three reference studies divide TN and TP into 30% surface, 40%
-shallow and 30% deep mass. TSS always stays on the surface.
-Drainage weights affect offers only. None of the cases simulates calendar
-years or estimates local correlations.
+One [landscape seed](../../../../docs/bundled_models/persistent_landscapes.md)
+represents a long-term export map. Independent field and pollutant draws
+persist across plans, responses and repeats. The three cases above split
+nutrients 30% surface, 40% shallow and 30% deep. All sediment stays on the
+surface. Drainage weights affect enrollment only. Maps do not represent years.
 
-The stochastic study [crosses](../../../../docs/crossed_parameters.md) every
-map with the same set of response draws. Each draw includes a practice
-effect profile shared across installations and one failure probability
-drawn uniformly from 0.05 to 0.25. The largest symmetric uniform interval
-inside each signed effect range preserves the nominal mean. If either
-bound equals that mean, the effect stays fixed. A failed placement retains
-25% of its signed response. This assumes success-conditional effects.
-Check [observations](../../practices/field_evidence.md) and [performance
-assumptions](../../practices/stacks.md) for embedded failures before reuse.
+The stochastic case [crosses](../../../../docs/crossed_parameters.md) maps
+with shared practice effects and a uniform 5–25% failure probability.
+Effects use the widest symmetric uniform interval around the nominal mean
+within signed bounds. A mean at either bound stays fixed. Failure retains
+25% of the signed effect. Check [data](../../practices/field_evidence.md)
+and [assumptions](../../practices/stacks.md) for failures already included
+in measured effects.
 
 ## Can pathway shares reverse a ranking?
 
@@ -224,49 +165,35 @@ nominal effects and no failures. Each plan sees every landscape seed once.
 | `neighborhood` | Partial sharing within 1 km cells | Fixed |
 | `regional` | One common draw per pollutant | Fixed |
 
-**Pathways.** Use the [packaged statistical split](../../../../docs/bundled_models/pathway_uncertainty.md).
-For each unit and nutrient draw the surface fraction with mean 0.30 and
-the shallow fraction of the remainder with mean 4/7. The two independent
-beta draws preserve expected shares of 0.30, 0.40 and 0.30. Each uses the
-listed concentration. The surface standard deviations are about 5.1 and
-15.3 percentage points for 80 and 8. These illustrative widths give a
-threefold difference in spread. See the [pathway evidence](../../transport/readme.md)
-for the limits of interpreting field drainage data as pollutant mass.
-Every pathway test keeps the corresponding field total intact. At a common
-seed, the two wide cases use identical splits with different loading rates.
+**Pathways.** The [model](../../../../docs/bundled_models/pathway_uncertainty.md)
+draws a surface fraction and a shallow fraction of the remainder independently
+per unit and nutrient. Beta means of 0.30 and 4/7 preserve expected shares
+of 30%, 40% and 30% and conserve total mass. Concentrations 80 and 8 imply
+surface standard deviations of 5.1 and 15.3 percentage points. These widths
+are [illustrative](../../transport/readme.md). The wide cases share splits at
+each seed.
 
-**Check the switch.** In the nominal statistical table, cover crops (340)
-remove 0.05 more of both surface and shallow TN than nutrient management
-(590), and 0.10 less of deep TN. Let M be total enrolled TN and D its deep
-component, both in kg/yr. On the same land the expected contrast is
-`0.05 × M − 0.15 × D`. The [audit](../../tools/responses.py)
-checks this identity against the paired annual model outputs. It uses
-the actual reductions to designate the winner. At D/M = 1/3 the practices
-tie. The ratio is undefined when M = 0. This result assumes unit delivery,
-nominal effects and no additional exposure adjustment. It does not apply
-to different acreage under the budget cap or to uncertain performance.
+**Ranking.** On identical land with nominal effects, unit delivery and no
+exposure adjustment, cover crops remove 0.05 more of surface and shallow
+nitrogen than 590 but 0.10 less of deep nitrogen. With total enrolled mass
+M and deep mass D (kg TN/yr), the gap is `0.05 × M − 0.15 × D`. **Cover
+crops win below one-third deep mass**, tie at one-third and lose above it.
+The ratio requires M > 0. The [audit](../../tools/responses.py) checks this
+identity and names the winner from the simulated reductions. Different
+acreages or uncertain effects can change the result.
 
 **Spatial dependence.** Compare `loads` with [neighborhood and regional
-sharing](land.md#spatial-sharing-among-crop-units) at fixed pathway shares. Inspect the cover
-crop comparison between `drainage/budget/340` and `area/budget/340` in
-`paired.csv`. A positive difference favors using the drainage screen.
-The placement decision always precedes the simulated map. Inspect both
-the total mass and the enrolled mass before attributing a difference to
-redistribution alone.
+sharing](land.md#spatial-sharing-among-crop-units). In `paired.csv` a
+positive `drainage/budget/340` minus `area/budget/340` gap favors drainage.
+Each sensitivity reports the change in the left-minus-right gap from its
+reference. `strict_reversals` counts opposite winners among `n` pairs,
+excluding ties. The uniform reference repeats across maps. A shared seed
+can still yield different regional totals. Check both regional and enrolled
+mass before attributing a shift to redistribution.
 
-For each sensitivity, `paired.csv` reports the reference case, the mean
-shift in the signed left-minus-right contrast and the number of strictly
-opposite winners (`strict_reversals`) across the `n` paired outcomes.
-A tie in either case does not count as a reversal. The uniform reference
-repeats across maps. For the spatial cases the seed pairs the experiments
-but their field masses can differ. These counts describe this grid only.
-
-**Audit and replay.** The five `audit_*` studies enable field diagnostics
-for the same uniform-offer, matched cover crop plans. They check map
-persistence, physical identity, prices, seeds and agreement with the
-original exports. Retaining a single strategy's maps keeps the other
-23 strategies' records small. For an independent rerun from the project
-root, use the generated study under the pilot output directory.
+**Replay.** Five `audit_*` studies retain field diagnostics for uniform,
+matched cover crops alone. They check map persistence, plans, prices,
+seeds and exports. To repeat the wide case, run
 
 ```bash
 basin-bmp-run outputs/east_fork_pilot/inputs/study_paths_wide.yaml outputs/replay_paths_wide
@@ -274,33 +201,25 @@ basin-bmp-run outputs/east_fork_pilot/inputs/study_paths_wide.yaml outputs/repla
 
 ## How much mass can a practice affect?
 
-Three separate [exposure experiments](../../../../docs/bundled_models/bmp_exposure.md)
-hold design and costs fixed and disable placement failures. They ask
-different questions. A fertilizer change can leave legacy phosphorus
-unaffected. Flow can carry sediment around a waterway. A low field rate
-can limit the benefit in either case, even at full exposure.
+The [exposure checks](../../../../docs/bundled_models/bmp_exposure.md)
+hold plans and costs fixed and disable failures. Susceptibility measures
+how much phosphorus a management change could affect. Contact measures
+how much sediment reaches a structure.
 
 ### Nutrient management and shallow phosphorus
 
-Start with `uniform_matched_590` from `loads`. For each plan and map,
-compare its nominal shallow TP credit with two alternatives in
-`inputs/study_half.yaml` and `inputs/study_susceptible.yaml`. Assume a
-change in fertilizer timing affects only the susceptible share of shallow
-TP. Keep all other coefficients fixed. Use the same numerical 25% effect
-**conditional on that share** in the two alternatives. This hypothetical
-effect isolates the denominator change. The unmodified `loads` control
-makes no additional exposure adjustment. Zero susceptible shallow TP
-still allows credit on surface and deep pathways.
+Compare `uniform_matched_590` in `loads` with `inputs/study_half.yaml`
+and `inputs/study_susceptible.yaml`. The control applies 25% removal to all
+shallow TP. The alternatives apply 25% only to the share affected by new
+fertilizer timing. Surface and deep credits remain even at zero shallow
+susceptibility.
 
 [Osterholz et al. (2024)](https://doi.org/10.1002/jeq2.20549) (S21)
-distinguish new and legacy phosphorus in tile losses. Their estimated
-mean contribution from recent applications was about 5% of annual tile TP.
-See the [separate evidence-based scale check](../../practices/readme.md#when-could-phosphorus-increase).
-Here 50% is a deliberately large midpoint for testing model sensitivity.
-The field data establish neither this fraction nor a 25% conditional
-reduction in Fivemile. Shallow flow can also include water outside mapped
-tiles. Applying an extra susceptible fraction to a measured net effect
-could count the same limitation twice.
+attributed about 5% of annual tile TP to recent applications. See the
+[scale check](../../practices/readme.md#when-could-phosphorus-increase).
+The 50% midpoint and conditional 25% response here are hypothetical.
+Shallow flow can extend beyond tiles. Applying susceptibility again to a
+net field effect could count the limitation twice.
 
 ### Surface sediment and a grassed waterway
 
@@ -330,25 +249,18 @@ credit from a filter strip and predicts no flow paths.
 | Positive beta fraction | — | `beta` | 0.50 |
 | Zero with probability 0.20, otherwise beta with mean 0.625 | `susceptible` | `mixture` | 0.50 |
 
-Each beta distribution has concentration 12, a common illustrative
-spread setting. The last case has mean 0.80 × 0.625 = 0.50. The last
-three rows hold the expected fraction fixed while changing variability
-and the possibility of zero exposure. A field keeps its sampled susceptibility
-on the same map. A new landscape seed resamples waterway contact in the
-variable cases, keeping the sediment supply fixed. A small set of maps
-can miss the zero event entirely. For a mass-weighted fraction, divide
-total exposed mass by total design mass within a case. Leave it undefined
-at zero design mass. The probabilities describe scenarios only.
+Both beta distributions use concentration 12. The mixture mean is
+0.80 × 0.625 = 0.50. The last three rows vary spread at the same mean.
+Susceptibility persists within a map. Variable waterway contact changes
+with the seed at fixed sediment supply. A small sample can miss all zero
+events. Divide exposed by design mass for mass-weighted contact, leaving
+the ratio undefined at zero design mass.
 
-At default size, the two extra nutrient management studies add 64
-evaluations (two studies × eight plans × four maps). Separately,
-the [waterway workflow](../../research/workflows.md) prepares five contact cases
-with 20 evaluations (five studies × four maps) under `waterway/`.
-The [load and contact study](load_contact.md) under `load_contact/` holds
-installations and the distribution of contact fractions fixed while varying
-which sites receive the most sediment contact. Its 12 evaluations keep
-the same mean contact across installations and vary contact weighted by
-incoming mass.
+The two added 590 studies use 64 evaluations (2 × 8 plans × 4 maps).
+Separate [waterway runs](../../research/workflows.md) use 20 (5 × 4 maps)
+under `waterway/`. The [12-site comparison](load_contact.md) under
+`load_contact/` uses 12 evaluations to vary which sites get high contact
+at the same average contact.
 
 ## D27 and D31 · Interpreting the output
 

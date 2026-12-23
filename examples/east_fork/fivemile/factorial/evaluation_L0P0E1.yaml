@@ -1,3 +1,4 @@
+# Keep the same map and response seeds across all eight cases so differences stay paired.
 schema_version: 1
 factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
 evaluation_base_seed: 12701

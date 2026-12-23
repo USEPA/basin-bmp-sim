@@ -1,3 +1,4 @@
+# Disable placement failure. Compare the three practices against the same untreated background.
 schema_version: 1
 factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
 evaluation_base_seed: 901

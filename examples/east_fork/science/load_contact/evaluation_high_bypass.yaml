@@ -1,3 +1,4 @@
+# Reuse one load map for all three assignments so only the pairing with contact changes.
 schema_version: 1
 factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
 evaluation_base_seed: 901

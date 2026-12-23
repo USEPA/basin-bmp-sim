@@ -1,3 +1,4 @@
+# Substitute managed surface nutrient rates on cropped land. Keep other pathways separate.
 domain: ../../statistical/deterministic/domain.gpkg
 parcels: group_b.gpkg
 outlets: ../../statistical/deterministic/outlets.gpkg

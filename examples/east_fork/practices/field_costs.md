@@ -1,20 +1,17 @@
 # What changes when several fields share a contractor quote?
 
-A hired drill and a separate spray pass together average **$32.20/ac**
-in the 2026 Ohio survey. A contractor who quotes one rate for the whole
-job exposes every acre to that rate. With many independent quotes, high
-and low prices can partly offset one another. This example estimates how
-that choice affects the subtotal for the selected fields. Seed, product
-and farm records are still needed to price the full change.
+Hiring a drill and a separate spray pass costs **$32.20/ac** under both
+quoting arrangements. On 46 fields the standard deviation of the average
+charge rises from **$1.47 to $7.88/ac** when one quote per service covers
+the whole job. The 2026 Ohio charges exclude seed and product. Actual
+farm records are needed to price the complete change.
 
 ## Run the comparison
 
-Use a fresh directory for each run. The first command runs the framework
-inventory generator for the three uniform [budget programs](../equal_budget/study.yaml)
-and the three uniform [matched programs](../equal_budget/study_enrollment_1.yaml).
-It uses inventory 1, the FY 2025 county standard payments, $87,990 per
-budget program and 1,400 acres per matched program. The second command
-checks the input schedule and hashes of the saved tables.
+Use inventory 1 for the three uniform [budget programs](../equal_budget/study.yaml)
+($87,990 each) and [matched programs](../equal_budget/study_enrollment_1.yaml)
+(1,400 acres each). The framework uses FY 2025 county payments. The
+second command verifies the schedule and saved tables.
 
 ```bash
 python -m examples.east_fork.tools.field_costs outputs/services --draws 8192
@@ -29,17 +26,12 @@ supply the directory containing `inputs/`, `runs/` and `report/manifest.json`.
 python -m examples.east_fork.tools.field_costs outputs/service_review --from-review outputs/fivemile_prices --draws 8192
 ```
 
-The [field budget tool](../tools/field_costs.py) verifies the
-completed studies and joins the county enrollment ledger to the actual
-inventories. It reads a single scientific case because each plan is
-identical across the four cases. Each inventory counts once.
-
-`plans.csv` records the inventory hash, FY 2025 public and gross dollars,
-treated acres and ordered field IDs. All 2026 alternatives use these
-same plans. No service draw changes enrollment or pollutant response.
-`settings.json` records the payment schedule and the source of the
-fields. A preview uses `generated` and a completed price comparison
-uses `retained`.
+The [field budget tool](../tools/field_costs.py) checks the county ledger
+against saved inventories. Each plan is identical across scientific cases
+and counts once. `plans.csv` lists hashes, ordered fields, acres and FY 2025
+payments and gross costs. `settings.json` marks plans as `generated` for
+previews or `retained` for completed runs. The 2026 quotes leave enrollment
+and pollutant response unchanged.
 
 ### Example for the first budget inventory
 
@@ -82,13 +74,10 @@ identifier alone gives no information about actual contractor jobs.
 
 ## Supply farm information
 
-Copy [farm_2026.json](farm_2026.json) outside the example and edit the
-copy. Use nominal 2026 amounts and the same units throughout. Leave
-unsupported inputs at `null`. Use zero for a documented absence of
-change. The profile represents one set of assumptions applied to every
-selected acre, so use separate runs for distinct farm conditions. Select
-the management case matching the actual baseline. No probabilities are
-assigned to alternative management choices.
+Copy [farm_2026.json](farm_2026.json) outside the example. Use nominal
+2026 amounts, `null` for unknowns and zero for confirmed absence of change.
+One profile applies to every selected acre. Run distinct farm conditions
+separately. The management choices carry no probabilities.
 
 ```bash
 python -m examples.east_fork.tools.field_costs outputs/farm_check --farm my_farm.json
@@ -143,18 +132,14 @@ variance. The gamma alternative uses shape (m/d)² and scale d²/m.
 Each positive distribution matches the same two moments. Survey extremes
 are observations. These fits cannot validate local tails.
 
-The two default cases assign each service either one job per field or
-one job for all fields. For known jobs, filter `jobs.csv` to one grouping,
-drop the grouping column, and replace the IDs with anonymous job labels.
-Keep exactly one row per selected `service,pid` pair, in columns
-`service,pid,job_id`. Run the same source with `--jobs my_jobs.csv` to
-use those assignments. Each service, job and draw shares a price across
-all relevant fields and alternatives. The price seed affects only quotes.
-Repeated appearances of one job across plans or blocks provide no extra
-independent price observations.
+Default runs assign one job per service per field or one job per service
+across all fields. For actual jobs, filter `jobs.csv` to one grouping and
+keep only `service,pid,job_id`. Supply anonymous job IDs with one row per
+selected service and field. Rerun with `--jobs my_jobs.csv`.
 
-Different services draw independently as a sensitivity assumption. For
-a given service with per-acre SD d, the variance of total charges is d²
-times the sum of squared job acreages. Sum these variances for independent
-services. The annual results hold other components fixed and exclude
-uncertainty in the survey means, farm conditions and enrollment.
+One service and job share a price across all relevant fields and plans
+in each draw. A repeated job adds no independent observations. Only quotes
+depend on the price seed. At per-acre SD d, variance in total charges for
+one service is d² times the sum of squared job acreages. Sum across
+services under the assumed independence. This excludes uncertainty in
+survey means, farm conditions and enrollment.

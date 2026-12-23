@@ -1,3 +1,4 @@
+# Apply stochastic PLET/RUSLE inputs to the ten fields. Central assumptions also differ from the fixed case.
 schema_version: 1
 evaluation: evaluation_plet_rusle_variable.yaml
 strategies:

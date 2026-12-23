@@ -1,10 +1,9 @@
 # Which fields can participate in Fivemile Creek?
 
-These two studies add **nine matched-area programs** and **six programs
-with prior use** to the [nine equal-budget alternatives](readme.md).
-They use the same 309 crop units, FY 2025 county payments, scientific
-inputs and packaged statistical annual model. All three studies generate
-inventories through the framework.
+To isolate practice performance, treat identical fields up to 1,400 acres.
+To test eligibility, exclude assumed prior users under an $87,990 public
+cap. The nine matched and six prior-use programs share the [equal-budget
+study's](readme.md) 309 crop units, FY 2025 county rates and annual model.
 
 ## Run both inventory IDs
 
@@ -18,12 +17,11 @@ basin-bmp-run examples/east_fork/equal_budget/study_enrollment_2.yaml outputs/fi
 basin-bmp-report outputs/fivemile_enrollment_2
 ```
 
-The [first study](study_enrollment_1.yaml) and [second study](study_enrollment_2.yaml)
-each define 15 alternatives. Each study keeps `n_realizations: 2` and
-selects its original ID through `experiment.inventory_ids`. This preserves
-the physical seed and the evaluation keys shared with [study.yaml](study.yaml).
-The two draws have different field counts and prior-use assumptions.
-Combining both IDs under a single placement count would change the acreage test.
+The [first](study_enrollment_1.yaml) and [second](study_enrollment_2.yaml)
+studies each run all 15 alternatives. Keep `n_realizations: 2`.
+`experiment.inventory_ids` selects the original ID and preserves pairing
+with [study.yaml](study.yaml). Each ID needs its own field counts and
+prior-use assumptions.
 
 ## Matched land
 
@@ -65,21 +63,15 @@ and 0 means available. The flags use illustrative
 of about 59.81% for no-till and 7.00% for cover crops. Actual field
 histories are unknown.
 
-**No-till saturates in both scenarios.** At the current payments, all three
-queues exhaust the 124 or 116 eligible units. Total payments round to
-$71,150 and $65,929, respectively. The six plans are useful checks on
-eligibility and stopping. Conditional on a mask, a difference in realized
-benefit cannot demonstrate better selection when the same land is funded.
-For a decision about placement use a lower cap or a prefix that leaves
-some eligible units unfunded. Verify actual prior 590 practices and
-eligible additional acres before comparing adoption across all three codes.
+**All three offer rules fund every eligible no-till unit.** Payments
+round to $71,150 and $65,929 for IDs 1 and 2. Because the land is identical
+within an ID, differences cannot establish better targeting. A lower cap
+would leave some eligible fields unfunded.
 
-Only available pairs are in the four `eligible_<CPS>_<ID>` tables in
-`parcels.gpkg`. Each table is fixed across the three rules within its
-scenario. The framework draws from the eligible pool. This changes the
-order of offers relative to the unrestricted program, even under the
-same seed. The contrast includes both exclusion and the resulting change
-in placement.
+The four `eligible_<CPS>_<ID>` tables in `parcels.gpkg` include only
+eligible pairs. Each list stays fixed across rules. Drawing from this
+smaller pool can change the order even with the same seed, so a comparison
+with unrestricted enrollment includes both effects.
 
 ### When would nutrient management run out of eligible fields?
 

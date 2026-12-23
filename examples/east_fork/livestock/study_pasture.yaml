@@ -1,3 +1,4 @@
+# L5 compares grazing and fencing on pasture. Keep these exports separate from the manure studies.
 schema_version: 1
 evaluation: ../data/livestock/pasture/evaluation.yaml
 strategy_defaults:

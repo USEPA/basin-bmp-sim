@@ -1,3 +1,4 @@
+# Draw background rates while keeping the mean-rate control's pathway shares and responses fixed.
 domain: ../../statistical/deterministic/domain.gpkg
 parcels: ../../statistical/stochastic/parcels.gpkg
 outlets: ../../statistical/deterministic/outlets.gpkg

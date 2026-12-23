@@ -1,3 +1,4 @@
+# The 20% chance of zero contact and remaining mean of 0.625 give 50% overall contact.
 domain: ../../equal_budget/domain.gpkg
 parcels: parcels.gpkg
 outlets: ../../equal_budget/outlets.gpkg

@@ -1,3 +1,4 @@
+# Switch the source calculation to PLET/RUSLE with unit sediment delivery. Keep the same ten fields.
 schema_version: 1
 evaluation: evaluation_plet_rusle.yaml
 strategies:

@@ -1,3 +1,5 @@
+# For nutrient management, give eligible fields equal offer weights.
+# The cap limits public payments for whole fields.
 schema_version: 1
 base_seed: 12701
 n_realizations: 2

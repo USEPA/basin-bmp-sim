@@ -1,9 +1,12 @@
 # Does targeting improve a mixed Fivemile program?
 
-Start with the [four-program comparison](../monitoring/readme.md).
-The two optional studies below use the same
-[309 crop units](pilot/land.md) and annual model. Either
-study runs on its own from the repository root in a fresh output directory.
+Drainage weighting beat uniform offers in two of four blocks. The mean
+difference was **−0.50 kg phosphorus avoided per year** with a Monte Carlo
+standard error of 15.31 kg/yr. The ranking remains unresolved.
+
+Start with [four programs](../monitoring/readme.md). These extensions
+use the same [309 units](pilot/land.md) and annual model. Run each from
+the repository root in a fresh directory.
 
 ## Compare programs
 
@@ -12,10 +15,8 @@ basin-bmp-run examples/east_fork/fivemile/study_decisions.yaml outputs/east_fork
 basin-bmp-report outputs/east_fork/fivemile_decisions
 ```
 
-The [five-program study](study_decisions.yaml) runs only the two prior-use
-mixes and the three matched-area arms. Read the remaining arms from
-the corresponding studies below. All three use the same original orders
-within each selection rule, subject to eligibility.
+The [study](study_decisions.yaml) runs five programs. Reusing the other
+12 saves 192 evaluations. Combine the following sources for all 17.
 
 | Arms | Source for the original draw |
 |---|---|
@@ -23,15 +24,12 @@ within each selection rule, subject to eligibility.
 | Three unrestricted mixes | [Targeting](study_targeting.yaml), block 1 |
 | Nine unrestricted single practices | [Susceptibility study](../science/decisions/study_susceptible.yaml), block 1. The three uniform arms also appear under `all_crops` in monitoring. |
 
-When using the susceptibility block, compute the two nutrient indicators
-directly from its records. Its own `all_targets` **also includes sediment**.
-Match on the first block, inventory, parameter set, repeat, evaluation
-seed and baseline mass. Different programs generally have different
-physical inventories. Keep the two original inventory IDs within a program.
-The [enrollment test](../tests/test_enrollment.py) verifies the design of
-all 17 arms. To report the first block after running either replicated
-study, use `basin-bmp-report <output>/replications/1` with that study’s output
-directory from the [catalog](../studies.csv).
+For each replicated study run `basin-bmp-report <output>/replications/1`
+using the [catalog](../studies.csv) output. Recompute joint nutrient hits
+for the susceptibility records because `all_targets` also requires sediment.
+Match block, inventory ID, parameter set, repeat, evaluation seed and
+baseline. Retain both inventory IDs per program even when programs select
+different land. See the [enrollment test](../tests/test_enrollment.py).
 
 ## Choose the comparison
 
@@ -42,25 +40,23 @@ directory from the [catalog](../studies.csv).
 | What if some fields already use the practice? | Compare `uniform_budget_mix` with `uniform_prior_mix_1` and `uniform_prior_mix_2`. | Public cap, uniform selection and baseline loads on all 309 fields |
 | Which practice works best on the same land? | Compare the three `uniform_matched_*` programs separately. | The same fields within each draw, up to 1,400 acres |
 
-Uniform selection gives each remaining field the same chance. Area weighting
-favors larger fields. Drainage weighting splits the weight equally between
-each field's share of crop area and its share of mapped tile overlap.
-The [payment rates](../equal_budget/readme.md) determine how many whole
-fields fit before the first unaffordable offer ends enrollment.
+Uniform offers give each remaining field equal weight. Area favors
+larger fields. Drainage averages each field’s shares of crop area and
+mapped tile overlap. [Payments](../equal_budget/readme.md) determine how
+many fields fit before the first unaffordable offer.
 
-The [evaluation](evaluation_decisions.yaml) crosses two field inventories,
-two persistent load maps, two response profiles and two conditional repeats.
-That gives 16 evaluations per program and 80 in the five-program study. The [formulation](../equal_budget/formulation.yaml)
-includes spatially grouped loads, uncertain flow paths and partial exposure
-of shallow phosphorus to nutrient management. Failure probability varies
-from 5% to 25%. Reusing the other twelve arms avoids repeating 192 evaluations.
+The [evaluation](evaluation_decisions.yaml) crosses two inventories,
+two load maps, two response profiles and two placement repeats. That gives
+16 evaluations per program and 80 here. The [model](../equal_budget/formulation.yaml)
+groups loads spatially, varies nutrient pathways and limits shallow
+phosphorus exposure to 590. Failure probability ranges from 5% to 25%.
 
 ## Read the tradeoffs
 
-In each source’s `report/decision_report.json`, find the program under `strategies`.
-The table combines the three sources on a common nutrient-only definition. Spending is the
-mean public payment across two plans. Avoided mass is the negative of
-`metrics` → `TN_export` or `TP_export` → `1` → `change` → `mean` in kg/yr.
+Find `strategies` in each `report/decision_report.json`. The selected rows
+below show mean public payments for two plans and annual nutrient reductions
+in kg/yr. Negate `metrics` → `TN_export` or `TP_export` → `1` → `change`
+→ `mean` to read avoided mass.
 
 | Program | Spending | TN avoided | TP avoided | Both targets | Both within budget |
 |---|---:|---:|---:|---:|---:|
@@ -76,18 +72,17 @@ mean public payment across two plans. Avoided mass is the negative of
 | Matched cover crops | $87,833 | 5,391 | 123 | 11/16 | 8/16 |
 | Matched nutrient management | $33,609 | 4,402 | 132 | 11/16 | 11/16 |
 
-- **Check both targets in the same evaluation.** In the five-program and targeting reports,
-  `all_targets` requires at least 2,000 kg TN and 100 kg TP avoided per
-  year. These thresholds are illustrative. Suspended solids remain a
-  continuous outcome. Shared draws limit what 16 successes can tell us.
-- **Check actual payments.** The matched programs use each practice's
-  rate times 1,400 acres. They enroll 46 fields (1,329.49 acres) and
-  41 fields (1,335.75 acres). The second cover crop plan costs $88,039.07.
-  The report keeps those fields and tests the $87,990 cap separately in
-  `joint_budget_all_targets`. Mean spending alone hides the overrun.
-- **Check the spread.** See `evaluated_implementation` for counts and costs,
-  `decisions.cost_effectiveness` for payments per kg of positive TP benefit
-  where configured and `report/figures/plot_index.json` for the available figures.
+- **Both targets** require 2,000 kg nitrogen and 100 kg phosphorus avoided
+  in the same evaluation. The five-program and targeting reports use
+  this definition for `all_targets`. Shared draws limit inference.
+- **Both within budget** also requires payments within $87,990
+  (`joint_budget_all_targets`). The matched programs use practice-specific
+  caps for 1,400 acres. They enroll 46 fields (1,329.49 acres) and 41 fields
+  (1,335.75 acres). The second cover crop plan costs $88,039.07. It fails
+  the budget test despite the affordable mean.
+- Find counts and payments in `evaluated_implementation`, payments per
+  positive kg of TP avoided in `decisions.cost_effectiveness` where configured
+  and plots in `report/figures/plot_index.json`.
 
 ## Does the ordering persist?
 
@@ -97,21 +92,15 @@ basin-bmp-report outputs/east_fork/fivemile_targeting
 basin-bmp-report outputs/east_fork/fivemile_targeting/replications/1
 ```
 
-This [study](study_targeting.yaml) repeats only the three mixed targeting
-rules in four [independent blocks](../../../docs/independent_replications.md)
-of 48 evaluations. The rules share draws within a block. The assigned
-practice on each field stays fixed throughout. Block 1 supplies the
-mixed comparison above. Count those 48 results once.
+The [targeting study](study_targeting.yaml) runs three mixed programs in
+four [independent blocks](../../../docs/independent_replications.md) of
+48 evaluations. Practices stay assigned to the same fields. Rules share
+draws within each block. Block 1 supplies the comparison above.
 
 In `report/replication_estimates.csv`, select `TP_export`, location `1`,
 quantity `change`, left `uniform_budget_mix` and right `drainage_budget_mix`.
-Left minus right change gives the additional mass avoided by drainage
-weighting. Positive values favor drainage weighting.
-
-The four differences were **−29.85, +16.46, +33.85 and −22.45 kg TP/yr**.
-Their mean was −0.50 kg/yr with a Monte Carlo standard error of 15.31 kg/yr.
-The apparent advantage of uniform offers in the first block reversed in
-two others. Four blocks leave the ranking unresolved.
+Left minus right change measures the extra mass avoided by drainage
+weighting. The gaps were **−29.85, +16.46, +33.85 and −22.45 kg TP/yr**.
 
 ## Does the offer score predict treatable risk?
 
@@ -172,15 +161,11 @@ one practice per enrolled unit.
 
 ## Where do the results apply?
 
-Outlet `1` sums modeled crop exports with unit delivery. The
-[monitoring comparison](../monitoring/readme.md) shows how targeting
-changes the benefit within a smaller group of fields. Predicting loads
-at monitoring sites requires verified station locations, contributing
-areas and routing. For a separate illustration, the existing
-[seven-parcel wetland study](../science/wetland/readme.md) places treatment
-between two reporting points. Under variable contact, mean TN change is
-zero upstream and −168.78 kg/yr downstream. Those points share sources.
-Keep their results separate from each other and from the crop comparison.
+Outlet `1` sums annual crop exports without transport losses.
+[Monitoring](../monitoring/readme.md) shows how smaller groups benefit.
+Station loads need verified sites, contributing areas and routing.
+The separate [wetland example](../science/wetland/readme.md) illustrates
+upstream and downstream reporting. Keep overlapping totals separate.
 
-For more detail, [EF-08](factorial/readme.md) isolates interactions among
-uncertainties and [EF-10](attainment/readme.md) examines joint attainment.
+See [EF-08](factorial/readme.md) for changes in spread and ranking and
+[EF-10](attainment/readme.md) for joint target attainment.

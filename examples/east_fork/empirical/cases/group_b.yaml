@@ -1,3 +1,4 @@
+# Use the managed group B site for surface nutrient rates. Compare with the pooled managed sites.
 schema_version: 1
 evaluation: ../loads/evaluation_group_b.yaml
 strategies:

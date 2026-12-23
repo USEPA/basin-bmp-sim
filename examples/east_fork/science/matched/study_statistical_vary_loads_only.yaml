@@ -1,3 +1,4 @@
+# Vary only background rates. Compare with study_statistical_mean_loads.yaml on the same fields.
 schema_version: 1
 evaluation: evaluation_statistical_vary_loads_only.yaml
 strategies:

@@ -1,4 +1,5 @@
-# Price and treat only eligible cultivated land. Other units remain load sources.
+# Can the complete plan meet both nutrient targets within $600,000 in gross costs?
+# Charge and treat only eligible crop area. Keep all other land as a source of load.
 schema_version: 1
 evaluation: evaluation_cultivated.yaml
 strategy_defaults:

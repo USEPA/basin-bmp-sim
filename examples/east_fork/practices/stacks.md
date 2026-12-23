@@ -3,9 +3,8 @@
 ## D21 · Count each hectare and kilogram once
 
 On one hectare of the [statistical control](../statistical/deterministic/formulation.yaml),
-cover crops alone avoid 9.000 kg TN/yr. Nutrient management alone avoids
-8.875 kg TN/yr. Adding both stand-alone estimates gives 17.875 kg TN/yr.
-That credits some of the same nitrogen twice.
+the two practices together avoid **14.63 kg TN/yr**. Adding their separate
+benefits gives 17.875 kg TN/yr and counts some nitrogen twice.
 
 The [annual study](../tools/responses.py)
 uses the [fixed illustrative efficiencies](../statistical/deterministic/bmp_efficiency.csv)
@@ -25,67 +24,48 @@ Both rows describe one unique hectare and two practice-hectares. Changing
 the accounting order reallocates credit. The total stays equal because
 the fractions are fixed and multiply within each pathway.
 
-The [replay](../tools/responses.py) takes the
-first placement from each ten-unit inventory on the same cropped host.
-It preserves the design and cost, renumbers the placements in each order
-and saves them as framework inventory sources. The full-performance study,
-`inputs/study_stacks.yaml`, keeps all ten background sources and treats
-only that host. It sets failure probability to zero and every pathway's
-exposed fraction to one. The annual model records the outlet state
-after each placement and the mass removed along each pathway.
+The [replay](../tools/responses.py) treats only the first common host
+from the ten-unit plans. `inputs/study_stacks.yaml` keeps all ten sources,
+the original costs and designs, full exposure and zero failure risk.
+Reversing the order renumbers placements.
 
-For every fixed state, the retained first and final outlet loads determine
-how much each placement adds. The avoided mass uses the negative change at
-outlet 1. The comparison checks it against both the sum of the increments
-and the decline in mass on the treated host, then divides by the actual
-treated hectares. The `stack_states.csv` table links each result to its
-`run` path relative to the output directory.
+Use the decline in outlet 1 load after each placement to measure its
+added benefit. Check that the sum equals both the total outlet decline
+and the reduction on the treated host. Divide by treated hectares.
+`stack_states.csv` links each result to its saved run.
+
 The separate 329 control increases shallow TP export by **0.026 kg/ha/yr**
 while reducing total TP export by **0.1768 kg/ha/yr**. Inspect the
 `bmp_exposure` table in the [standard report](readme.md#run-or-reuse-the-comparison)
 to see the negative shallow removal.
 
-These rows assume a newly established cover crop and an additional
-nutrient management change with the same fractional effect on residual
-load. Use the single-practice row if the second change is already included
-in the first estimate. A prospective comparison needs evidence of joint
-response, including any fertilizer adjustments already attributed to rye.
-The order in the table does not prescribe a planting calendar.
+The calculation assumes a new cover crop and a separate nutrient
+change acting on the remaining load. Check joint response before
+crediting fertilizer adjustments already attributed to rye. The table
+shows accounting order only.
 
-Keep no-till (329) as a single-practice control. The
-[PLET 340 rows](../plet_rusle/deterministic/bmp_efficiency.csv) restrict
-TP and sediment effects to high tillage. Applying those values after
-conversion to no-till would violate their stated conditions. Reversing
-the credit order would leave that issue unresolved. The statistical
-table supplies no separate joint evidence. This diagnostic omits that
-pair in either order. The existing mixed strategy remains unchanged.
+No-till (329) remains a separate control. The [PLET cover crop rows](../plet_rusle/deterministic/bmp_efficiency.csv)
+require high tillage for TP and sediment credit. Changing the order
+cannot make those conditions compatible with no-till. The statistical
+table supplies no separate evidence for that pair.
 
 ## D22 · When establishment or performance varies
 
-The [conditional summary](../tools/responses.py)
-weights the results of 32 annual evaluations by hypothetical event
-probabilities. Ten standard studies supply these evaluations. The first
-runs all five alternatives at full performance. For each of three
-retained fractions, a separate study reduces all practices and two
-more studies reduce only 340 or only 590 in the two orders.
+The [conditional summary](../tools/responses.py) weights 32 evaluations
+from ten studies. One runs five alternatives at full performance.
+At each of three reduced fractions, three studies reduce all practices,
+340 alone or 590 alone. Both stacking orders are tested.
 
-For example, `inputs/study_stacks_r25_340.yaml` supplies 25% of the
-signed 340 coefficients and the full 590 coefficients. Each annual
-model run receives a fixed efficiency table and zero random failure
-probability. Read the `reduced_cps` column for the imposed conditions.
-The model's `failed` flag records only additional random failures,
-which are disabled. The same physical plans and costs apply in every
-state.
+For example, `inputs/study_stacks_r25_340.yaml` retains 25% of each
+signed cover crop coefficient and all of the 590 effect. Read
+`reduced_cps` for the imposed conditions. Random failures are disabled,
+so the model's `failed` flag cannot identify these states.
 
-Treat nonparticipation as an inventory decision. A farm that declines
-adds no new practice. An attempted placement with poor establishment
-can still incur its booked cost. In the conditional calculation, a
-failure retains a fraction `r` of every signed efficiency on that
-placement. Complete failure (`r = 0`) gives zero additional response.
-A negative efficiency moves toward zero, preserving the sign of any
-remaining increase. These are performance assumptions. A measured
-multi-year effect that already includes poor years may need no further
-failure adjustment.
+A farmer declining an offer adds no placement. Poor establishment
+after placement still incurs its booked cost. A failure retains a
+fraction `r` of every signed effect, including adverse effects. At
+`r = 0` the practice has no effect. Check whether measured multi-year
+performance already includes poor years before applying this adjustment.
 
 The [statistical](../statistical/stochastic/evaluation.yaml) and
 [PLET](../plet_rusle/stochastic/evaluation.yaml) experiments share an

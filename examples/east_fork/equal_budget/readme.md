@@ -1,24 +1,20 @@
 # How far does $87,990 go in Fivemile Creek?
 
-Compare no-till (329), cover crops (340) and nutrient management (590)
-under three field selection rules. Each of the nine alternatives gets
-its own public spending limit. The framework selects fields, prices
-placements, stops at the budget and evaluates the resulting inventory
-with the packaged statistical annual model.
+In the first uniform draw, $87,990 funds **174 no-till fields (329),
+46 cover crop fields (340) or 120 nutrient management fields (590)**.
+Each alternative gets its own public cap. Payment per acre and field
+order determine how many whole fields fit.
 
-For identical land or eligibility after prior adoption, use the
-[matched-area and prior-use studies](enrollment.md). Their two inventory
-IDs align with the two generated here. Use a fresh output folder after
-updating the input GeoPackage.
+For identical land or assumed prior adoption, use the [matched and
+prior-use studies](enrollment.md). They share both inventory IDs.
 
 ## Reuse the same plans
 
-For an existing [susceptibility study](../science/decisions/study_susceptible.yaml),
-use its first block. The nine arms have the same field orders and scientific
-settings. The [primary comparison](../monitoring/readme.md) already includes
-the three uniform arms at `all_crops`. Read the two nutrient thresholds there.
-Here `all_targets` also requires 40,000 kg/yr less sediment. Run the
-standalone version below to test portability or when these results are absent.
+Reuse the first block of the [susceptibility study](../science/decisions/study_susceptible.yaml)
+for all nine alternatives or the [primary comparison](../monitoring/readme.md)
+at `all_crops` for the three uniform programs. The primary comparison
+requires 2,000 kg less nitrogen and 100 kg less phosphorus per year.
+Here `all_targets` **also requires** 40,000 kg/yr less suspended solids.
 
 ## Run the example
 
@@ -30,9 +26,10 @@ basin-bmp-run examples/east_fork/equal_budget/study.yaml outputs/fivemile_budget
 basin-bmp-report outputs/fivemile_budget
 ```
 
-The folder contains every input required for the run. You can copy it
-elsewhere and give the first command the new path to `study.yaml`.
-No preliminary script or saved inventory is required.
+This folder runs on its own. Edit a copy for new scenarios. The
+[price comparison](../tools/cost_metrics.py) checks the original study,
+evaluation, formulation, spatial inputs and efficiency table by file
+checksum. Even a YAML comment changes that checksum.
 
 ## Follow one program
 

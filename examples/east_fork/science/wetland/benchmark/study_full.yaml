@@ -1,3 +1,4 @@
+# Wetland in a four-hectare catchment. Expose all eligible mass to treatment. Use this case as the upper bound on contact.
 schema_version: 1
 evaluation: evaluation_full.yaml
 strategies:

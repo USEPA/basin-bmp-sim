@@ -1,3 +1,4 @@
+# Seven-parcel wetland network. Allow complete bypass in 20% of draws and variable contact otherwise.
 schema_version: 1
 evaluation: evaluation_variable.yaml
 strategies:
