@@ -1,0 +1,11 @@
+# Run the statistical control alone. The six-case comparison reuses its first physical inventory.
+schema_version: 1
+evaluation: evaluation.yaml
+strategies:
+- name: cover_20
+  strategy: ../../statistical/deterministic/strategies/cover_20.yaml
+execution:
+  retention: detailed
+  workers: 1
+analysis:
+  analysis_mode: records

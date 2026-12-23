@@ -1,0 +1,32 @@
+# Compare placement counts, prior use and participation at fixed loads and responses.
+# The budget tests each completed plan. It does not stop placement.
+schema_version: 1
+evaluation: evaluation_implementation.yaml
+strategies:
+- name: mixed_100
+  strategy: strategy_mixed_100.yaml
+- name: mixed_300
+  strategy: strategy_mixed_300.yaml
+- name: cover_300
+  strategy: strategy_cover_300.yaml
+- name: after_prior
+  strategy: strategy_after_prior.yaml
+- name: participants
+  strategy: strategy_participants.yaml
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+  budget_usd: 600000
+  cost_effectiveness:
+    metric: TN_export
+    location: '1'
+    quantity: change
+    direction: decrease
+plots:
+  metric: TN_export
+  kinds:
+  - distribution
+  - budget

@@ -1,0 +1,20 @@
+# Substitute managed surface nutrient rates on cropped land. Keep other pathways separate.
+domain: ../../statistical/deterministic/domain.gpkg
+parcels: group_b.gpkg
+outlets: ../../statistical/deterministic/outlets.gpkg
+bmp_efficiency: ../../statistical/deterministic/bmp_efficiency.csv
+pollutants:
+- TN
+- TP
+- TSS
+cps:
+- 340
+- 329
+- 590
+- 412
+- 656
+- 313
+load_generation:
+  mode: statistical
+bmp_fail_rate: 0.0
+bmp_fail_reduction: 0.0

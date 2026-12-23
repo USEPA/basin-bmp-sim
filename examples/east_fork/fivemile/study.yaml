@@ -1,0 +1,20 @@
+# Compare three practices under uniform offers. Use ../monitoring/study.yaml for the spatial breakdown.
+schema_version: 1
+evaluation: ../equal_budget/evaluation.yaml
+strategies:
+  - name: uniform_budget_329
+    strategy: ../science/strategies/uniform_budget_329.yaml
+  - name: uniform_budget_340
+    strategy: ../science/strategies/uniform_budget_340.yaml
+  - name: uniform_budget_590
+    strategy: ../science/strategies/uniform_budget_590.yaml
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+  budget_usd: 87990
+plots:
+  metric: TP_export
+  kinds: [distribution, variance]

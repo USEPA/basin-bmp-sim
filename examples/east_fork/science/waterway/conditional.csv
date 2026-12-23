@@ -1,0 +1,4 @@
+cps,pollutant,pathway,units,value
+412,TSS,surface,fraction,0.4
+412,TSS,shallow subsurface,fraction,0.0
+412,TSS,deep subsurface,fraction,0.0

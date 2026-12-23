@@ -1,0 +1,7 @@
+year,service,n,mean_usd_ac,sd,median,min,max,page,source
+2026,chisel,18,23.58,5.40,24,14,34,3,https://bpb-us-w2.wpmucdn.com/u.osu.edu/dist/9/29991/files/2026/06/Ohio-Farm-Custom-Rate-Summary-2026-June-29.pdf
+2026,drill_cover,28,21.57,7.36,20,10,42,4,https://bpb-us-w2.wpmucdn.com/u.osu.edu/dist/9/29991/files/2026/06/Ohio-Farm-Custom-Rate-Summary-2026-June-29.pdf
+2026,spray_self_propelled,105,10.63,2.81,10,5,25,3,https://bpb-us-w2.wpmucdn.com/u.osu.edu/dist/9/29991/files/2026/06/Ohio-Farm-Custom-Rate-Summary-2026-June-29.pdf
+2026,sample_grid,10,8.55,2.57,9,5,12,9,https://bpb-us-w2.wpmucdn.com/u.osu.edu/dist/9/29991/files/2026/06/Ohio-Farm-Custom-Rate-Summary-2026-June-29.pdf
+2026,variable_rate,54,10.96,3.36,10.25,1.5,25,3,https://bpb-us-w2.wpmucdn.com/u.osu.edu/dist/9/29991/files/2026/06/Ohio-Farm-Custom-Rate-Summary-2026-June-29.pdf
+2026,dry_fixed_rate,73,9.68,2.34,10,5.5,20,3,https://bpb-us-w2.wpmucdn.com/u.osu.edu/dist/9/29991/files/2026/06/Ohio-Farm-Custom-Rate-Summary-2026-June-29.pdf

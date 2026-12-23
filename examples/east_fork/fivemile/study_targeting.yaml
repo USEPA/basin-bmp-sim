@@ -1,0 +1,49 @@
+# Compare uniform, area and drainage weights for a mix of practices over four paired blocks.
+# Use block 1 for the prior-use comparison in study_decisions.yaml.
+schema_version: 1
+evaluation: evaluation_decisions.yaml
+strategy_defaults:
+  schema_version: 1
+  base_seed: 12701
+  n_realizations: 2
+  deterministic_design: true
+  max_placements: 309
+  budget_usd: 87990
+  cost_table: ../equal_budget/payments.csv
+  practices: [329, 340, 590]
+strategies:
+  - name: uniform_budget_mix
+    parcel_source: &offers
+      path: ../data/fivemile/offers.gpkg
+      domain_path: ../equal_budget/domain.gpkg
+      downstream_table: parcel_down
+      eligibility_table: offer_mix
+  - name: area_budget_mix
+    parcel_source:
+      <<: *offers
+      weight_table: weight_area
+  - name: drainage_budget_mix
+    parcel_source:
+      <<: *offers
+      weight_table: weight_drainage
+
+independent_replications:
+  count: 4
+  redraw_crossed_seed: landscape_seed
+  # Left minus right for signed change equals avoided mass on the right minus the left.
+  comparisons:
+    - {left: uniform_budget_mix, right: area_budget_mix}
+    - {left: uniform_budget_mix, right: drainage_budget_mix}
+    - {left: area_budget_mix, right: drainage_budget_mix}
+
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+  budget_usd: 87990
+  cost_effectiveness: {metric: TP_export, location: '1', quantity: change, direction: decrease}
+plots:
+  metric: TP_export
+  kinds: [distribution, variance]

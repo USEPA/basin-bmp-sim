@@ -15,7 +15,7 @@ def _read(path, query):
     path : pathlib.Path
         Source GeoPackage.
     query : str
-        Fixed query for parcel, land cover or feedlot data.
+        Fixed query for parcel or land cover data.
 
     Returns
     -------
@@ -27,7 +27,7 @@ def _read(path, query):
 
 
 def _write(db, name, pairs):
-    """Refresh a generated GeoPackage attribute table only if its pairs changed.
+    """Refresh the table description and write new pairs only when needed.
 
     Parameters
     ----------
@@ -38,7 +38,11 @@ def _write(db, name, pairs):
     pairs : list of tuple
         Ordered eligible parcel and CPS pairs.
     """
-    if db.execute("SELECT 1 FROM gpkg_contents WHERE table_name=?", (name,)).fetchone():
+    description = "East Fork field BMPs on crop-dominant parcels excluding control PIDs 1 and 3"
+    current = db.execute("SELECT description FROM gpkg_contents WHERE table_name=?", (name,)).fetchone()
+    if current:
+        if current[0] != description:
+            db.execute("UPDATE gpkg_contents SET description=? WHERE table_name=?", (description, name))
         if db.execute(f'SELECT pid, cps FROM "{name}" ORDER BY pid, cps').fetchall() == pairs:
             return
         db.execute(f'DELETE FROM "{name}"')
@@ -50,7 +54,7 @@ def _write(db, name, pairs):
                    'UNIQUE(pid, cps))')
         db.execute("INSERT INTO gpkg_contents(table_name,data_type,identifier,description) "
                    "VALUES (?,'attributes',?,?)",
-                   (name, name, "East Fork field BMPs on crop-dominant parcels excluding AFO hosts"))
+                   (name, name, description))
     db.executemany(f'INSERT INTO "{name}" (pid,cps) VALUES (?,?)', pairs)
 
 
@@ -72,14 +76,15 @@ def rebuild(root: Path) -> None:
     if _read(folders[1] / "parcels.gpkg", "SELECT pid, value FROM input_land_cover ORDER BY pid") != cover:
         raise ValueError("Conflicting PLET land cover between parameterizations")
 
-    hosts = set()
+    # Preserve the historical 2,433-field sampling frame so matching seeded
+    # inventories does not depend on which animal scenarios are installed.
+    exclusions = {1, 3}
     for folder in folders:
         if _read(folder / "parcels.gpkg", "SELECT pid, geom FROM parcels ORDER BY pid") != shapes:
             raise ValueError(f"Unmatched parcel IDs or geometry in {folder}")
-        hosts.update(pid for pid, in _read(folder / "animal_operations.gpkg", "SELECT pid FROM afo_operations"))
-    if hosts.difference(ids):
-        raise ValueError("A feedlot host is missing from the parcel data")
-    eligible = [pid for pid, value in cover if value == "cropland" and pid not in hosts]
+    if not exclusions <= {pid for pid, value in cover if value == "cropland"}:
+        raise ValueError("A fixed control exclusion is missing from the cropland layer")
+    eligible = [pid for pid, value in cover if value == "cropland" and pid not in exclusions]
     if not eligible:
         raise ValueError("No crop-dominant field sites remain")
 
@@ -91,7 +96,7 @@ def rebuild(root: Path) -> None:
             if folder == root / "statistical" / "stochastic":
                 _write(db, "field_eligibility_mixed",
                        [(pid, cps) for pid in eligible for cps in (329, 340, 590)])
-    print(f"Eligible field hosts: {len(eligible)} of {len(ids)}. Excluded AFO hosts: {sorted(hosts)}.")
+    print(f"Eligible field hosts: {len(eligible)} of {len(ids)}. Fixed exclusions: {sorted(exclusions)}.")
 
 
 if __name__ == "__main__":

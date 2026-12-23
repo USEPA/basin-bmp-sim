@@ -1,0 +1,35 @@
+# Disable placement failure. Compare the three practices against the same untreated background.
+schema_version: 1
+factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
+evaluation_base_seed: 901
+input_files:
+  model_config: formulation_mean_loads.yaml
+parameters:
+  feedlot_practice_codes: []
+  bmp_fail_rate: 0.0
+diagnostics: true
+experiment:
+  parameter_sets: 1
+  replicates: 1
+metrics:
+- name: TN_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true
+- name: TP_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true
+- name: TSS_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true

@@ -1,0 +1,19 @@
+huc12,scope,tmdl_table18,tmdl_figure23,status,independent_holdout
+050902021001,HUC12,M04S52,,tuning,no
+050902021002,HUC12,506/S15,,tuning,no
+050902021003,HUC12,890,,tuning,no
+050902021004,HUC12,S51,,tuning,no
+050902021005,HUC12,S50,,tuning,no
+050902021006,HUC12,EFY/EFG,,tuning,no
+050902021101,HUC12,EFB,,tuning,no
+050902021102,HUC12,EFI,ELI,conflict with Figure 23,no
+050902021103,HUC12,ELI,,ELI also in Figure 23,no
+050902021201,HUC12,CLC,,shared site,no
+050902021202,HUC12,CLC,,shared site,no
+050902021203,Ulrey Back and Slabcamp only,not tuned,,no tuning,no
+050902021204,Backbone only,301903/301904/BBC,,tuning,no
+050902021301,HUC12,301905/M04S42/200492/MOF,,tuning,no
+050902021302,HUC12,OWT/301911/301912/301913/BRF,,tuning,no
+050902021303,HUC12,STC/M99Q14/301906/M04S41,,tuning,no
+050902021304,unlisted,not listed,,no Table 18 assignment,no
+050902021305,Hall Run only,HLR/200481/M04P13,,tuning,no

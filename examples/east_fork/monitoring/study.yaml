@@ -1,0 +1,33 @@
+# Does restricting cover crops to the lower group shift benefits away from other fields?
+# Compare lower_only_340 with uniform_budget_340 under the same public payment cap.
+schema_version: 1
+evaluation: evaluation.yaml
+strategies:
+  - {name: uniform_budget_329, strategy: ../science/strategies/uniform_budget_329.yaml}
+  - {name: uniform_budget_340, strategy: ../science/strategies/uniform_budget_340.yaml}
+  - {name: uniform_budget_590, strategy: ../science/strategies/uniform_budget_590.yaml}
+  - name: lower_only_340
+    schema_version: 1
+    base_seed: 12701
+    n_realizations: 2
+    deterministic_design: true
+    max_placements: 309
+    budget_usd: 87990
+    cost_table: ../equal_budget/payments.csv
+    practices: [{cps: 340, weight: 1}]
+    parcel_source:
+      path: ../data/monitoring/reporting.gpkg
+      domain_path: ../equal_budget/domain.gpkg
+      downstream_table: parcel_down
+      eligibility_table: lower_340
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+  budget_usd: 87990
+plots:
+  metric: TP_export
+  location: lower
+  kinds: [distribution, variance]

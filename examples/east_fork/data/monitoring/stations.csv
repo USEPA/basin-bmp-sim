@@ -1,0 +1,7 @@
+key,ord_id,ohio_id,description,latitude,longitude,datum,area_mi2,row_crop_pct,tp_p25_ug_l,tp_median_ug_l,tn_p25_ug_l,tn_median_ug_l,source_page,screen_pid
+headwater,FVM,,Fivemile headwater near US 68 and SR 286,39.1073,-83.9325,unspecified,3.28,85,403,603,1063,1465,LAP-35,2331
+blue_sky_upper,,301895,Fivemile at Blue Sky Park Road upper crossing,39.103298,-83.995753,WGS84,8.30,,,,,,A1-49,2361
+blue_sky_lower,FVC,M04S49,Fivemile at Blue Sky Park Road lower crossing,39.1136,-84.0203,NAD27,10.60,65,298,424,722,1000,LAP-36,1500
+rapid_forge,P04,M04P04,East Fork tributary at Rapid Forge Road,39.3133,-83.7614,NAD27,4.00,70,49,79,1233,2290,LAP-35,
+cloverlick,CLC,200468,Cloverlick Creek at SR 133,38.9853,-84.0531,NAD27,23.00,35,99,174,556,759,LAP-36,
+williamsburg,ELI,M04S08,East Fork mainstem at Williamsburg,39.0525,-84.0500,NAD27,237.00,60,163,258,1140,1620,LAP-37,

@@ -1,0 +1,17 @@
+# 1,400 acres at the county payment for this practice. Verify identical enrolled fields across CPS codes.
+schema_version: 1
+base_seed: 12701
+n_realizations: 2
+deterministic_design: true
+max_placements: 309
+budget_usd: 25410
+cost_table: ../../equal_budget/payments.csv
+practices:
+- cps: 329
+  weight: 1
+parcel_source:
+  path: ../../equal_budget/parcels.gpkg
+  domain_path: ../../equal_budget/domain.gpkg
+  downstream_table: parcel_down
+  default_eligible_cps:
+  - 329

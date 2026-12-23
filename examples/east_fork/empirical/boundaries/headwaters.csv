@@ -1,0 +1,4 @@
+ord_id,stream,drainage_mi2,row_crop_pct,forest_pct,pasture_pct,urban_pct,tp_p25_ug_l,tp_median_ug_l,tn_p25_ug_l,tn_median_ug_l,source
+FVM,Fivemile Creek,3.28,85,9,0,6,403,603,1063,1465,LAP-35
+SRE,Sterling Run,2.17,85,9,0,6,263,502,993,1375,LAP-34
+SRW,Sterling Run,2.35,85,9,0,6,230,410,1175,1430,LAP-35

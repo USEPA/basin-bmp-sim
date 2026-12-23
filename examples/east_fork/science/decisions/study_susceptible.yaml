@@ -1,0 +1,56 @@
+# Limit the shallow phosphorus effect of 590 to susceptible mass. Compare with study_clustered.yaml.
+# Pair strategies within each of two blocks. A negative change means less export.
+schema_version: 1
+evaluation: ../../equal_budget/evaluation.yaml
+strategies:
+- name: uniform_budget_329
+  strategy: ../strategies/uniform_budget_329.yaml
+- name: uniform_budget_340
+  strategy: ../strategies/uniform_budget_340.yaml
+- name: uniform_budget_590
+  strategy: ../strategies/uniform_budget_590.yaml
+- name: area_budget_329
+  strategy: ../strategies/area_budget_329.yaml
+- name: area_budget_340
+  strategy: ../strategies/area_budget_340.yaml
+- name: area_budget_590
+  strategy: ../strategies/area_budget_590.yaml
+- name: drainage_budget_329
+  strategy: ../strategies/drainage_budget_329.yaml
+- name: drainage_budget_340
+  strategy: ../strategies/drainage_budget_340.yaml
+- name: drainage_budget_590
+  strategy: ../strategies/drainage_budget_590.yaml
+independent_replications:
+  count: 2
+  redraw_crossed_seed: landscape_seed
+  comparisons:
+  - left: uniform_budget_329
+    right: uniform_budget_340
+  - left: uniform_budget_329
+    right: uniform_budget_590
+  - left: uniform_budget_340
+    right: uniform_budget_590
+  - left: area_budget_329
+    right: area_budget_340
+  - left: area_budget_329
+    right: area_budget_590
+  - left: area_budget_340
+    right: area_budget_590
+  - left: drainage_budget_329
+    right: drainage_budget_340
+  - left: drainage_budget_329
+    right: drainage_budget_590
+  - left: drainage_budget_340
+    right: drainage_budget_590
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+plots:
+  metric: TP_export
+  kinds:
+  - distribution
+  - variance

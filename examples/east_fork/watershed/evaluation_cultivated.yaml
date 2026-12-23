@@ -1,0 +1,109 @@
+# Cross two load maps with two shared response profiles, then repeat failures twice per combination.
+# A negative change means less export. Both nutrient targets must pass in the same evaluation.
+schema_version: 1
+evaluation_base_seed: 901
+factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
+input_files:
+  model_config: formulation_cultivated.yaml
+metrics:
+- name: TN_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true
+- name: TP_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true
+- name: TSS_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true
+experiment:
+  parameter_sets: 4
+  replicates: 2
+  parameter_draws:
+    landscape_seed:
+      classification: epistemic
+      distribution: crossed
+      values:
+      - 41
+      - 53
+    response_seed:
+      classification: epistemic
+      distribution: seed
+    bmp_fail_rate:
+      classification: epistemic
+      distribution: uniform
+      low: 0.05
+      high: 0.25
+  sources:
+  - name: implementation
+    classification: mixed
+    scope: realization
+    description: Eligible cropped unit, practice, acreage and associated gross cost in each generated plan.
+  - name: conditional_failure
+    classification: aleatory
+    scope: bmp
+    description: Individual placements may fail at the rate shared within each response profile.
+targets:
+- name: nitrogen_reduction
+  metric: TN_export
+  location: '1'
+  quantity: change
+  operator: <=
+  threshold: -42000
+- name: phosphorus_reduction
+  metric: TP_export
+  location: '1'
+  quantity: change
+  operator: <=
+  threshold: -2500
+trajectory:
+  budgets_usd:
+  - 0
+  - 100000
+  - 200000
+  - 300000
+  - 450000
+  - 600000
+  - 800000
+  - 1000000
+  - 1250000
+  - 1500000
+  sample_size: 20
+  envelope_sample_size: 1000
+  response_grids:
+  - metric: TN_export
+    location: '1'
+    direction: decrease
+    bmp_counts:
+    - 0
+    - 25
+    - 50
+    - 75
+    - 100
+    - 150
+    - 200
+    - 250
+    - 300
+    thresholds_percent:
+    - 0
+    - 0.5
+    - 1
+    - 1.5
+    - 2
+    - 2.5
+    - 3
+    - 4
+    - 5
+    - 6
+    target: nitrogen_reduction

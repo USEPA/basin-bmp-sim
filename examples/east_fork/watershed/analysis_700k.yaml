@@ -1,0 +1,29 @@
+# Recheck whole-plan affordability using the completed combined study.
+schema_version: 1
+strategies:
+- name: mixed_100
+  results_dir: ../../../outputs/east_fork/watershed_combined/runs/mixed_100
+- name: mixed_300
+  results_dir: ../../../outputs/east_fork/watershed_combined/runs/mixed_300
+- name: cover_300
+  results_dir: ../../../outputs/east_fork/watershed_combined/runs/cover_300
+targets:
+- name: nitrogen_reduction
+  metric: TN_export
+  location: '1'
+  quantity: change
+  operator: <=
+  threshold: -42000.0
+- name: phosphorus_reduction
+  metric: TP_export
+  location: '1'
+  quantity: change
+  operator: <=
+  threshold: -2500.0
+analysis_mode: records
+budget_usd: 700000
+cost_effectiveness:
+  metric: TN_export
+  location: '1'
+  quantity: change
+  direction: decrease

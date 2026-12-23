@@ -1,0 +1,22 @@
+# Compare annual sediment export on the same three map draws as the other contact cases.
+schema_version: 1
+factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
+evaluation_base_seed: 901
+input_files:
+  model_config: formulation_mixture.yaml
+diagnostics: true
+metrics:
+  - name: TSS_export
+    unit: kg/yr
+    spatial_support: outlet
+    location_ids: ['1']
+    temporal_support: annual
+    paired_baseline: true
+experiment:
+  parameter_sets: 3
+  replicates: 1
+  parameter_draws:
+    landscape_seed:
+      classification: epistemic
+      distribution: crossed
+      values: [8931848996226405986, 8952617903651973418, 11659432812254695387]

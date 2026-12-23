@@ -1,0 +1,8 @@
+model,usgs_station,location,prior_use,observations,start_period,end_period,source_table,station_scope,independent_holdout
+Upper,03246500,Williamsburg,calibration,streamflow,2000-01-01,2011-07-31,15,single upper outlet,no
+Upper,03246500,Williamsburg,calibration,nutrients,2008-04-10,2011-07-31,15,single upper outlet,no
+Upper,03246500,Williamsburg,validation,streamflow and nutrients,2011-08-01,2014-02-28,16,single upper outlet,no
+Lower,03247500,Perintown,calibration,streamflow and nutrients,2013,2015,17,model-level window only,no
+Lower,03247300,Stonelick Creek,calibration,streamflow and nutrients,2013,2015,17,model-level window only,no
+Lower,03247500,Perintown,validation,streamflow and nutrients,2016,2018,17,model-level window only,no
+Lower,03247300,Stonelick Creek,validation,streamflow and nutrients,2016,2018,17,model-level window only,no

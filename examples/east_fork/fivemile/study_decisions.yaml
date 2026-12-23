@@ -1,0 +1,49 @@
+# Test two prior-use scenarios for mixed programs and three single practices on matched acreage.
+# Defaults apply only to inline strategies. Each matched strategy has its own payment cap.
+schema_version: 1
+evaluation: evaluation_decisions.yaml
+
+# Defaults apply only to inline mixed programs. File-backed strategies carry their own limits.
+strategy_defaults:
+  schema_version: 1
+  base_seed: 12701
+  n_realizations: 2
+  deterministic_design: true
+  max_placements: 309
+  budget_usd: 87990
+  cost_table: ../equal_budget/payments.csv
+  practices: [329, 340, 590]
+
+strategies:
+  # Read unrestricted single practices and mixes from the paired controls in decisions.md.
+  # Cross both field orders with each prior-use scenario.
+  - name: uniform_prior_mix_1
+    parcel_source:
+      path: ../data/fivemile/offers.gpkg
+      domain_path: ../equal_budget/domain.gpkg
+      downstream_table: parcel_down
+      eligibility_table: offer_prior_1
+  - name: uniform_prior_mix_2
+    parcel_source:
+      path: ../data/fivemile/offers.gpkg
+      domain_path: ../equal_budget/domain.gpkg
+      downstream_table: parcel_down
+      eligibility_table: offer_prior_2
+
+  # Identical land for all three practices. Compare these separately from budget programs.
+  - {name: uniform_matched_329, strategy: factorial/matched_329.yaml}
+  - {name: uniform_matched_340, strategy: factorial/matched_340.yaml}
+  - {name: uniform_matched_590, strategy: factorial/matched_590.yaml}
+
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+  # This reports affordability for all five strategies. It does not truncate the matched plans.
+  budget_usd: 87990
+  cost_effectiveness: {metric: TP_export, location: '1', quantity: change, direction: decrease}
+plots:
+  metric: TP_export
+  kinds: [distribution, variance]

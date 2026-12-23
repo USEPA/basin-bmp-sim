@@ -1,0 +1,5 @@
+watershed,corn_record,soybean_record,hsg,years,tillage,slope_pct,area_ha,runoff_mm,tn_kg_ha_yr,tp_kg_ha_yr,other_3_runoff_mm,other_3_tn_kg_ha_yr,other_3_tp_kg_ha_yr
+109,391,392,B,16,Conservation,13.0,0.68,21.5,3.2,0.85,127.0,14.066667,0.816667
+113,395,396,C,16,No Till,11.0,0.59,81.0,12.6,0.6,107.166667,10.933333,0.9
+118,397,398,C,16,No Till,10.0,0.79,133.5,10.7,1.0,89.666667,11.566667,0.766667
+123,393,394,C,16,Conservation,7.0,0.55,166.5,18.9,0.85,78.666667,8.833333,0.816667

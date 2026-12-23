@@ -1,0 +1,7 @@
+strategy,budget_usd,evaluations,targets_met,budget_met,both_met
+mixed_100,600000.0,24,0,24,0
+mixed_300,600000.0,24,19,0,0
+cover_300,600000.0,24,24,0,0
+mixed_100,700000.0,24,0,24,0
+mixed_300,700000.0,24,19,16,12
+cover_300,700000.0,24,24,0,0

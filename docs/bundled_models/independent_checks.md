@@ -99,11 +99,10 @@ and the empty inventory leaves each outlet mass unchanged.
 The [East Fork workbook](../../examples/east_fork/plet_rusle/reference/EastFork_plet_inputs.xlsx)
 contains 25 input and reference sheets. It includes 18 watershed land-use rows,
 a header-only `BMPs and Efficiencies` sheet and separate urban BMP inputs.
-It supplies no independent pollutant load results. The retained East Fork
-[run manifest](../../outputs/east_fork_evaluation/run_manifest.json) identifies
-this package's annual evaluator. The [Appendix C utility](../../utils/compare_plet_appendix_c.py)
-uses the production load and diagnostic functions to construct its reference.
-Neither supplies an external benchmark.
+It supplies no independent pollutant load results. Both the
+[watershed studies](../../examples/east_fork/docs/watershed_reference.md)
+and the [Appendix C utility](../../utils/compare_plet_appendix_c.py)
+use the production model. Neither supplies an external benchmark.
 
 Account for these choices before interpreting differences with any future EPA run.
 
@@ -111,10 +110,10 @@ Account for these choices before interpreting differences with any future EPA ru
   to individual parcels. Representative-event runoff is nonlinear in event depth
   and curve number. Match the forcing, abstraction, urban mix and aggregation
   scale before comparing annual averages.
-- The example covers 2,563 parcels representing 38.03% of the domain and two
-  illustrative [animal operations](animal_feeding_operations.md) with mass-based
-  manure allocation. It has no separate source terms for septic systems,
-  illegal wastewater, gullies or streambanks. Match areas and sources explicitly.
+- The four watershed controls cover 2,563 parcels representing 38.03% of
+  the domain. They omit explicit animal sources, septic systems, illegal
+  wastewater, gullies and streambanks. The [livestock studies](../../examples/east_fork/livestock/readme.md)
+  address separate questions. Match areas and sources explicitly.
 - The examples use [unit delivery or a separate HUC sensitivity](../../examples/east_fork/delivery.md).
   Align the drainage scale and accounting point for sediment and attached
   nutrients. Applying an outlet loss again downstream would count it twice.

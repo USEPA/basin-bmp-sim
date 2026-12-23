@@ -1,0 +1,19 @@
+# Only surface nutrient rates on the Fivemile crop footprint use the pooled managed-site evidence.
+domain: ../../statistical/deterministic/domain.gpkg
+parcels: managed_parcels.gpkg
+outlets: ../../statistical/deterministic/outlets.gpkg
+bmp_efficiency: ../../statistical/deterministic/bmp_efficiency.csv
+pollutants:
+- TN
+- TP
+- TSS
+cps:
+- 340
+- 329
+- 590
+- 412
+- 656
+load_generation:
+  mode: statistical
+bmp_fail_rate: 0.0
+bmp_fail_reduction: 0.0

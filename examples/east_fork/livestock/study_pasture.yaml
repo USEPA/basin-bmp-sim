@@ -1,0 +1,39 @@
+# L5 compares grazing and fencing on pasture. Keep these exports separate from the manure studies.
+schema_version: 1
+evaluation: ../data/livestock/pasture/evaluation.yaml
+strategy_defaults:
+  schema_version: 1
+  base_seed: 42
+  n_realizations: 1
+  deterministic_design: true
+  parcel_source:
+    path: ../data/livestock/pasture/fields.gpkg
+    domain_path: ../plet_rusle/deterministic/domain.gpkg
+    downstream_table: parcel_down
+    default_eligible_cps: [382]
+  practices: [382]
+strategies:
+  - name: current
+    max_placements: 0
+  - name: poplar_grazing
+    max_placements: 2
+    parcel_source:
+      path: ../data/livestock/pasture/fields.gpkg
+      domain_path: ../plet_rusle/deterministic/domain.gpkg
+      downstream_table: parcel_down
+      eligibility_table: poplar_grazing
+    practices: [528]
+  - name: poplar_fencing
+    max_placements: 2
+    parcel_source:
+      path: ../data/livestock/pasture/fields.gpkg
+      domain_path: ../plet_rusle/deterministic/domain.gpkg
+      downstream_table: parcel_down
+      eligibility_table: poplar_fencing
+  - name: both_fencing
+    max_placements: 7
+execution:
+  retention: detailed
+  workers: 1
+analysis:
+  analysis_mode: records

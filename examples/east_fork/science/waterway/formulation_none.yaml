@@ -1,0 +1,21 @@
+# A contact fraction of zero leaves all incoming mass untreated.
+domain: ../../equal_budget/domain.gpkg
+parcels: parcels.gpkg
+outlets: ../../equal_budget/outlets.gpkg
+bmp_efficiency: conditional.csv
+pollutants: [TSS]
+cps: [412]
+bmp_fail_rate: 0.0
+load_generation:
+  mode: statistical
+pollutant_load_rate_pathway_fractions:
+  TSS:
+    surface: 1.0
+    shallow subsurface: 0.0
+    deep subsurface: 0.0
+bmp_exposure:
+  - cps: 412
+    pollutant: TSS
+    pathway: surface
+    efficiency_basis: conditional_on_contact
+    fraction: 0.0

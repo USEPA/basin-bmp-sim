@@ -1,0 +1,31 @@
+{
+  "price_year": 2025,
+  "horizon_years": null,
+  "real_discount_rate": null,
+  "412": {
+    "mobilization_usd": null,
+    "engineering_usd": null,
+    "drainage_usd": null,
+    "blanket_usd": null,
+    "inlets_usd": null,
+    "outlets_usd": null,
+    "water_control_usd": null,
+    "other_installation_usd": null,
+    "maintenance_usd_yr": null,
+    "land_usd_yr": null,
+    "repairs_usd_by_year": null,
+    "salvage_usd": null
+  },
+  "656": {
+    "mobilization_usd": null,
+    "engineering_usd": null,
+    "dikes_usd": null,
+    "control_structures_usd": null,
+    "sediment_basins_usd": null,
+    "other_installation_usd": null,
+    "maintenance_usd_yr": null,
+    "land_usd_yr": null,
+    "repairs_usd_by_year": null,
+    "salvage_usd": null
+  }
+}

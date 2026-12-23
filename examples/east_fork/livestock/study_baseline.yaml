@@ -1,0 +1,15 @@
+# L1 assumes full collection. Compare receiving fields with and without nutrient management.
+schema_version: 1
+evaluation: ../data/livestock/evaluation_capture.yaml
+strategies:
+  - {name: current, strategy: ../data/livestock/current.yaml}
+  - {name: fields, strategy: ../data/livestock/fields.yaml}
+execution:
+  retention: detailed
+  workers: 1
+analysis:
+  analysis_mode: records
+plots:
+  metric: TP_export
+  location: total
+  kinds: [distribution]

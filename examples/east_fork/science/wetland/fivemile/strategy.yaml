@@ -1,0 +1,15 @@
+# Place one wetland on the designated host. Reuse that installation across contact cases.
+base_seed: 1
+cost_table: bmp_cost.csv
+deterministic_design: false
+max_placements: 1
+n_realizations: 1
+parcel_source:
+  domain_path: domain.gpkg
+  downstream_table: parcel_down
+  eligibility_table: bmp_eligibility
+  path: parcels.gpkg
+practices:
+- cps: 656
+  weight: 1
+schema_version: 1

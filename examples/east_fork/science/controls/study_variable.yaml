@@ -1,0 +1,17 @@
+# Vary the shallow phosphorus fraction that nutrient management can affect. Its mean stays at one half.
+# Recompute the matched field count if the physical seed or inventory ID changes.
+schema_version: 1
+evaluation: evaluation_variable.yaml
+strategies:
+- name: uniform_matched_590
+  strategy: ../strategies/uniform_matched_590_1.yaml
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+plots:
+  metric: TP_export
+  kinds:
+  - distribution

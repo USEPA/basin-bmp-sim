@@ -1,0 +1,4 @@
+group,station_key,drainage_mi2,drainage_ha,published_row_crop_pct,implied_row_crop_ha,screened_units,screened_crop_ha,screened_pct_of_drainage,full_crop_excess_ha,drainage_verified_status
+upper,headwater,3.28,849.516100,85,722.088685,35,507.829244,59.78,2786.234899,unverified
+middle,blue_sky_upper,8.30,2149.690132,,,61,754.225614,35.09,1486.060868,unverified
+lower,blue_sky_lower,10.60,2745.387397,65,1784.501808,75,840.349296,30.61,890.363603,unverified

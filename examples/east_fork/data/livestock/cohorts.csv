@@ -1,0 +1,5 @@
+region,huc12,workbook_class,model_class,reference_head,square_feet_per_head,factor_tn,factor_tp,source_pid,receiver_pid
+headwaters,050902021002,SWINE,Swine,4883,15,0.306,0.27,10020,10021
+cloverlick,050902021202,BEEF_CATTLE,Beef,666,25,1.0,1.0,12020,12021
+cloverlick,050902021202,CHICKEN,Layer,393,1,0.01,0.01,12020,12021
+backbone,050902021204,HORSE,Horse,76,45,0.882,0.42,12040,12041

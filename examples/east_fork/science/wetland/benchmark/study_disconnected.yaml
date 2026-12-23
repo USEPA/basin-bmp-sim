@@ -1,0 +1,15 @@
+# Wetland in a four-hectare catchment. Let source 101 bypass the wetland. Compare with full contact to isolate its contribution.
+schema_version: 1
+evaluation: evaluation_disconnected.yaml
+strategies:
+- name: wetland
+  strategy: strategy.yaml
+execution:
+  retention: detailed
+  workers: 1
+analysis:
+  analysis_mode: records
+plots:
+  metric: TN_export
+  location: lower
+  kinds: [distribution]

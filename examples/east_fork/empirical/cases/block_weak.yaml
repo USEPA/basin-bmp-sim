@@ -1,0 +1,50 @@
+# Reduce the shallow phosphorus effect of cover crops. Pair with uniform EF-10 at the reference payment.
+schema_version: 1
+evaluation: ../response/evaluation_block_weak.yaml
+strategy_defaults:
+  schema_version: 1
+  base_seed: 26121801
+  n_realizations: 1
+  deterministic_design: true
+  max_placements: 309
+  budget_usd: 87990
+  cost_table: ../../equal_budget/payments.csv
+  parcel_source:
+    path: ../../equal_budget/parcels.gpkg
+    domain_path: ../../equal_budget/domain.gpkg
+    downstream_table: parcel_down
+    default_eligible_cps: selected_practices
+strategies:
+- name: uniform_340
+  practices:
+  - 340
+- name: uniform_590_2522
+  practices:
+  - 590
+independent_replications:
+  count: 8
+  redraw_crossed_seed: landscape_seed
+  comparisons:
+  - left: uniform_340
+    right: uniform_590_2522
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+  budget_usd: 87990
+  scientific_comparability_confirmed: true
+  objectives:
+  - metric: TN_export
+    location: '1'
+    quantity: change
+    direction: decrease
+  - metric: TP_export
+    location: '1'
+    quantity: change
+    direction: decrease
+plots:
+  kinds:
+  - tradeoff
+  - conditional

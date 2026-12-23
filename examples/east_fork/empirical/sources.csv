@@ -1,0 +1,12 @@
+id,source,scope,locator,bytes,sha256,availability
+OH26,"Ohio EPA AMS/2012-EFLMR-5, October 2026","Tables 2, 15–18, 23–25, 28, 30",https://api.epa.gov/attains/documents/actions/21OHIO/OH-2026-001/230659,6477003,9491ee3af5e4b744192cccb9ddb738baa96cf7f472bc9ad3cc3701dd3b95ab3a,external source
+FM21,"Fivemile NPS-IS, March 2021","Project 1a and 1b, Chapter 4",https://dam.assets.ohio.gov/image/upload/epa.ohio.gov/Portals/35/nps/Approved%209-Element%20Plans/FivemileCreek-EastForkLittleMiami.pdf,8724959,ead698584f4993f96572cdd3319709c4c34ceaf646a855d7ba6113c3c1adc093,external source
+MAN,"USDA MANAGE v6, 17 November 2021",Agricultural runoff and drainage mass tables,https://doi.org/10.15482/USDA.ADC/1372907,7077888,6fc1a76169fd57652ba51c258a4a95d69109ed3906baf7538da0acf3ecce1063,external source
+ECQ,"ECB-WQ v1, precipitation and discharge","Ohio B and C, 2015–22",https://ndownloader.figshare.com/files/49569036,262028,bc087998efb13a1578b37c7668a778564a6e734712929f88c3145f1fa1ee6cf2,external source
+ECC,"ECB-WQ v1, concentrations",Ohio TOTALN and TOTALP,https://ndownloader.figshare.com/files/49569033,583920,201738eac3a8b1ae06e5520f84767e88bffe9db34a63af99f8dd5170f0d5b304,external source
+ECM,"ECB-WQ v1, management",Ohio field log keys B1 B3 C1 C3,https://ndownloader.figshare.com/files/49613214,42908,50848a8e92c999e7ef855b59d0527a43f3db953d2ca7afc8ff628a3ec7f16c5a,external source
+PL,"East Fork PLET input export, model 61063","Weather, land use, soil, chemistry, erosion",../plet_rusle/reference/EastFork_plet_inputs.xlsx,34370,8ae5ebb0069f3eff95f332215f96c51eb5d4b7149a162b3674ba888097b69fba,bundled
+CIG,"EPA ORD 10.23719/1529278, 17 July 2023","CIG system, detention and wetland cell daily load sheets",https://pasteur.epa.gov/uploads/10.23719/1529278/UEFW-ConstructedWetlands_MSDataFile_17Jul2023.xlsx,5879457,6b1ee782d955b4358e8656b2a3da27a392b060ba7e1d1aca873e923e98afb54e,external source
+R07,"Control archive, 18 December 2026",Historical control runs for comparison with unchanged programs,east_fork_07_verification_results.zip,7033040,c68fe007e2912c0fc84934178e25cb98e9e847ce1acff2a951a05bb9ef6b2ee1,external archive
+R08,"EF-08 archive, 18 December 2026",L1P1E1 block comparison,east_fork_08_results.zip,121707,c946a881f640189349aae7cdda4847659c95e997071595f2b8fc87179dab1367,external archive
+R10,"EF-10 archive, 18 December 2026","Uniform, area and drainage enrollment, 8 blocks each",east_fork_10_results.zip,237006,2b05d96bde3950dce556acd38cf6e82de957c138bce02c13a51f061fa6c2c42e,external archive

@@ -1,0 +1,66 @@
+# Keep the same map and response seeds across all eight cases so differences stay paired.
+schema_version: 1
+factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
+evaluation_base_seed: 12701
+input_files:
+  model_config: formulation_L1P1E0.yaml
+metrics:
+- name: TN_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true
+- name: TP_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true
+- name: TSS_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - '1'
+  temporal_support: annual
+  paired_baseline: true
+experiment:
+  parameter_sets: 4
+  replicates: 2
+  parameter_draws:
+    landscape_seed:
+      classification: epistemic
+      distribution: crossed
+      values:
+      - 3019046082531258832
+      - 2162975070881864884
+    response_seed:
+      classification: epistemic
+      distribution: seed
+    bmp_fail_rate:
+      classification: epistemic
+      distribution: uniform
+      low: 0.05
+      high: 0.25
+diagnostics: false
+targets:
+- name: TN_reduction
+  metric: TN_export
+  location: '1'
+  quantity: change
+  operator: <=
+  threshold: -2000.0
+- name: TP_reduction
+  metric: TP_export
+  location: '1'
+  quantity: change
+  operator: <=
+  threshold: -100.0
+- name: TSS_reduction
+  metric: TSS_export
+  location: '1'
+  quantity: change
+  operator: <=
+  threshold: -40000.0

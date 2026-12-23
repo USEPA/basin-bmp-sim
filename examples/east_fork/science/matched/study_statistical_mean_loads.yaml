@@ -1,0 +1,16 @@
+# Fix the rates at their stochastic means to separate a shift in average loading from variability.
+schema_version: 1
+evaluation: evaluation_statistical_mean_loads.yaml
+strategies:
+  - name: cps_329
+    strategy: strategy_329.yaml
+  - name: cps_340
+    strategy: strategy_340.yaml
+  - name: cps_590
+    strategy: strategy_590.yaml
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 1
+analysis:
+  analysis_mode: records

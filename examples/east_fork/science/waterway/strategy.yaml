@@ -1,0 +1,16 @@
+# Use a single grassed waterway to isolate the effect of flow bypass.
+schema_version: 1
+base_seed: 42
+n_realizations: 1
+max_placements: 1
+deterministic_design: true
+buffer_depth_ft: 35
+practices:
+  - cps: 412
+    weight: 1
+cost_table: bmp_cost.csv
+parcel_source:
+  path: parcels.gpkg
+  domain_path: ../../equal_budget/domain.gpkg
+  downstream_table: parcel_down
+  default_eligible_cps: [412]

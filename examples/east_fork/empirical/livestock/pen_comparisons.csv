@@ -1,0 +1,7 @@
+source,model_metric,feeding_group,days,excretion_lb_head,pen_runoff_lb_head,runoff_excretion_ratio
+K06,TN,summer,128,58.9,1.62,0.0275042444822
+K06,TN,winter,166,69.8,1.04,0.014899713467
+E00,TP,yearling control,132,10.9,0.48,0.0440366972477
+E00,TP,yearling reduced,132,5.3,0.25,0.0471698113208
+E00,TP,calf control,183,12.5,0.14,0.0112
+E00,TP,calf reduced,183,7.5,0.22,0.0293333333333

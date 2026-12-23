@@ -30,16 +30,17 @@ CASES = [(f'{formulation}/{mode}/formulation.yaml', feedlot, False)
          for feedlot in (False, True)] + [('plet_rusle/deterministic/formulation.yaml', True, True)]
 
 
-def _config(name, concentration=False):
+def _config(name, *, afo=False, concentration=False):
     """Resolve and validate the selected bundled water-quality configuration.
 
     Parameters
     ----------
     name : str
         Formulation YAML path relative to the East Fork example directory.
+    afo : bool, optional
+        Add test-only livestock inputs to exercise feedlot placements.
     concentration : bool, optional
-        Whether to select the concentration-increment AFO input dataset and
-        loading method instead of the formulation's default manure method.
+        Exercise concentration increments instead of mass-based export.
 
     Returns
     -------
@@ -48,9 +49,17 @@ def _config(name, concentration=False):
     """
     path = CONFIG / name
     cfg = normalize_config(read_config(path))
-    if concentration:
-        cfg["animal_operations"] = str(CONFIG / "plet_rusle/reference/afo_concentration.gpkg")
-        cfg["manure_loading"] = {"method": "concentration_increment"}
+    if afo:
+        # Keep the two-lot integration fixtures independent of the East Fork studies.
+        model, mode = path.parent.parent.name, path.parent.name
+        fixture = "afo_concentration.gpkg" if concentration else f"afo_{model}_{mode}.gpkg"
+        cfg["animal_operations"] = str(ROOT / "scripts/fixtures" / fixture)
+        cfg["cps"].append(313)
+        cfg["feedlot_bmp_cps"] = [313]
+        cfg["manure_loading"] = (
+            {"method": "concentration_increment"} if concentration else
+            {"method": "mass_based", "surface_pathway": "surface", "excretion_factors": "excretion_factors.csv"}
+        )
     resolve_config_paths(cfg, path)
     validate_config(cfg)
     return cfg
@@ -107,14 +116,14 @@ def test_fixed_inventory_on_full_watershed(name, afo, concentration, inventories
     inventories : dict of bool to dict
         Shared physical inventory records from the module-scoped fixture.
     """
-    cfg = _config(name, concentration)
+    cfg = _config(name, afo=afo, concentration=concentration)
     science = PreparedAnnualInputs.from_loaded(cfg, load_and_validate_all(cfg, LOGGER), LOGGER)
     assert len(science.parcel_ids) > 1000
     inventory = inventories[afo]
     assert inventory['bmp_count'] == (2 if afo else 20)
     result = evaluate_annual_inventory(
         cfg, science, inventory, np.random.default_rng(1234), LOGGER,
-        feedlot_practice_codes=[313],
+        feedlot_practice_codes=[313] if afo else [],
     )
     assert set(result) == {f'{p}_export' for p in science.pollutants}
     for locations in result.values():
@@ -332,25 +341,53 @@ def test_east_fork_effective_inputs_match_offline_rebuild():
     verify_packaged_inputs(CONFIG / "plet_rusle")
 
 
-def test_east_fork_delivery_boundary():
-    """Verify that the HUC sensitivity attenuates eroded material exactly once."""
-    from scripts.east_fork_balance import cover_inventory, evaluate_case, huc_delivery
+def test_east_fork_delivery_boundary(tmp_path):
+    """Verify that the HUC sensitivity attenuates eroded material exactly once.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Temporary directory for six studies sharing one cover inventory.
+    """
+    from basin_bmp_sim.execution.study import run_study
+    from examples.east_fork.tools.records import collect_balance, huc_delivery, prepare_balance
 
     ratios = huc_delivery()
     # Turtle Creek has 11,399.1069 acres, or 17.81110453125 square miles.
     assert ratios["050902021001"]["delivery_ratio"] == pytest.approx(.1560645152975722)
     assert len(ratios) == 18
     assert all(.124 < row["delivery_ratio"] < .164 for row in ratios.values())
-    folder = CONFIG / "plet_rusle/deterministic"
-    inventory = cover_inventory()
-    control = evaluate_case(folder, inventory)
-    sensitivity = evaluate_case(folder, inventory, ratios)
-    for unit, huc in zip(control, sensitivity):
+    output = tmp_path / "balance"
+    for study, destination in prepare_balance(output):
+        run_study(study, destination)
+    rows = collect_balance(output)
+    assert len(rows) == 18 and len({r["inventory_sha256"] for r in rows}) == 1
+    checks = {(r["formulation"], r["parameterization"], r["delivery"], r["pollutant"]): r for r in rows}
+    assert len(checks) == 18
+    # Fixed 20-site inventory and first scientific draw. Positive means avoided mass.
+    avoided = {
+        ("statistical", "deterministic", "unit_control"): (3540.476431, 89.495376, 59007.940518),
+        ("plet_rusle", "deterministic", "unit_control"): (1208.197371, 140.885336, 291386.804859),
+        ("plet_rusle", "deterministic", "huc_area"): (401.536198, 32.187743, 39305.188305),
+        ("statistical", "stochastic", "unit_control"): (4172.607740, 170.374506, 51496.855723),
+        ("plet_rusle", "stochastic", "unit_control"): (1260.567830, 162.875135, 295013.982833),
+        ("plet_rusle", "stochastic", "huc_area"): (344.744574, 32.837572, 39485.752826),
+    }
+    for design, expected in avoided.items():
+        for pol, amount in zip(("TN", "TP", "TSS"), expected, strict=True):
+            row = checks[(*design, pol)]
+            assert row["evaluation_seed"] == 4073432155321773930
+            assert row["treatment_kg_yr"] == pytest.approx(amount, rel=1e-9, abs=1e-5)
+            assert row["scenario_export_kg_yr"] + amount == pytest.approx(row["baseline_export_kg_yr"], abs=1e-5)
+    for pol in ("TN", "TP", "TSS"):
+        unit = checks["plet_rusle", "deterministic", "unit_control", pol]
+        huc = checks["plet_rusle", "deterministic", "huc_area", pol]
         assert unit["domain_coverage_pct"] == pytest.approx(38.03, abs=.005)
         assert unit["parcel_count"] == huc["parcel_count"] == 2563
         assert unit["placements"] == huc["placements"] == 20
+        assert unit["baseline_export_kg_yr"] == pytest.approx(unit["background_kg_yr"])
         for key in ("urban_surface_kg_yr", "gross_erosion_component_kg_yr",
-                    "background_subsurface_kg_yr", "manure_field_kg_yr", "direct_feedlot_kg_yr"):
+                    "background_subsurface_kg_yr"):
             assert unit[key] == pytest.approx(huc[key])
         gross = unit["gross_erosion_component_kg_yr"]
         assert unit["delivered_erosion_component_kg_yr"] == pytest.approx(gross)

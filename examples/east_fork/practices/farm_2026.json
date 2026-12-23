@@ -1,0 +1,34 @@
+{
+  "price_year": 2026,
+  "329": {
+    "conversion_usd": null,
+    "benefiting_acres": null,
+    "benefit_years": null,
+    "planting_change_usd_ac": null,
+    "unshared_herbicide_change_usd_ac": null,
+    "owned_chisel_avoidable_usd_ac": null,
+    "margin_loss_usd_ac": null,
+    "payment_usd_ac": null
+  },
+  "340": {
+    "pure_live_lb_ac": 50,
+    "pure_live_fraction": null,
+    "delivered_usd_lb": null,
+    "mix_change_usd_ac": null,
+    "dedicated_product_usd_ac": null,
+    "margin_loss_usd_ac": null,
+    "payment_usd_ac": null
+  },
+  "590": {
+    "initial_plan_usd": null,
+    "benefiting_acres": null,
+    "benefit_years": null,
+    "records_usd_ac": null,
+    "fertilizer_change_lb_ac": null,
+    "fertilizer_usd_lb": null,
+    "old_pass_usd_ac": null,
+    "new_pass_usd_ac": null,
+    "margin_loss_usd_ac": null,
+    "payment_usd_ac": null
+  }
+}

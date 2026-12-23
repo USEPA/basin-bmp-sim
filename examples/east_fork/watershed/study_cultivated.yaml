@@ -1,0 +1,57 @@
+# Can the complete plan meet both nutrient targets within $600,000 in gross costs?
+# Charge and treat only eligible crop area. Keep all other land as a source of load.
+schema_version: 1
+evaluation: evaluation_cultivated.yaml
+strategy_defaults:
+  schema_version: 1
+  base_seed: 42
+  n_realizations: 3
+  parcel_source:
+    path: ../data/watershed/cultivated.gpkg
+    parcel_table: parcels
+    domain_path: ../statistical/stochastic/domain.gpkg
+    downstream_table: parcel_down
+    eligibility_table: field_eligibility_mixed
+  cost_table: ../statistical/stochastic/bmp_cost.csv
+strategies:
+- name: mixed_100
+  max_placements: 100
+  practices:
+  - 340
+  - 329
+  - 590
+- name: mixed_300
+  max_placements: 300
+  practices:
+  - 340
+  - 329
+  - 590
+- name: cover_300
+  parcel_source:
+    path: ../data/watershed/cultivated.gpkg
+    parcel_table: parcels
+    domain_path: ../statistical/stochastic/domain.gpkg
+    downstream_table: parcel_down
+    eligibility_table: field_eligibility_cover
+  max_placements: 300
+  practices:
+  - 340
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+  budget_usd: 600000
+  cost_effectiveness:
+    metric: TN_export
+    location: '1'
+    quantity: change
+    direction: decrease
+plots:
+  metric: TN_export
+  kinds:
+  - distribution
+  - variance
+  - budget
+  - trajectory

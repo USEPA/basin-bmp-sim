@@ -1,0 +1,9 @@
+record_id,watershed,period,years,tillage,practice,crop,soil,hsg,slope_pct,area_ha,runoff_mm,soil_loss_kg_ha_yr,tn_kg_ha_yr,tp_kg_ha_yr,cover_after_soybean
+391,109,1990-2005,8,Conservation,Contour Farming,corn,Silt Loam- Rayne,B,13.0,0.68,30.0,1904.0,5.9,1.6,cereal rye
+392,109,1990-2005,8,Conservation,Contour Farming,soybean,Silt Loam- Rayne,B,13.0,0.68,13.0,35.0,0.5,0.1,cereal rye
+393,123,1990-2005,8,Conservation,Contour Farming,corn,Silt Loam- Keene,C,7.0,0.55,161.0,1314.0,22.3,0.9,cereal rye
+394,123,1990-2005,8,Conservation,Contour Farming,soybean,Silt Loam- Keene,C,7.0,0.55,172.0,1039.0,15.5,0.8,cereal rye
+395,113,1990-2005,8,No Till,Contour Farming,corn,Silt Loam- Coshocton,C,11.0,0.59,98.0,556.0,20.8,0.7,cereal rye
+396,113,1990-2005,8,No Till,Contour Farming,soybean,Silt Loam- Coshocton,C,11.0,0.59,64.0,696.0,4.4,0.5,cereal rye
+397,118,1990-2005,8,No Till,Contour Farming,corn,Silt Loam- Coshocton,C,10.0,0.79,119.0,883.0,12.5,1.0,cereal rye
+398,118,1990-2005,8,No Till,Contour Farming,soybean,Silt Loam- Coshocton,C,10.0,0.79,148.0,1092.0,8.9,1.0,cereal rye

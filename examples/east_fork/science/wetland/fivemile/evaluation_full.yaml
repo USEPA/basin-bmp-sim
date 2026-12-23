@@ -1,0 +1,47 @@
+# The upper, host and lower points overlap. Read the lower change for the net downstream effect.
+schema_version: 1
+evaluation_base_seed: 901
+factory: basin_bmp_sim.science.annual.evaluator:create_evaluator
+input_files:
+  model_config: formulation_full.yaml
+diagnostics: true
+metrics:
+- name: TN_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - upper
+  - host
+  - lower
+  temporal_support: annual
+  paired_baseline: true
+- name: TP_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - upper
+  - host
+  - lower
+  temporal_support: annual
+  paired_baseline: true
+- name: TSS_export
+  unit: kg/yr
+  spatial_support: outlet
+  location_ids:
+  - upper
+  - host
+  - lower
+  temporal_support: annual
+  paired_baseline: true
+experiment:
+  parameter_sets: 4
+  replicates: 1
+  parameter_draws:
+    landscape_seed:
+      classification: epistemic
+      distribution: crossed
+      values:
+      - 8931848996226405986
+      - 8952617903651973418
+      - 11659432812254695387
+      - 1842641037940111209

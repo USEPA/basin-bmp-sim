@@ -1,0 +1,32 @@
+# Fixed field loads / Variable pathway shares / Variable shallow TP susceptibility to 590.
+# Compare matched fields across cases to see how uncertainty changes the spread of benefits.
+schema_version: 1
+evaluation: evaluation_L0P1E1.yaml
+strategies:
+- name: uniform_matched_329
+  strategy: matched_329.yaml
+- name: uniform_matched_340
+  strategy: matched_340.yaml
+- name: uniform_matched_590
+  strategy: matched_590.yaml
+independent_replications:
+  count: 2
+  redraw_crossed_seed: landscape_seed
+  comparisons:
+  - left: uniform_matched_329
+    right: uniform_matched_340
+  - left: uniform_matched_329
+    right: uniform_matched_590
+  - left: uniform_matched_340
+    right: uniform_matched_590
+execution:
+  retention: detailed
+  workers: 1
+  batch_size: 8
+analysis:
+  analysis_mode: records
+plots:
+  metric: TP_export
+  kinds:
+  - distribution
+  - variance

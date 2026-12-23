@@ -1,0 +1,11 @@
+# Apply the subwatershed sediment delivery factor once. Compare with study_plet.yaml on the same fields.
+schema_version: 1
+evaluation: evaluation_delivery.yaml
+strategies:
+- name: cover_20
+  strategy: ../statistical/deterministic/strategies/cover_20.yaml
+execution:
+  retention: detailed
+  workers: 1
+analysis:
+  analysis_mode: records

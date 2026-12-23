@@ -1,0 +1,38 @@
+domain: ../../plet_rusle/deterministic/domain.gpkg
+parcels: ../../plet_rusle/deterministic/parcels.gpkg
+huc_parameters: ../../plet_rusle/deterministic/huc_parameters.gpkg
+outlets: ../../plet_rusle/deterministic/outlets.gpkg
+bmp_efficiency: ../../plet_rusle/deterministic/bmp_efficiency.csv
+pollutants:
+- TN
+- TP
+- TSS
+cps:
+- 329
+- 340
+- 590
+load_generation:
+  mode: plet_rusle
+  urban_method: categories
+bmp_fail_rate: 0.0
+bmp_fail_reduction: 0.0
+# A unit fraction records each complete route in the exposure ledger.
+bmp_exposure:
+  - {cps: 329, pollutant: TN, pathway: surface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 329, pollutant: TN, pathway: subsurface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 329, pollutant: TP, pathway: surface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 329, pollutant: TP, pathway: subsurface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 329, pollutant: TSS, pathway: surface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 329, pollutant: TSS, pathway: subsurface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 340, pollutant: TN, pathway: surface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 340, pollutant: TN, pathway: subsurface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 340, pollutant: TP, pathway: surface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 340, pollutant: TP, pathway: subsurface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 340, pollutant: TSS, pathway: surface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 340, pollutant: TSS, pathway: subsurface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 590, pollutant: TN, pathway: surface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 590, pollutant: TN, pathway: subsurface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 590, pollutant: TP, pathway: surface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 590, pollutant: TP, pathway: subsurface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 590, pollutant: TSS, pathway: surface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}
+  - {cps: 590, pollutant: TSS, pathway: subsurface, efficiency_basis: conditional_on_susceptible_mass, fraction: 1.0}

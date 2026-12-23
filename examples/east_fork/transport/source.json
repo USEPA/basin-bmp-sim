@@ -1,0 +1,32 @@
+{
+  "source": "Valayamkunnath, P., Barlage, M., Chen, F., Gochis, D. and Franz, K. (2020). AgTile-US v1, figshare.",
+  "dataset": "https://doi.org/10.6084/m9.figshare.11825742.v1",
+  "article": "https://doi.org/10.1038/s41597-020-00596-x",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "license_source": "https://figshare.com/articles/dataset/AgTile-US/11825742",
+  "accessed": "2026-12-14",
+  "download": "https://ndownloader.figshare.com/files/23079140",
+  "metadata": "https://ndownloader.figshare.com/files/23213771",
+  "archive": "AgTile-US-TIFF.zip",
+  "archive_md5": "c7ab8516e03757f9aa6df470998f573b",
+  "archive_sha256": "b19f7181c2351ffcb053672060a99609c5e0d798504373565c00a065acdf6172",
+  "member": "AgTile-US-TIFF/AgTile-US.tif",
+  "change": "Native band 1 East Fork window, losslessly re-encoded as a DEFLATE GeoTIFF. No resampling. 1 = predicted tile, 0 = no predicted tile.",
+  "window": {
+    "col_off": 111832,
+    "row_off": 42944,
+    "width": 1773,
+    "height": 1849
+  },
+  "bounds": [
+    998853.7074840246,
+    221976.92361684237,
+    1052043.7074840246,
+    277446.92361684237
+  ],
+  "native_cell_m": 30,
+  "native_crs": "+proj=aea +lat_0=37.5 +lon_0=-96 +lat_1=29.5 +lat_2=45.5 +x_0=0 +y_0=0 +datum=NAD83 +units=m +no_defs=True",
+  "file": "agtile_2017.tif",
+  "sha256": "41e46afa3aab1a3c6e5d62f148d0a82932351348ab5ff5da8f16d16205337931",
+  "pixel_sha256": "d73bffcb06399c300526ec65db88c3c8fdeea0b439a8825872597edfd466271b"
+}
